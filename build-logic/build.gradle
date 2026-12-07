@@ -23,7 +23,7 @@ dependencies {
     implementation 'org.jacoco:org.jacoco.core:0.8.16'
     implementation 'io.github.gradle-nexus:publish-plugin:2.0.0'
     implementation 'com.github.ben-manes:gradle-versions-plugin:0.54.0'
-    implementation 'com.github.spotbugs.snom:spotbugs-gradle-plugin:6.5.13'
+    implementation 'com.github.spotbugs.snom:spotbugs-gradle-plugin:6.5.15'
     implementation 'org.owasp:dependency-check-gradle:13.0.0'
     implementation 'org.codehaus.groovy:groovy-all:3.0.25'
     implementation 'org.gradle.test-retry:org.gradle.test-retry.gradle.plugin:1.6.6'

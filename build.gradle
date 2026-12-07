@@ -46,7 +46,7 @@ tasks.register('verifyRelease', Exec) {
 }
 
 // Align dependency versions with the current Jenkins LTS release
-def jenkinsLtsVersion = '2.591'
+def jenkinsLtsVersion = '2.592'
 
 repositories {
     mavenCentral()
@@ -104,7 +104,7 @@ dependencies {
     testImplementation('org.jenkins-ci.plugins:ec2:2068.vd80935072db_b_@jar')
     testImplementation('org.csanchez.jenkins.plugins:kubernetes:4560.vc25b_83890c34@jar')
     testImplementation 'org.spockframework:spock-core:2.5-groovy-3.0'
-    testImplementation 'org.mockito:mockito-core:5.24.0'
+    testImplementation 'org.mockito:mockito-core:5.25.0'
     testImplementation 'net.bytebuddy:byte-buddy:1.18.17'
     testImplementation 'org.objenesis:objenesis:3.6'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
