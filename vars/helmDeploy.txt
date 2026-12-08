@@ -1,0 +1,16 @@
+Lint and deploy a Helm chart from the current build agent using validated, shell-escaped flags.
+Required parameters: release and chart. Optional parameters: namespace (default: default),
+valuesFiles (list of YAML paths), setValues (map of overrides: a string stays a string, a number or
+boolean keeps its type), atomic (default: true), wait (default: true), timeout (default: 5m; compound
+values such as 1m30s are accepted), createNamespace (default: false), dryRun (default: false),
+lint (default: false), version (install Helm into agent temp dir), toolName (Jenkins tool name),
+and helmBin (default: helm). Also exposes helmDeploy.setup(version) and helmDeploy.lint(chart:).
+
+Which Helm runs: toolName wins over version and helmBin; without toolName, version wins over helmBin.
+A tool that cannot be found fails the step; there is no fallback. helmDeploy.lint takes the same
+three parameters. helmDeploy.setup puts its Helm first on the build's PATH, which every parallel
+branch shares, so in parallel branches pass version, toolName or helmBin to each call.
+
+Helm waits whenever atomic is on, so set both atomic and wait to false to deploy without waiting.
+A dry run passes --hide-secret so that Secret data stays out of the build log; this needs Helm 3.15
+or later. On Windows agents an argument that contains a double quote is refused: use a values file.
