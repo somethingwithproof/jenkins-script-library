@@ -1,0 +1,19 @@
+@Library('jenkins-script-library') _
+
+@NonCPS
+List<String> artifacts() { return currentBuild.rawBuild.artifacts*.fileName }
+
+node {
+  String zip = backupJenkinsConfig(includePlugins: false)
+  assert zip.endsWith('.zip') && fileExists(zip)
+
+  // The backup stays on the controller; archiving attaches a copy to the build.
+  String archived = backupJenkinsConfig(archive: true, includeJobs: false, includePlugins: false)
+  assert artifacts() == [archived.tokenize('/').last()]
+
+  String directory = backupJenkinsConfig(compress: false, includeJobs: false, includePlugins: false)
+  assert fileExists("${directory}/config.xml")
+
+  def listed = backupJenkinsConfig.restore(backupFile: zip, listContents: true)
+  assert listed.any { it.toString().contains('config.xml') }
+}

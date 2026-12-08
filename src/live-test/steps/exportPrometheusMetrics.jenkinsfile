@@ -1,0 +1,18 @@
+@Library('jenkins-script-library') _
+node {
+  exportPrometheusMetrics.recordBuild(env.JOB_NAME, 'SUCCESS', 1000)
+  exportPrometheusMetrics.recordStage(env.JOB_NAME, 'Build', 1234)
+  String text = exportPrometheusMetrics()
+  assert text.contains('jenkins_pipeline_builds_total')
+  def summary = exportPrometheusMetrics.summary()
+  assert summary.builds.total == 1 && summary.builds.successful == 1
+  assert summary.jobs == [env.JOB_NAME] && summary.stages == ["${env.JOB_NAME}:Build".toString()]
+  // A step between the calls makes Jenkins save the pipeline state.
+  sleep 1
+  String renamed = exportPrometheusMetrics(namespace: 'ci')
+  assert renamed.contains('ci_pipeline_builds_total')
+  exportPrometheusMetrics.reset()
+  assert exportPrometheusMetrics.summary().builds.total == 0
+  // The exporter must not leak into the variables Jenkins saves with the build.
+  assert !binding.hasVariable('buildExporter')
+}

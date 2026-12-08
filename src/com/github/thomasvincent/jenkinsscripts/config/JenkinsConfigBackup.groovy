@@ -222,10 +222,17 @@ class JenkinsConfigBackup {
         Path relative = sourceRoot.relativize(candidate)
         for (int i = 0; i < relative.getNameCount(); i++) {
             String segment = relative.getName(i).toString()
-            if (segment == "builds" || segment == "workspace" || segment == "modules"
+            boolean reserved = (segment == "builds" || segment == "workspace" || segment == "modules"
                     || segment.startsWith("lastSuccessful") || segment.startsWith("lastStable")
                     || segment.startsWith("lastFailed") || segment.startsWith("lastUnstable")
-                    || segment.startsWith("lastCompleted")) {
+                    || segment.startsWith("lastCompleted"))
+            // A job may carry one of these names. A job's directory sits directly under a jobs
+            // directory and holds a config.xml; a workspace can hold a config.xml too, but
+            // never sits there.
+            String parent = i > 0 ? relative.getName(i - 1).toString() : sourceRoot.fileName?.toString()
+            boolean jobDirectory = parent == "jobs" &&
+                    Files.exists(sourceRoot.resolve(relative.subpath(0, i + 1)).resolve('config.xml'))
+            if (reserved && !jobDirectory) {
                 return true
             }
         }

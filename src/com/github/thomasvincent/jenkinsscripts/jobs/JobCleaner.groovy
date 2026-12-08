@@ -27,6 +27,7 @@
 
 package com.github.thomasvincent.jenkinsscripts.jobs
 
+import com.cloudbees.groovy.cps.NonCPS
 import jenkins.model.Jenkins
 import hudson.model.AbstractProject
 import hudson.model.ItemGroup
@@ -109,6 +110,7 @@ class JobCleaner {
      *
      * @return true if cleaning succeeded, false otherwise
      */
+    @NonCPS
     boolean clean() {
         TopLevelItem item = jenkins.getItemByFullName(jobName, TopLevelItem.class)
         if (item == null) {
@@ -129,6 +131,7 @@ class JobCleaner {
     /**
      * Cleans up to cleanedJobsLimit projects inside a folder/ItemGroup.
      */
+    @NonCPS
     private boolean cleanFolder(ItemGroup<?> folder) {
         int cleanedCount = 0
         boolean allSucceeded = true
@@ -155,6 +158,7 @@ class JobCleaner {
      * @param project Project to clean
      * @return true if successful, false otherwise
      */
+    @NonCPS
     private boolean cleanProject(AbstractProject<?, ?> project) {
         return ErrorHandler.withErrorHandling("cleaning project ${project.name}", {
             deleteBuilds(project)
@@ -172,6 +176,7 @@ class JobCleaner {
      *
      * @param project Project to delete builds from
      */
+    @NonCPS
     private void deleteBuilds(AbstractProject<?, ?> project) {
         int deletedCount = 0
         List<Run> builds = new ArrayList<>(project.getBuilds() ?: [])
@@ -181,6 +186,10 @@ class JobCleaner {
         for (Run build : builds) {
             if (deletedCount >= buildTotal) {
                 break
+            }
+            // A running build cannot be deleted, and one marked "keep forever" must not be.
+            if (build.isBuilding() || build.isKeepLog()) {
+                continue
             }
             boolean deleted = ErrorHandler.withErrorHandling("deleting build ${build.number} for job ${project.name}", {
                 build.delete()
@@ -202,6 +211,7 @@ class JobCleaner {
      * @param project Project to reset
      * @return true if successful, false otherwise
      */
+    @NonCPS
     private boolean resetBuildNumber(AbstractProject<?, ?> project) {
         return ErrorHandler.withErrorHandling("resetting build number for job ${project.name}", {
             project.updateNextBuildNumber(1)

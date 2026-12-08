@@ -27,6 +27,7 @@
 
 package com.github.thomasvincent.jenkinsscripts.cloud
 
+import com.cloudbees.groovy.cps.NonCPS
 import com.github.thomasvincent.jenkinsscripts.util.ValidationUtils
 import com.github.thomasvincent.jenkinsscripts.util.ErrorHandler
 
@@ -83,6 +84,7 @@ class CloudNodesManager {
      *
      * @return List of configured cloud providers
      */
+    @NonCPS
     protected List getConfiguredClouds() {
         return ErrorHandler.withErrorHandling("retrieving configured clouds", {
             return jenkins.clouds ?: []
@@ -98,6 +100,7 @@ class CloudNodesManager {
      * @param cloudClass The cloud class to check for
      * @return true if the cloud type is configured, false otherwise
      */
+    @NonCPS
     protected boolean isCloudConfigured(Class cloudClass) {
         return ErrorHandler.withErrorHandling("checking for configured cloud type", {
             return getConfiguredClouds().any { cloudClass.isInstance(it) }
@@ -112,6 +115,7 @@ class CloudNodesManager {
      * @param cloudClass The cloud provider class to filter by
      * @return List of nodes managed by the specified cloud type
      */
+    @NonCPS
     protected List<Node> getCloudNodes(Class cloudClass) {
         def inventory = new CloudInventory()
         return jenkins.nodes.findAll { node ->
@@ -128,6 +132,7 @@ class CloudNodesManager {
      *
      * @return Map of configured cloud names to their managed nodes
      */
+    @NonCPS
     Map<String, List<Node>> getAllCloudNodes() {
         def inventory = new CloudInventory()
         Map result = [:]
@@ -145,6 +150,7 @@ class CloudNodesManager {
      *
      * @return Map of configured cloud names to node statistics
      */
+    @NonCPS
     Map<String, Map<String, Integer>> getCloudNodeStats() {
         return ErrorHandler.withErrorHandling("getting cloud node statistics", {
             def result = [:]
@@ -172,6 +178,7 @@ class CloudNodesManager {
      * @param node The node to extract information from
      * @return Map containing basic node information
      */
+    @NonCPS
     protected Map<String, Object> extractNodeInfo(Node node) {
         ValidationUtils.requireNonNull(node, "Node instance")
 
@@ -201,6 +208,7 @@ class CloudNodesManager {
      * @param nodeInfo The node information map to format
      * @return Formatted string with node details
      */
+    @NonCPS
     String formatNodeInfo(Map<String, Object> nodeInfo) {
         if (!nodeInfo) {
             return "No information available"

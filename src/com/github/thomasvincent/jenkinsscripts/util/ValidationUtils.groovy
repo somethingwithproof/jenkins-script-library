@@ -27,6 +27,8 @@
 
 package com.github.thomasvincent.jenkinsscripts.util
 
+import com.cloudbees.groovy.cps.NonCPS
+
 /**
  * Provides standardized validation methods for common checks throughout the library.
  *
@@ -48,6 +50,7 @@ class ValidationUtils {
      * @return The validated object
      * @throws IllegalArgumentException if the object is null
      */
+    @NonCPS
     static <T> T requireNonNull(T object, String paramName) {
         if (object == null) {
             throw new IllegalArgumentException("${paramName} must not be null")
@@ -63,6 +66,7 @@ class ValidationUtils {
      * @return The validated string
      * @throws IllegalArgumentException if the string is null or empty
      */
+    @NonCPS
     static String requireNonEmpty(String string, String paramName) {
         if (string == null || string.trim().isEmpty()) {
             throw new IllegalArgumentException("${paramName} must not be null or empty")
@@ -78,6 +82,7 @@ class ValidationUtils {
      * @param defaultValue Default value to return if the provided value is not positive
      * @return The validated value or default value
      */
+    @NonCPS
     @SuppressWarnings('UnusedMethodParameter')
     static int requirePositive(int value, String paramName, int defaultValue) {
         if (value <= 0) {
@@ -94,6 +99,7 @@ class ValidationUtils {
      * @return The validated file path
      * @throws IllegalArgumentException if the file does not exist
      */
+    @NonCPS
     static String requireFileExists(String filePath, String paramName) {
         if (filePath == null || !(new File(filePath).exists())) {
             throw new IllegalArgumentException("${paramName} file does not exist: ${filePath}")
@@ -109,6 +115,7 @@ class ValidationUtils {
      * @return The validated directory path
      * @throws IllegalArgumentException if the directory does not exist
      */
+    @NonCPS
     static String requireDirectoryExists(String dirPath, String paramName) {
         if (dirPath == null) {
             throw new IllegalArgumentException("${paramName} cannot be null")
@@ -130,6 +137,7 @@ class ValidationUtils {
      * @return The validated value
      * @throws IllegalArgumentException if the value is out of range
      */
+    @NonCPS
     static int requireInRange(int value, int min, int max, String paramName) {
         if (value < min || value > max) {
             throw new IllegalArgumentException("${paramName} must be between ${min} and ${max}")

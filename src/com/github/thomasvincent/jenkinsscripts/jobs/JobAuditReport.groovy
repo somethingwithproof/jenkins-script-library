@@ -3,6 +3,8 @@
 
 package com.github.thomasvincent.jenkinsscripts.jobs
 
+import com.cloudbees.groovy.cps.NonCPS
+
 /**
  * Report of configuration issues for a job.
  */
@@ -19,6 +21,7 @@ class JobAuditReport {
      *
      * @param issue Issue to add
      */
+    @NonCPS
     void addIssue(ConfigIssue issue) {
         issues.add(issue)
     }
@@ -28,6 +31,7 @@ class JobAuditReport {
      *
      * @return true if issues exist
      */
+    @NonCPS
     boolean hasIssues() {
         return !issues.isEmpty()
     }
@@ -38,6 +42,7 @@ class JobAuditReport {
      * @param severity Severity to filter by
      * @return List of issues with specified severity
      */
+    @NonCPS
     List<ConfigIssue> getIssuesBySeverity(IssueSeverity severity) {
         return issues.findAll { it.severity == severity }
     }
@@ -48,6 +53,7 @@ class JobAuditReport {
      * @param category Category to filter by
      * @return List of issues with specified category
      */
+    @NonCPS
     List<ConfigIssue> getIssuesByCategory(String category) {
         return issues.findAll { it.category == category }
     }
@@ -57,6 +63,7 @@ class JobAuditReport {
      *
      * @return Formatted report
      */
+    @NonCPS
     String generateReport() {
         StringBuilder report = new StringBuilder()
 

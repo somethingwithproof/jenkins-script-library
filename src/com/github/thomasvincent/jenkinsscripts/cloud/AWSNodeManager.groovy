@@ -27,11 +27,13 @@
 
 package com.github.thomasvincent.jenkinsscripts.cloud
 
+import com.cloudbees.groovy.cps.NonCPS
 import com.github.thomasvincent.jenkinsscripts.util.ValidationUtils
 import com.github.thomasvincent.jenkinsscripts.util.ErrorHandler
 
 import jenkins.model.Jenkins
 import hudson.model.Node
+import hudson.plugins.ec2.EC2AbstractSlave
 import hudson.plugins.ec2.EC2Cloud
 import hudson.plugins.ec2.EC2Computer
 import hudson.plugins.ec2.SlaveTemplate
@@ -80,6 +82,7 @@ class AWSNodeManager extends CloudNodesManager {
      *
      * @return List of EC2Cloud configurations, or empty list if none found
      */
+    @NonCPS
     List<EC2Cloud> getEC2Clouds() {
         if (ec2Clouds == null) {
             ec2Clouds = ErrorHandler.withErrorHandling("retrieving EC2 clouds", {
@@ -96,6 +99,7 @@ class AWSNodeManager extends CloudNodesManager {
      *
      * @return true if EC2 cloud is configured, false otherwise
      */
+    @NonCPS
     boolean isEC2CloudConfigured() {
         return !getEC2Clouds().isEmpty()
     }
@@ -107,6 +111,7 @@ class AWSNodeManager extends CloudNodesManager {
      *
      * @return List of EC2 agent nodes
      */
+    @NonCPS
     List<Node> getEC2Nodes() {
         return ErrorHandler.withErrorHandling("retrieving EC2 nodes", {
             // Find nodes with computers that are instances of EC2Computer
@@ -124,6 +129,7 @@ class AWSNodeManager extends CloudNodesManager {
      *
      * @return List of maps containing detailed node information
      */
+    @NonCPS
     List<Map<String, Object>> getEC2NodesInfo() {
         return ErrorHandler.withErrorHandling("getting EC2 nodes info", {
             def nodes = getEC2Nodes()
@@ -148,6 +154,7 @@ class AWSNodeManager extends CloudNodesManager {
      * @param node The node to extract information from
      * @return Map containing detailed node information
      */
+    @NonCPS
     Map<String, Object> extractEC2NodeInfo(Node node) {
         ValidationUtils.requireNonNull(node, "Node instance")
 
@@ -161,15 +168,16 @@ class AWSNodeManager extends CloudNodesManager {
                 def instance = ec2Computer.describeInstance()
                 if (instance) {
                     info.ec2 = [
-                        instanceId: instance.getInstanceId(),
-                        instanceType: instance.getInstanceType(),
-                        privateIp: instance.getPrivateIpAddress(),
-                        publicIp: instance.getPublicIpAddress(),
-                        amiId: instance.getImageId(),
-                        launchTime: formatLaunchTime(instance.getLaunchTime()),
-                        state: instance.getState()?.getName(),
+                        // describeInstance() returns an AWS SDK v2 model, whose accessors carry no "get" prefix.
+                        instanceId: instance.instanceId(),
+                        instanceType: instance.instanceTypeAsString(),
+                        privateIp: instance.privateIpAddress(),
+                        publicIp: instance.publicIpAddress(),
+                        amiId: instance.imageId(),
+                        launchTime: formatLaunchTime(instance.launchTime()),
+                        state: instance.state()?.nameAsString(),
                         region: findInstanceRegion(ec2Computer),
-                        tags: instance.getTags()?.collectEntries { [(it.key): it.value] }
+                        tags: instance.tags()?.collectEntries { [(it.key()): it.value()] }
                     ]
                 }
                 return info
@@ -188,6 +196,7 @@ class AWSNodeManager extends CloudNodesManager {
      * @param ec2Computer The EC2Computer to find the region for
      * @return The AWS region, or null if not found
      */
+    @NonCPS
     private String findInstanceRegion(EC2Computer ec2Computer) {
         return ErrorHandler.withErrorHandling("finding EC2 instance region", {
             // Try to get region from EC2 computer or parent cloud
@@ -203,6 +212,7 @@ class AWSNodeManager extends CloudNodesManager {
      *
      * @return List of EC2 templates
      */
+    @NonCPS
     List<SlaveTemplate> getEC2Templates() {
         return ErrorHandler.withErrorHandling("retrieving EC2 templates", {
             def templates = []
@@ -221,6 +231,7 @@ class AWSNodeManager extends CloudNodesManager {
      *
      * @return List of maps containing template information
      */
+    @NonCPS
     List<Map<String, Object>> getEC2TemplatesInfo() {
         return ErrorHandler.withErrorHandling("getting EC2 templates info", {
             def templates = getEC2Templates()
@@ -230,7 +241,7 @@ class AWSNodeManager extends CloudNodesManager {
                 def templateInfo = [
                     description: template.description,
                     ami: template.ami,
-                    instanceType: template.type.name,
+                    instanceType: String.valueOf(template.type),
                     labels: template.labelString,
                     numExecutors: template.numExecutors,
                     remoteFS: template.remoteFS,
@@ -263,6 +274,7 @@ class AWSNodeManager extends CloudNodesManager {
      * @param cloudName The name of the EC2 cloud to use (optional, if multiple are configured)
      * @return true if provisioning was initiated successfully, false otherwise
      */
+    @NonCPS
     boolean provisionNewInstance(String templateDescription, String cloudName = null) {
         ValidationUtils.requireNonEmpty(templateDescription, "Template description")
 
@@ -292,6 +304,7 @@ class AWSNodeManager extends CloudNodesManager {
         }, LOGGER, false)
     }
 
+    @NonCPS
     private static String formatLaunchTime(Object launchTime) {
         if (launchTime == null) {
             return null
@@ -313,30 +326,21 @@ class AWSNodeManager extends CloudNodesManager {
      * @param instanceId The EC2 instance ID to terminate
      * @return true if termination was initiated successfully, false otherwise
      */
+    @NonCPS
     boolean terminateInstance(String instanceId) {
         ValidationUtils.requireNonEmpty(instanceId, "Instance ID")
 
         return ErrorHandler.withErrorHandling("terminating EC2 instance", {
-            // Locate matching EC2 computer directly in O(N) without describing unrelated instances twice
-            EC2Computer targetComputer = null
-            for (Node node : getEC2Nodes()) {
-                if (node.computer instanceof EC2Computer) {
-                    EC2Computer candidate = (EC2Computer) node.computer
-                    def instance = candidate.describeInstance()
-                    if (instance?.getInstanceId() == instanceId) {
-                        targetComputer = candidate
-                        break
-                    }
-                }
-            }
+            // The agent knows its own instance ID, so no call to AWS is needed to find it.
+            def node = jenkins.nodes.find { it instanceof EC2AbstractSlave && it.instanceId == instanceId }
 
-            if (targetComputer == null) {
+            if (!node) {
                 LOGGER.warning("No EC2 instance found with ID: ${instanceId}")
                 return false
             }
 
-            targetComputer.disconnect(null)
-            targetComputer.getCloud().doTerminate(targetComputer)
+            // terminate() stops the instance and removes the agent from Jenkins.
+            ((EC2AbstractSlave) node).terminate()
 
             LOGGER.info("EC2 instance termination initiated for: ${instanceId}")
             return true
@@ -351,6 +355,7 @@ class AWSNodeManager extends CloudNodesManager {
      * @param nodeInfo The node information map to format
      * @return Formatted string with EC2 node details
      */
+    @NonCPS
     @Override
     String formatNodeInfo(Map<String, Object> nodeInfo) {
         if (!nodeInfo) {

@@ -27,6 +27,7 @@
 
 package com.github.thomasvincent.jenkinsscripts.nodes
 
+import com.cloudbees.groovy.cps.NonCPS
 import hudson.model.Computer
 import jenkins.model.Jenkins
 import java.util.concurrent.Future
@@ -78,6 +79,7 @@ class ComputerLauncher {
      * launcher.startComputer("master")         // false - can't start master
      * ```
      */
+    @NonCPS
     boolean startComputer(String computerName) {
         try {
             computerName = ValidationUtils.requireNonEmpty(computerName, "Computer name")
@@ -110,6 +112,7 @@ class ComputerLauncher {
      * println "Started ${started} offline agents"  // Shows count of started agents
      * ```
      */
+    @NonCPS
     int startAllOfflineComputers(long timeoutSeconds = 60L) {
         Map<Computer, Future<?>> pending = new LinkedHashMap<>()
 
@@ -159,6 +162,7 @@ class ComputerLauncher {
      * Internal helper that manages connect calls with timeout handling.
      * Uses Groovy's exception handling capabilities.
      */
+    @NonCPS
     private boolean startComputerInternal(Computer computer) {
         ValidationUtils.requireNonNull(computer, "Computer instance")
 

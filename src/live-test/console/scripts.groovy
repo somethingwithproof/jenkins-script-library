@@ -1,0 +1,59 @@
+// Loads every script console entry point the way an administrator would and asks it for help.
+// Some scripts parse their own arguments and log the help text, so a script passes when it
+// loads and ends without an error.
+import jenkins.model.Jenkins
+
+def loader = new GroovyClassLoader(Jenkins.get().pluginManager.uberClassLoader)
+loader.addClasspath('/tmp/lib/src')
+def directory = new File('/tmp/lib/src/com/github/thomasvincent/jenkinsscripts/scripts')
+directory.listFiles().findAll { it.name.endsWith('.groovy') }.sort { it.name }.each { script ->
+    def output = new StringWriter()
+    def binding = new Binding(args: ['--help'] as String[], out: new PrintWriter(output))
+    try {
+        new GroovyShell(loader, binding).evaluate(script)
+        println "PASS ${script.name} --help"
+    } catch (Throwable t) {
+        println "FAIL ${script.name} --help: ${t.class.simpleName}: ${(t.message ?: '').readLines().take(2).join(' | ').take(260)}"
+    }
+}
+
+// Runs one script with arguments and hands its output to the check.
+def run = { String name, List<String> arguments, Closure<Boolean> check ->
+    def output = new StringWriter()
+    def binding = new Binding(args: arguments as String[], out: new PrintWriter(output))
+    String label = "${name} ${arguments.join(' ')}"
+    try {
+        new GroovyShell(loader, binding).evaluate(new File(directory, "${name}.groovy"))
+        String text = output.toString()
+        println(check(text) ? "PASS ${label}" : "FAIL ${label}: unexpected output: ${text.readLines().take(12).join(' | ').take(600)}")
+    } catch (Throwable t) {
+        println "FAIL ${label}: ${t.class.simpleName}: ${(t.message ?: '').readLines().take(2).join(' | ').take(260)}"
+    }
+}
+
+// pipe-a has a Build stage and a Test stage that sleeps for a second.
+run('AnalyzePipelinePerformance', ['--job', 'pipe-a']) {
+    it.contains('PIPELINE: pipe-a') && it.contains('Build:') && it.contains('Test:')
+}
+run('AnalyzePipelinePerformance', ['--job', 'pipe-a', '--json']) {
+    // The script prints one JSON document; the stages are somewhere inside it.
+    new groovy.json.JsonSlurper().parseText(it)
+    it.contains('pipe-a') && it.contains('"Test"')
+}
+run('AnalyzePipelinePerformance', ['--job', 'pipe-a', '--threshold', '1']) {
+    it.contains('Test:') && !it.contains('Build:')
+}
+// A trend needs a second build to compare with; the queue merges the two that setup asks for.
+try {
+    Jenkins.get().getItemByFullName('pipe-a').scheduleBuild2(0).get(120, java.util.concurrent.TimeUnit.SECONDS)
+} catch (Exception e) {
+    println "FAIL second build of pipe-a: ${e.class.simpleName}"
+}
+run('AnalyzePipelinePerformance', ['--pattern', 'pipe-.*', '--trends']) {
+    it.contains('PIPELINE: pipe-a') && it.contains('TRENDS:')
+}
+run('AuditJenkinsSecurity', ['--format', 'json']) {
+    // A progress line comes before the document.
+    new groovy.json.JsonSlurper().parseText(it.substring(it.indexOf('{'))).report.timestamp ==~ /\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ/
+}
+println 'DONE scripts'

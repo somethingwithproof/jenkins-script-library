@@ -27,17 +27,19 @@
 
 package com.github.thomasvincent.jenkinsscripts.cloud
 
+import com.cloudbees.groovy.cps.NonCPS
 import com.github.thomasvincent.jenkinsscripts.util.ValidationUtils
 import com.github.thomasvincent.jenkinsscripts.util.ErrorHandler
 
 import jenkins.model.Jenkins
 import hudson.model.Node
 import com.oracle.cloud.baremetal.jenkins.BaremetalCloud
+import com.oracle.cloud.baremetal.jenkins.BaremetalCloudAgent
 import com.oracle.cloud.baremetal.jenkins.BaremetalCloudAgentTemplate
-import com.oracle.cloud.baremetal.jenkins.BaremetalCloudComputer
+import hudson.model.Computer
+import hudson.model.Label
 
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import java.util.concurrent.TimeUnit
 import java.util.logging.Level
 import java.util.logging.Logger
 
@@ -52,8 +54,6 @@ import java.util.logging.Logger
  */
 class OracleCloudNodeManager extends CloudNodesManager {
     private static final Logger LOGGER = Logger.getLogger(OracleCloudNodeManager.class.getName())
-    private static final DateTimeFormatter DATE_FORMATTER =
-            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(ZoneId.systemDefault())
 
     /**
      * Cached reference to the Oracle Cloud configuration.
@@ -79,10 +79,11 @@ class OracleCloudNodeManager extends CloudNodesManager {
      *
      * @return List of BaremetalCloud configurations, or empty list if none found
      */
+    @NonCPS
     List<BaremetalCloud> getOracleClouds() {
         if (this.oracleClouds == null) {
-            this.oracleClouds = ErrorHandler.withErrorHandling("retrieving Oracle Cloud configurations", {
-                return getConfiguredClouds().findAll { it instanceof BaremetalCloud } as List<BaremetalCloud>
+            this.oracleClouds = ErrorHandler.withErrorHandling("retrieving Oracle clouds", {
+                return jenkins.clouds.findAll { it instanceof BaremetalCloud } as List<BaremetalCloud>
             }, LOGGER, [])
         }
         return this.oracleClouds
@@ -95,6 +96,7 @@ class OracleCloudNodeManager extends CloudNodesManager {
      *
      * @return true if Oracle Cloud is configured, false otherwise
      */
+    @NonCPS
     boolean isProviderConfigured() {
         return super.isCloudConfigured(BaremetalCloud.class)
     }
@@ -106,6 +108,7 @@ class OracleCloudNodeManager extends CloudNodesManager {
      *
      * @return List of Oracle Cloud agent nodes
      */
+    @NonCPS
     List<Node> getManagedNodes() {
         return getOracleCloudNodes()
     }
@@ -115,11 +118,11 @@ class OracleCloudNodeManager extends CloudNodesManager {
      *
      * @return List of Oracle Cloud agent nodes
      */
+    @NonCPS
     List<Node> getOracleCloudNodes() {
         return ErrorHandler.withErrorHandling("retrieving Oracle Cloud nodes", {
-            // Find nodes with computers that are instances of BaremetalCloudComputer
             return jenkins.nodes.findAll { node ->
-                node.computer instanceof BaremetalCloudComputer
+                node instanceof BaremetalCloudAgent
             }
         }, LOGGER, [])
     }
@@ -127,11 +130,12 @@ class OracleCloudNodeManager extends CloudNodesManager {
     /**
      * Gets detailed information about all Oracle Cloud agent nodes.
      *
-     * <p>Returns information including OCI-specific details
+     * <p>Returns comprehensive information including OCI-specific details
      * for all Oracle Cloud agent nodes.</p>
      *
      * @return List of maps containing detailed node information
      */
+    @NonCPS
     List<Map<String, Object>> getOracleCloudNodesInfo() {
         return ErrorHandler.withErrorHandling("getting Oracle Cloud nodes info", {
             def nodes = getOracleCloudNodes()
@@ -149,9 +153,11 @@ class OracleCloudNodeManager extends CloudNodesManager {
     }
 
     /**
+     * {@inheritDoc}
      * Extracts Oracle Cloud-specific information for a node.
      */
-    Map<String, Object> extractProviderSpecificNodeInfo(Node node) {
+    @NonCPS
+    public Map<String, Object> extractProviderSpecificNodeInfo(Node node) {
         return extractOracleCloudNodeInfo(node)
     }
 
@@ -163,33 +169,33 @@ class OracleCloudNodeManager extends CloudNodesManager {
      * @param node The node to extract information from
      * @return Map containing detailed node information
      */
+    @NonCPS
     Map<String, Object> extractOracleCloudNodeInfo(Node node) {
         ValidationUtils.requireNonNull(node, "Node instance")
 
         def info = extractNodeInfo(node)
 
         // Add Oracle Cloud-specific information if available
-        if (node.computer instanceof BaremetalCloudComputer) {
-            def ociComputer = node.computer as BaremetalCloudComputer
+        if (node instanceof BaremetalCloudAgent) {
+            BaremetalCloudAgent agent = (BaremetalCloudAgent) node
 
             return ErrorHandler.withErrorHandling("extracting Oracle Cloud node information", {
-                def launchTime = ociComputer.hasProperty('launchTime') ? ociComputer.launchTime : null
+                // The agent records only its instance and template. Placement and sizing
+                // come from the template it was launched from, when that still exists.
+                BaremetalCloudAgentTemplate template = agent.cloud?.templates?.find { it.templateId == agent.templateId }
+
                 info.oci = [
-                    instanceId: ociComputer.hasProperty('instanceId') ? ociComputer.instanceId : null,
-                    instanceName: node.nodeName,
-                    compartmentId: ociComputer.hasProperty('compartmentId') ? ociComputer.compartmentId : null,
-                    availabilityDomain: ociComputer.hasProperty('availabilityDomain') ? ociComputer.availabilityDomain : null,
-                    vcnId: ociComputer.hasProperty('vcnId') ? ociComputer.vcnId : null,
-                    subnetId: ociComputer.hasProperty('subnetId') ? ociComputer.subnetId : null,
-                    shape: ociComputer.hasProperty('shape') ? ociComputer.shape : null,
-                    templateId: ociComputer.hasProperty('templateId') ? ociComputer.templateId : null,
-                    ocpus: ociComputer.hasProperty('ocpus') ? ociComputer.ocpus : null,
-                    memoryInGBs: ociComputer.hasProperty('memoryInGBs') ? ociComputer.memoryInGBs : null,
-                    region: ociComputer.hasProperty('region') ? ociComputer.region : null,
-                    privateIp: ociComputer.hasProperty('privateIp') ? ociComputer.privateIp : null,
-                    publicIp: ociComputer.hasProperty('publicIp') ? ociComputer.publicIp : null,
-                    instanceState: ociComputer.hasProperty('instanceState') ? ociComputer.instanceState : null,
-                    launchTime: launchTime instanceof Date ? DATE_FORMATTER.format(launchTime.toInstant()) : launchTime?.toString()
+                    instanceId: agent.instanceId,
+                    instanceName: agent.nodeName,
+                    cloudName: agent.cloudName,
+                    templateId: agent.templateId,
+                    compartmentId: template?.compartmentId,
+                    availabilityDomain: template?.availableDomain,
+                    vcnId: template?.vcnId,
+                    subnetId: template?.subnetId,
+                    shape: template?.shape,
+                    ocpus: template?.numberOfOcpus,
+                    memoryInGBs: template?.memoryInGBs
                 ]
                 return info
             }, LOGGER, info)
@@ -201,10 +207,11 @@ class OracleCloudNodeManager extends CloudNodesManager {
     /**
      * Gets all available Oracle Cloud templates.
      *
-     * <p>Returns all BaremetalCloudAgentTemplate instances configured across all Oracle Cloud configurations.</p>
+     * <p>Returns all agent templates configured across all Oracle Cloud configurations.</p>
      *
      * @return List of Oracle Cloud templates
      */
+    @NonCPS
     List<BaremetalCloudAgentTemplate> getResourceTemplates() {
         return getOracleCloudTemplates()
     }
@@ -214,11 +221,12 @@ class OracleCloudNodeManager extends CloudNodesManager {
      *
      * @return List of Oracle Cloud templates
      */
+    @NonCPS
     List<BaremetalCloudAgentTemplate> getOracleCloudTemplates() {
         return ErrorHandler.withErrorHandling("retrieving Oracle Cloud templates", {
             def templates = []
             getOracleClouds().each { cloud ->
-                templates.addAll(cloud.getTemplates() ?: [])
+                templates.addAll(cloud.getTemplates())
             }
             return templates
         }, LOGGER, [])
@@ -227,8 +235,12 @@ class OracleCloudNodeManager extends CloudNodesManager {
     /**
      * Gets template information for all Oracle Cloud templates.
      *
+     * <p>Returns configuration details for all Oracle Cloud templates
+     * configured in Jenkins.</p>
+     *
      * @return List of maps containing template information
      */
+    @NonCPS
     List<Map<String, Object>> getResourceTemplatesInfo() {
         return getOracleCloudTemplatesInfo()
     }
@@ -238,6 +250,7 @@ class OracleCloudNodeManager extends CloudNodesManager {
      *
      * @return List of maps containing template information
      */
+    @NonCPS
     List<Map<String, Object>> getOracleCloudTemplatesInfo() {
         return ErrorHandler.withErrorHandling("getting Oracle Cloud templates info", {
             def templates = getOracleCloudTemplates()
@@ -247,25 +260,25 @@ class OracleCloudNodeManager extends CloudNodesManager {
                 def templateInfo = [
                     description: template.getDescription(),
                     templateId: template.getTemplateId(),
-                    compartmentId: template.hasProperty('compartmentId') ? template.compartmentId : null,
-                    availabilityDomain: template.getAvailabilityDomain(),
+                    compartmentId: template.getCompartmentId(),
+                    availabilityDomain: template.getAvailableDomain(),
                     vcnCompartmentId: template.getVcnCompartmentId(),
-                    vcnId: template.getVcnId(),
+                    vcnId: template.vcnId,
                     subnetCompartmentId: template.getSubnetCompartmentId(),
-                    subnetId: template.getSubnetId(),
+                    subnetId: template.subnetId,
                     imageCompartmentId: template.getImageCompartmentId(),
                     imageId: template.getImageId(),
                     shape: template.getShape(),
-                    ocpus: template.hasProperty('ocpus') ? template.ocpus : null,
-                    memoryInGBs: template.hasProperty('memoryInGBs') ? template.memoryInGBs : null,
-                    sshPublicKey: template.hasProperty('sshPublicKey') && template.sshPublicKey ? "(SSH key provided)" : "(None)",
+                    ocpus: template.getNumberOfOcpus(),
+                    memoryInGBs: template.getMemoryInGBs(),
+                    sshCredentials: template.getSshCredentialsId() ? "(SSH credentials configured)" : "(None)",
                     labels: template.getLabelString(),
                     mode: template.getMode()?.toString(),
                     numExecutors: template.getNumExecutors(),
                     remoteFS: template.getRemoteFS(),
                     assignPublicIP: template.getAssignPublicIP(),
                     usePublicIP: template.getUsePublicIP(),
-                    timeout: template.hasProperty('timeout') ? template.timeout : null
+                    timeout: template.getStartTimeoutSeconds()
                 ]
 
                 result.add(templateInfo)
@@ -278,10 +291,13 @@ class OracleCloudNodeManager extends CloudNodesManager {
     /**
      * Provision a new Oracle Cloud instance.
      *
-     * @param templateIdentifier The id of the template to use
-     * @param cloudInstanceName The name of the Oracle Cloud configuration to use (optional)
+     * <p>Provisions a new Oracle Cloud instance based on a template.</p>
+     *
+     * @param templateId The id of the template to use
+     * @param cloudName The name of the Oracle Cloud configuration to use (optional, if multiple are configured)
      * @return true if provisioning was initiated successfully, false otherwise
      */
+    @NonCPS
     boolean provisionNewResource(String templateIdentifier, String cloudInstanceName = null) {
         return provisionNewInstance(templateIdentifier, cloudInstanceName)
     }
@@ -293,6 +309,7 @@ class OracleCloudNodeManager extends CloudNodesManager {
      * @param cloudName The name of the Oracle Cloud configuration to use (optional, if multiple are configured)
      * @return true if provisioning was initiated successfully, false otherwise
      */
+    @NonCPS
     boolean provisionNewInstance(String templateId, String cloudName = null) {
         ValidationUtils.requireNonEmpty(templateId, "Template ID")
 
@@ -308,9 +325,31 @@ class OracleCloudNodeManager extends CloudNodesManager {
 
             // Find template by ID
             for (cloud in clouds) {
-                def template = cloud.getTemplates().find { it.getTemplateId()?.toString() == templateId }
+                def template = cloud.getTemplates().find { String.valueOf(it.getTemplateId()) == templateId }
                 if (template) {
-                    cloud.provision(hudson.model.Label.get(template.getLabelString()), 1)
+                    // The plugin provisions by label, so make sure the label leads back to this template.
+                    if (!template.labelAtoms) {
+                        LOGGER.warning("Template ${templateId} has no label, so it cannot be provisioned on request")
+                        return false
+                    }
+                    Label label = template.labelAtoms.first()
+                    if (cloud.getTemplate(label)?.templateId != template.templateId) {
+                        LOGGER.warning("Template ${templateId} cannot be selected by label; another template matches first")
+                        return false
+                    }
+
+                    // Outside the node provisioner nobody registers the planned agents, so add each one when it is ready.
+                    cloud.provision(label, 1).each { planned ->
+                        Computer.threadPoolForRemoting.submit {
+                            ErrorHandler.withErrorHandling("registering Oracle Cloud agent ${planned.displayName}", {
+                                // Bounded wait, and no second registration if the plugin already added the agent.
+                                def agent = planned.future.get(30, TimeUnit.MINUTES)
+                                if (jenkins.getNode(agent.nodeName) == null) {
+                                    jenkins.addNode(agent)
+                                }
+                            }, LOGGER, null)
+                        }
+                    }
                     LOGGER.info("Provisioning initiated for new Oracle Cloud instance from template: ${templateId}")
                     return true
                 }
@@ -324,10 +363,12 @@ class OracleCloudNodeManager extends CloudNodesManager {
     /**
      * Terminates an Oracle Cloud instance.
      *
-     * @param resourceIdentifier The instance ID to terminate
-     * @param nodeNameHint Optional node name hint
+     * <p>Terminates the specified Oracle Cloud instance and removes it from Jenkins.</p>
+     *
+     * @param instanceId The instance ID to terminate
      * @return true if termination was initiated successfully, false otherwise
      */
+    @NonCPS
     boolean terminateResource(String resourceIdentifier, String nodeNameHint = null) {
         return terminateInstance(resourceIdentifier)
     }
@@ -338,24 +379,29 @@ class OracleCloudNodeManager extends CloudNodesManager {
      * @param instanceId The instance ID to terminate
      * @return true if termination was initiated successfully, false otherwise
      */
+    @NonCPS
     boolean terminateInstance(String instanceId) {
         ValidationUtils.requireNonEmpty(instanceId, "Instance ID")
 
         return ErrorHandler.withErrorHandling("terminating Oracle Cloud instance", {
-            Node targetNode = getOracleCloudNodes().find { Node node ->
-                def computer = node.computer
-                computer instanceof BaremetalCloudComputer &&
-                    computer.hasProperty('instanceId') &&
-                    computer.instanceId == instanceId
-            }
+            // Find node by instance ID
+            def nodes = getOracleCloudNodesInfo()
+            def nodeInfo = nodes.find { it.oci?.instanceId == instanceId }
 
-            if (!targetNode) {
+            if (!nodeInfo) {
                 LOGGER.warning("No Oracle Cloud instance found with ID: ${instanceId}")
                 return false
             }
 
-            def computer = targetNode.computer as BaremetalCloudComputer
-            computer.disconnect(null)
+            // Get the node and its computer
+            def node = jenkins.getNode(nodeInfo.name as String)
+            if (!(node instanceof BaremetalCloudAgent)) {
+                LOGGER.warning("Node not found or not an Oracle Cloud node: ${nodeInfo.name}")
+                return false
+            }
+
+            // Terminating the agent stops the instance and removes the node from Jenkins.
+            ((BaremetalCloudAgent) node).terminate()
 
             LOGGER.info("Oracle Cloud instance termination initiated for: ${instanceId}")
             return true
@@ -365,9 +411,12 @@ class OracleCloudNodeManager extends CloudNodesManager {
     /**
      * Formats Oracle Cloud node information for display.
      *
+     * <p>Creates a human-readable representation of Oracle Cloud node details.</p>
+     *
      * @param nodeInfo The node information map to format
      * @return Formatted string with Oracle Cloud node details
      */
+    @NonCPS
     String formatProviderNodeInfo(Map<String, Object> nodeInfo) {
         if (nodeInfo == null || nodeInfo.isEmpty()) {
             return "No information available"
@@ -388,7 +437,6 @@ class OracleCloudNodeManager extends CloudNodesManager {
         if (nodeInfo.oci) {
             builder.append("\nOracle Cloud Details:\n")
             builder.append("  Instance ID: ${nodeInfo.oci.instanceId}\n")
-            builder.append("  Region: ${nodeInfo.oci.region}\n")
             builder.append("  Availability Domain: ${nodeInfo.oci.availabilityDomain}\n")
             builder.append("  Compartment ID: ${nodeInfo.oci.compartmentId}\n")
             builder.append("  Shape: ${nodeInfo.oci.shape}\n")
@@ -398,14 +446,6 @@ class OracleCloudNodeManager extends CloudNodesManager {
             if (nodeInfo.oci.memoryInGBs) {
                 builder.append("  Memory (GB): ${nodeInfo.oci.memoryInGBs}\n")
             }
-            builder.append("  State: ${nodeInfo.oci.instanceState}\n")
-            builder.append("  Private IP: ${nodeInfo.oci.privateIp}\n")
-            if (nodeInfo.oci.publicIp) {
-                builder.append("  Public IP: ${nodeInfo.oci.publicIp}\n")
-            }
-            if (nodeInfo.oci.launchTime) {
-                builder.append("  Launch Time: ${nodeInfo.oci.launchTime}\n")
-            }
             builder.append("  Template ID: ${nodeInfo.oci.templateId}\n")
         }
 
@@ -413,16 +453,34 @@ class OracleCloudNodeManager extends CloudNodesManager {
     }
 
     /**
+     * Formats node information with the Oracle Cloud details included.
+     *
+     * @param nodeInfo The node information map to format
+     * @return Formatted string with Oracle Cloud node details
+     */
+    @Override
+    @NonCPS
+    String formatNodeInfo(Map<String, Object> nodeInfo) {
+        return formatProviderNodeInfo(nodeInfo)
+    }
+
+    /**
      * Gets Oracle Cloud nodes if the specified cloud class matches BaremetalCloud.
+     *
+     * <p>Overrides the base implementation to provide specific node retrieval
+     * for Oracle Cloud.</p>
      *
      * @param cloudClassToCheck The specific cloud class type to check against.
      * @return List of Oracle Cloud nodes if cloudClassToCheck is BaremetalCloud, otherwise an empty list.
      */
     @Override
+    @NonCPS
     protected List<Node> getCloudNodes(Class cloudClassToCheck) {
         if (BaremetalCloud.class.isAssignableFrom(cloudClassToCheck)) {
+            // Delegate to the method that specifically gets Oracle Cloud nodes
             return getOracleCloudNodes()
         }
+        // This manager specifically handles Oracle Cloud, so return empty for other types
         return []
     }
 }

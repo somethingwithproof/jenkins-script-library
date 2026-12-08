@@ -27,6 +27,7 @@
 
 package com.github.thomasvincent.jenkinsscripts.jobs
 
+import com.cloudbees.groovy.cps.NonCPS
 import jenkins.model.Jenkins
 import hudson.model.Job
 import hudson.model.TopLevelItem
@@ -107,6 +108,7 @@ class JobMigrator {
      * @param applyReplacements Whether to apply property replacements
      * @return true if migration succeeded, false otherwise
      */
+    @NonCPS
     boolean migrateJob(String sourceJobName, String targetJobName = null, boolean applyReplacements = false) {
         sourceJobName = ValidationUtils.requireNonEmpty(sourceJobName, "Source job name")
         targetJobName = targetJobName ?: sourceJobName
@@ -145,6 +147,7 @@ class JobMigrator {
      * @param applyReplacements Whether to apply property replacements
      * @return Map of migrated jobs (source name to target name)
      */
+    @NonCPS
     Map<String, String> migrateJobs(String pattern, String targetPrefix = null, boolean applyReplacements = false) {
         pattern = ValidationUtils.requireNonEmpty(pattern, "Job pattern")
         Pattern jobPattern = Pattern.compile(pattern)
@@ -173,6 +176,7 @@ class JobMigrator {
      * @param job Job to extract configuration from
      * @return XML configuration as string
      */
+    @NonCPS
     private String extractJobConfig(Job job) {
         ValidationUtils.requireNonNull(job, "Job instance")
 
@@ -189,6 +193,7 @@ class JobMigrator {
      * @param jobXml Job XML configuration
      * @return Modified job XML
      */
+    @NonCPS
     private String applyPropertyReplacements(String jobXml) {
         ValidationUtils.requireNonNull(jobXml, "Job XML configuration")
 
@@ -207,6 +212,7 @@ class JobMigrator {
      * @param jobXml Job XML configuration
      * @return true if successful, false otherwise
      */
+    @NonCPS
     private boolean createOrUpdateJob(String jobName, String jobXml) {
         ValidationUtils.requireNonEmpty(jobName, "Job name")
         ValidationUtils.requireNonNull(jobXml, "Job XML configuration")
@@ -249,6 +255,7 @@ class JobMigrator {
      * @param path Folder path (e.g., "folder1/folder2")
      * @return Folder item
      */
+    @NonCPS
     private ModifiableTopLevelItemGroup getOrCreateFolder(String path) {
         String[] parts = path.split("/")
         ModifiableTopLevelItemGroup parent = targetJenkins
@@ -284,6 +291,7 @@ class JobMigrator {
      * @param fullName Full job name
      * @return Parent path or empty string
      */
+    @NonCPS
     private String getParentPath(String fullName) {
         int lastSlash = fullName.lastIndexOf('/')
         return (lastSlash != -1) ? fullName.substring(0, lastSlash) : ""
@@ -295,6 +303,7 @@ class JobMigrator {
      * @param fullName Full job name
      * @return Simple name
      */
+    @NonCPS
     private String getSimpleName(String fullName) {
         int lastSlash = fullName.lastIndexOf('/')
         return (lastSlash != -1) ? fullName.substring(lastSlash + 1) : fullName

@@ -28,6 +28,8 @@
 
 package com.github.thomasvincent.jenkinsscripts.util
 
+import com.cloudbees.groovy.cps.NonCPS
+
 /**
  * Groovy compatibility verification for Jenkins scripts.
  *
@@ -59,6 +61,7 @@ class GroovyCompatibilityVerifier {
      * groovy GroovyCompatibilityVerifier.groovy
      * ```
      */
+    @NonCPS
     static void main(String[] args) {
         println "Jenkins Script Library Compatibility Verifier"
         println "=============================================="
@@ -114,6 +117,7 @@ class GroovyCompatibilityVerifier {
      * GroovyCompatibilityVerifier.isCompatibleGroovyVersion()  // true if Groovy 4.0.0+
      * ```
      */
+    @NonCPS
     static boolean isCompatibleGroovyVersion() {
         def currentVersion = GroovySystem.version
         return compareVersions(currentVersion, MINIMUM_GROOVY_VERSION) >= 0
@@ -128,6 +132,7 @@ class GroovyCompatibilityVerifier {
      * GroovyCompatibilityVerifier.isCompatibleJavaVersion()  // true if Java 17.0.0+
      * ```
      */
+    @NonCPS
     static boolean isCompatibleJavaVersion() {
         def currentVersion = System.getProperty(JAVA_VERSION_PROPERTY)
         return compareVersions(currentVersion, MINIMUM_JAVA_VERSION) >= 0
@@ -143,6 +148,7 @@ class GroovyCompatibilityVerifier {
      * GroovyCompatibilityVerifier.compareVersions("1.8.0", "11.0.2")  // negative (first < second)
      * ```
      */
+    @NonCPS
     static int compareVersions(String version1, String version2) {
         return StringUtils.compareVersions(version1, version2)
     }
@@ -171,6 +177,7 @@ class GroovyCompatibilityVerifier {
      * GroovyCompatibilityVerifier.testGroovy40Features()  // true if all features work
      * ```
      */
+    @NonCPS
     static boolean testGroovy40Features() {
         try {
             // Create a record
@@ -231,6 +238,7 @@ class GroovyCompatibilityVerifier {
      * println details.groovyVersion  // "4.0.6" (example)
      * ```
      */
+    @NonCPS
     static Map<String, String> getEnvironmentDetails() {
         return [
             'groovyVersion': GroovySystem.version,

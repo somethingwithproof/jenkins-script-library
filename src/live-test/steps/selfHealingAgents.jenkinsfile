@@ -1,0 +1,11 @@
+@Library('jenkins-script-library') _
+node {
+  // The controller has no agents, so one pass finds nothing to recover.
+  def result = selfHealingAgents()
+  assert result.totalAttempts == 0 && result.successful == 0 && result.failed == 0
+  // The result must survive Jenkins saving the pipeline state.
+  sleep 1
+  assert selfHealingAgents.statistics().totalAttempts == 0
+  assert selfHealingAgents.agentStatuses() instanceof List
+  assert selfHealingAgents.healthCheck(enableAutoReconnect: false).failed == 0
+}

@@ -27,6 +27,7 @@
 
 package com.github.thomasvincent.jenkinsscripts.jobs
 
+import com.cloudbees.groovy.cps.NonCPS
 import jenkins.model.Jenkins
 import hudson.model.Job
 import hudson.model.ParametersDefinitionProperty
@@ -85,6 +86,7 @@ class JobParameterManager {
      * @param pattern Optional regex pattern to filter job names
      * @return Map of parameter names to parameter usage statistics
      */
+    @NonCPS
     Map<String, ParameterUsage> inventoryParameters(String pattern = null) {
         Pattern jobPattern = pattern ? Pattern.compile(pattern) : null
         Map<String, ParameterUsage> inventory = [:]
@@ -150,6 +152,7 @@ class JobParameterManager {
      * @param standardize Whether to standardize existing parameters
      * @param additionalProps Additional properties for specific types
      */
+    @NonCPS
     void defineParameterStandard(String name, String type, String description, Object defaultValue,
                                  boolean standardize = false, Map additionalProps = [:]) {
         name = ValidationUtils.requireNonEmpty(name, "Parameter name")
@@ -183,6 +186,7 @@ class JobParameterManager {
      *
      * @return Map of parameter names to standards
      */
+    @NonCPS
     Map<String, ParameterStandard> getParameterStandards() {
         return new HashMap<>(parameterStandards)
     }
@@ -209,6 +213,7 @@ class JobParameterManager {
      * @param additionalProps Additional properties for specific types
      * @return true if successful, false otherwise
      */
+    @NonCPS
     boolean addParameter(String jobName, String name, String type, String description,
                          Object defaultValue, Map additionalProps = [:]) {
         jobName = ValidationUtils.requireNonEmpty(jobName, "Job name")
@@ -274,6 +279,7 @@ class JobParameterManager {
      * @param additionalProps New additional properties (or empty to keep current)
      * @return true if successful, false otherwise
      */
+    @NonCPS
     boolean updateParameter(String jobName, String name, String description = null,
                             Object defaultValue = null, Map additionalProps = [:]) {
         jobName = ValidationUtils.requireNonEmpty(jobName, "Job name")
@@ -356,6 +362,7 @@ class JobParameterManager {
      * @param name Parameter name to remove
      * @return true if successful, false otherwise
      */
+    @NonCPS
     boolean removeParameter(String jobName, String name) {
         jobName = ValidationUtils.requireNonEmpty(jobName, "Job name")
         name = ValidationUtils.requireNonEmpty(name, "Parameter name")
@@ -408,6 +415,7 @@ class JobParameterManager {
      * @param pattern Optional regex pattern to filter job names
      * @return Number of jobs updated
      */
+    @NonCPS
     int standardizeParameter(String name, String pattern = null) {
         name = ValidationUtils.requireNonEmpty(name, "Parameter name")
 
@@ -468,6 +476,7 @@ class JobParameterManager {
      * @param pattern Optional regex pattern to filter job names
      * @return Number of jobs updated
      */
+    @NonCPS
     int renameParameter(String oldName, String newName, String pattern = null) {
         oldName = ValidationUtils.requireNonEmpty(oldName, "Old parameter name")
         newName = ValidationUtils.requireNonEmpty(newName, "New parameter name")
@@ -525,6 +534,7 @@ class JobParameterManager {
      * @param job Job to get parameters for
      * @return List of parameter definitions
      */
+    @NonCPS
     private List<ParameterDefinition> getJobParameters(Job job) {
         List<ParameterDefinition> params = []
 
@@ -546,6 +556,7 @@ class JobParameterManager {
      * @param additionalProps Additional properties
      * @return Parameter definition or null if type not supported
      */
+    @NonCPS
     private ParameterDefinition createParameter(String name, String type, String description,
                                               Object defaultValue, Map additionalProps) {
         switch (type) {
@@ -577,6 +588,7 @@ class JobParameterManager {
      * @param job Job to get XML for
      * @return XML configuration as string
      */
+    @NonCPS
     private String getJobXml(Job job) {
         ByteArrayOutputStream outputStream = new ByteArrayOutputStream()
         job.writeConfigDotXml(outputStream)
@@ -589,6 +601,7 @@ class JobParameterManager {
      * @param job Job to update
      * @param xml XML configuration
      */
+    @NonCPS
     private void updateJobFromXml(Job job, String xml) {
         ByteArrayInputStream inputStream = new ByteArrayInputStream(xml.getBytes("UTF-8"))
         job.updateByXml(inputStream)

@@ -3,6 +3,7 @@
 
 package com.github.thomasvincent.jenkinsscripts.jobs
 
+import com.cloudbees.groovy.cps.NonCPS
 import hudson.model.Job
 
 /**
@@ -23,6 +24,7 @@ class DeprecatedPluginsRule extends BaseAuditRule {
     /**
      * {@inheritDoc}
      */
+    @NonCPS
     @Override
     String getName() {
         return "Deprecated Plugins"
@@ -31,6 +33,7 @@ class DeprecatedPluginsRule extends BaseAuditRule {
     /**
      * {@inheritDoc}
      */
+    @NonCPS
     @Override
     String getCategory() {
         return "Deprecated Features"
@@ -39,6 +42,7 @@ class DeprecatedPluginsRule extends BaseAuditRule {
     /**
      * {@inheritDoc}
      */
+    @NonCPS
     @Override
     IssueSeverity getSeverity() {
         return IssueSeverity.MEDIUM
@@ -47,6 +51,7 @@ class DeprecatedPluginsRule extends BaseAuditRule {
     /**
      * {@inheritDoc}
      */
+    @NonCPS
     @Override
     List<ConfigIssue> check(Job job, String jobXml) {
         List<ConfigIssue> issues = []

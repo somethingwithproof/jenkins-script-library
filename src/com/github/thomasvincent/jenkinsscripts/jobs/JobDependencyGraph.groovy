@@ -3,6 +3,8 @@
 
 package com.github.thomasvincent.jenkinsscripts.jobs
 
+import com.cloudbees.groovy.cps.NonCPS
+
 /**
  * Represents dependency graph for a single job.
  */
@@ -15,6 +17,7 @@ class JobDependencyGraph {
         this.jobName = jobName
     }
 
+    @NonCPS
     boolean isOrphaned() {
         return upstreamJobs.isEmpty() && downstreamJobs.isEmpty()
     }

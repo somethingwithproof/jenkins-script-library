@@ -32,6 +32,7 @@ import com.github.thomasvincent.jenkinsscripts.cloud.CloudNodesManager
 import com.github.thomasvincent.jenkinsscripts.cloud.AWSNodeManager
 import com.github.thomasvincent.jenkinsscripts.cloud.KubernetesNodeManager
 import com.github.thomasvincent.jenkinsscripts.cloud.AzureNodeManager
+import com.github.thomasvincent.jenkinsscripts.cloud.OracleCloudNodeManager
 import jenkins.model.Jenkins
 import com.github.thomasvincent.jenkinsscripts.util.CliBuilder
 import groovy.json.JsonOutput
@@ -51,6 +52,7 @@ import groovy.json.JsonOutput
  * ./ListCloudNodes.groovy --aws
  * ./ListCloudNodes.groovy --kubernetes
  * ./ListCloudNodes.groovy --azure
+ * ./ListCloudNodes.groovy --oracle
  *
  * # Get cloud stats only
  * ./ListCloudNodes.groovy --stats
@@ -76,6 +78,7 @@ cli.with {
     a(longOpt: 'aws', 'Show AWS EC2 nodes only')
     k(longOpt: 'kubernetes', 'Show Kubernetes nodes only')
     z(longOpt: 'azure', 'Show Azure VM nodes only')
+    o(longOpt: 'oracle', 'Show Oracle Cloud nodes only')
 }
 
 /**
@@ -108,7 +111,7 @@ def jenkins = Jenkins.get()
 /**
  * Process all cloud providers or a specific one based on command line options.
  *
- * <p>If a specific provider is requested (AWS, Kubernetes, Azure),
+ * <p>If a specific provider is requested (AWS, Kubernetes, Azure, Oracle),
  * only nodes for that provider will be shown.</p>
  */
 if (options.s) {
@@ -152,8 +155,10 @@ if (options.s) {
  * <p>Creates appropriate manager instances and retrieves node information.</p>
  */
 def results = [:]
+// With no provider option every provider is listed.
+boolean allProviders = !options.a && !options.k && !options.z && !options.o
 
-if (options.a || (!options.k && !options.z)) {
+if (options.a || allProviders) {
     // Process AWS nodes
     def awsManager = new AWSNodeManager(jenkins)
     if (awsManager.isEC2CloudConfigured()) {
@@ -161,7 +166,7 @@ if (options.a || (!options.k && !options.z)) {
     }
 }
 
-if (options.k || (!options.a && !options.z)) {
+if (options.k || allProviders) {
     // Process Kubernetes nodes
     def kubeManager = new KubernetesNodeManager(jenkins)
     if (kubeManager.isKubernetesCloudConfigured()) {
@@ -169,11 +174,19 @@ if (options.k || (!options.a && !options.z)) {
     }
 }
 
-if (options.z || (!options.a && !options.k)) {
+if (options.z || allProviders) {
     // Process Azure nodes
     def azureManager = new AzureNodeManager(jenkins)
     if (azureManager.isAzureCloudConfigured()) {
         results.azure = azureManager.getAzureNodesInfo()
+    }
+}
+
+if (options.o || allProviders) {
+    // Process Oracle Cloud nodes
+    def oracleManager = new OracleCloudNodeManager(jenkins)
+    if (oracleManager.isProviderConfigured()) {
+        results.oracle = oracleManager.getOracleCloudNodesInfo()
     }
 }
 
@@ -206,6 +219,9 @@ if (options.j) {
                 } else if (provider == 'azure') {
                     def azureManager = new AzureNodeManager(jenkins)
                     println azureManager.formatNodeInfo(nodeInfo)
+                } else if (provider == 'oracle') {
+                    def oracleManager = new OracleCloudNodeManager(jenkins)
+                    println oracleManager.formatNodeInfo(nodeInfo)
                 }
                 println "-" * 80  // Separator line for readability
             }
@@ -223,6 +239,7 @@ if (options.j) {
         println "- EC2 Plugin for AWS"
         println "- Kubernetes Plugin for Kubernetes"
         println "- Azure VM Agents Plugin for Azure"
+        println "- Oracle Cloud Infrastructure Compute Plugin for Oracle Cloud"
     } else {
         println "Total cloud nodes across all providers: ${totalNodes}"
     }

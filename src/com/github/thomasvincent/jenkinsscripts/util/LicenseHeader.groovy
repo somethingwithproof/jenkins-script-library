@@ -3,6 +3,8 @@
 
 package com.github.thomasvincent.jenkinsscripts.util
 
+import com.cloudbees.groovy.cps.NonCPS
+
 /**
  * License header utilities for Jenkins scripts.
  *
@@ -25,6 +27,7 @@ class LicenseHeader {
      * sourceFile.write(header + "\n\npackage mypackage\n\nclass MyClass {\n}")
      * ```
      */
+    @NonCPS
     static String getMitLicenseHeader() {
         return '''/*
  * MIT License

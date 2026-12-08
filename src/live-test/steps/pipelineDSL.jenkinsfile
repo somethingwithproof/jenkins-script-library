@@ -1,0 +1,28 @@
+@Library('jenkins-script-library') _
+
+// Every generated pipeline must be accepted by the Declarative Pipeline parser.
+@NonCPS
+void validate(String name, String text) {
+  try {
+    assert org.jenkinsci.plugins.pipeline.modeldefinition.parser.Converter.scriptToPipelineDef(text) != null
+  } catch (Exception e) {
+    throw new hudson.AbortException("${name} is not a valid pipeline: ${e.message?.readLines()?.findAll { it.trim() }?.take(3)?.join(' | ')}")
+  }
+}
+
+node {
+  // The test controller has no Timestamper plugin, which the default options need.
+  def plain = [timestamps: false]
+  validate('java', pipelineDSL.javaPipeline(plain))
+  validate('maven', pipelineDSL.mavenPipeline(plain))
+  validate('node', pipelineDSL.nodePipeline(plain))
+  validate('python', pipelineDSL.pythonPipeline(plain))
+  validate('go', pipelineDSL.goPipeline(plain))
+  validate('quoting', pipelineDSL.simpleCIPipeline(plain + [buildCommand: "make 'all'", testCommand: 'make "test" $HOME']))
+  validate('deploy and notify', pipelineDSL.simpleCIPipeline(plain + [notifyChannels: ['slack', "o'brien"], deploy: true, deployCommand: 'make deploy']))
+  validate('multibranch', pipelineDSL.multiBranchPipeline(branches: ['main', 'dev'], deployDevCommand: 'd', deployProdCommand: 'p'))
+  validate('multibranch defaults', pipelineDSL.multiBranchPipeline([:]))
+  validate('custom', pipelineDSL { agent 'any'; stages { stage('One') { steps { sh 'echo x' } } } })
+  assert pipelineDSL.javaPipeline().contains('timestamps()')
+  assert !pipelineDSL.javaPipeline(plain).contains('timestamps()')
+}

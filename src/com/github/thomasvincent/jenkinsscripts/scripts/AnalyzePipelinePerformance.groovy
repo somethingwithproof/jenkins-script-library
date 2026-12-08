@@ -36,11 +36,13 @@ import hudson.model.Run
 import org.jenkinsci.plugins.workflow.job.WorkflowJob
 import org.jenkinsci.plugins.workflow.job.WorkflowRun
 import org.jenkinsci.plugins.workflow.graph.BlockEndNode
+import org.jenkinsci.plugins.workflow.graph.BlockStartNode
 import org.jenkinsci.plugins.workflow.graph.FlowNode
 import org.jenkinsci.plugins.workflow.graph.FlowGraphWalker
 import org.jenkinsci.plugins.workflow.actions.ErrorAction
 import org.jenkinsci.plugins.workflow.actions.TimingAction
 import org.jenkinsci.plugins.workflow.actions.LabelAction
+import org.jenkinsci.plugins.workflow.actions.ThreadNameAction
 import com.github.thomasvincent.jenkinsscripts.util.CliBuilder
 import groovy.json.JsonOutput
 
@@ -284,8 +286,10 @@ def analyzeBuild(WorkflowRun build, int thresholdSeconds) {
                     endNodesByStartId[startNode.id] = node
                 }
             }
-            def stageAction = node.getAction(LabelAction.class)
-            if (stageAction && stageAction.displayName?.startsWith("Stage: ")) {
+            // A stage is a block that carries a label; a labelled block with a thread name is
+            // a parallel branch, not a stage.
+            if (node instanceof BlockStartNode && node.getAction(LabelAction.class) &&
+                !node.getAction(ThreadNameAction.class)) {
                 stageNodes.add(node)
             }
         }
@@ -294,7 +298,7 @@ def analyzeBuild(WorkflowRun build, int thresholdSeconds) {
         stageNodes.sort { FlowNode n -> n.getAction(TimingAction.class)?.startTime ?: 0L }
 
         stageNodes.eachWithIndex { FlowNode node, int idx ->
-            def stageName = node.getAction(LabelAction.class).displayName - "Stage: "
+            def stageName = node.getAction(LabelAction.class).displayName
             def timingAction = node.getAction(TimingAction.class)
 
             if (timingAction) {

@@ -3,6 +3,8 @@
 
 package com.github.thomasvincent.jenkinsscripts.jobs
 
+import com.cloudbees.groovy.cps.NonCPS
+
 /**
  * Represents a single configuration issue.
  */
@@ -20,6 +22,7 @@ class ConfigIssue {
      *
      * @return Formatted description
      */
+    @NonCPS
     String getFormattedDescription() {
         return "[${severity}] ${description}"
     }

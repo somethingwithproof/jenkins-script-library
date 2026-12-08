@@ -27,6 +27,7 @@
 
 package com.github.thomasvincent.jenkinsscripts.jobs
 
+import com.cloudbees.groovy.cps.NonCPS
 import jenkins.model.Jenkins
 import hudson.model.Job
 import hudson.model.Run
@@ -91,6 +92,7 @@ class JobHealthAnalyzer {
      * @param jobName Name of job to analyze
      * @return JobHealthReport or null if job not found
      */
+    @NonCPS
     JobHealthReport analyzeJob(String jobName) {
         jobName = ValidationUtils.requireNonEmpty(jobName, "Job name")
 
@@ -138,6 +140,7 @@ class JobHealthAnalyzer {
      * @param pattern Optional regex pattern to filter jobs by name
      * @return List of JobHealthReport objects
      */
+    @NonCPS
     List<JobHealthReport> analyzeAllJobs(String pattern = null) {
         Pattern jobPattern = pattern ? Pattern.compile(pattern) : null
 
@@ -170,6 +173,7 @@ class JobHealthAnalyzer {
      * @param successThreshold Minimum success rate to be considered stable
      * @return List of JobHealthReport objects for unstable jobs
      */
+    @NonCPS
     List<JobHealthReport> findUnstableJobs(double successThreshold = 80.0) {
         List<JobHealthReport> allReports = analyzeAllJobs()
         List<JobHealthReport> unstableJobs = allReports.findAll { report ->
@@ -196,6 +200,7 @@ class JobHealthAnalyzer {
      * @param thresholdPercent Minimum percentage increase to include
      * @return List of JobHealthReport objects for jobs with increasing duration
      */
+    @NonCPS
     List<JobHealthReport> findJobsWithIncreasingDuration(double thresholdPercent = 10.0) {
         List<JobHealthReport> allReports = analyzeAllJobs()
         List<JobHealthReport> slowingJobs = allReports.findAll { report ->
@@ -216,6 +221,7 @@ class JobHealthAnalyzer {
      * @param cutoffDate Oldest date to include
      * @return List of builds to analyze
      */
+    @NonCPS
     private List<Run> getBuildsForAnalysis(Job job, Date cutoffDate) {
         List<Run> builds = []
 
@@ -235,6 +241,7 @@ class JobHealthAnalyzer {
      * @param builds Builds to analyze
      * @param report Report to update
      */
+    @NonCPS
     private void calculateBuildResults(List<Run> builds, JobHealthReport report) {
         report.buildCount = builds.size()
 
@@ -273,6 +280,7 @@ class JobHealthAnalyzer {
      * @param builds Builds to analyze
      * @param report Report to update
      */
+    @NonCPS
     private void calculateDurationMetrics(List<Run> builds, JobHealthReport report) {
         if (builds.isEmpty()) {
             return
@@ -322,6 +330,7 @@ class JobHealthAnalyzer {
      * @param builds Builds to analyze
      * @param report Report to update
      */
+    @NonCPS
     private void analyzeFailurePatterns(List<Run> builds, JobHealthReport report) {
         // Filter for failed builds only
         List<Run> failedBuilds = builds.findAll { build ->

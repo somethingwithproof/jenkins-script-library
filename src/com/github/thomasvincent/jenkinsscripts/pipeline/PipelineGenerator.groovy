@@ -9,7 +9,7 @@
 
 package com.github.thomasvincent.jenkinsscripts.pipeline
 
-import groovy.text.SimpleTemplateEngine
+import com.cloudbees.groovy.cps.NonCPS
 import com.github.thomasvincent.jenkinsscripts.util.ValidationUtils
 
 /**
@@ -26,17 +26,29 @@ class PipelineGenerator {
         this.template = ValidationUtils.requireNonEmpty(template, 'Template')
     }
 
+    @NonCPS
     static PipelineGenerator fromFile(File templateFile) {
         ValidationUtils.requireNonNull(templateFile, 'Template file')
         return new PipelineGenerator(templateFile.getText('UTF-8'))
     }
 
+    /**
+     * Fills the template's ${name} and $name placeholders from the given values.
+     *
+     * This is plain substitution. A template engine would run any Groovy code a template
+     * contains with the controller's privileges. Placeholders with no value are left as
+     * they are, so Pipeline expressions such as ${env.BUILD_ID} pass through untouched.
+     */
+    @NonCPS
     String generate(Map params = [:]) {
-        def engine = new SimpleTemplateEngine()
-        def result = engine.createTemplate(template).make(params ?: [:])
-        return result.toString()
+        Map values = params ?: [:]
+        return template.replaceAll(/\$\{(\w+)\}|\$(\w+)/) { String all, String braced, String bare ->
+            String name = braced ?: bare
+            return values.containsKey(name) ? String.valueOf(values[name]) : all
+        }
     }
 
+    @NonCPS
     void writeToFile(File destination, Map params = [:]) {
         ValidationUtils.requireNonNull(destination, 'Destination file')
         destination.setText(generate(params), 'UTF-8')

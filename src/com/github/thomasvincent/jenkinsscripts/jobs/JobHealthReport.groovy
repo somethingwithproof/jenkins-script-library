@@ -3,6 +3,8 @@
 
 package com.github.thomasvincent.jenkinsscripts.jobs
 
+import com.cloudbees.groovy.cps.NonCPS
+
 /**
  * Contains health metrics for a Jenkins job.
  */
@@ -35,6 +37,7 @@ class JobHealthReport {
      *
      * @return String representation of the report
      */
+    @NonCPS
     String generateReport() {
         StringBuilder report = new StringBuilder()
 
@@ -86,6 +89,7 @@ class JobHealthReport {
      * @param durationMs Duration in milliseconds
      * @return Formatted duration string
      */
+    @NonCPS
     private String formatDuration(long durationMs) {
         long seconds = durationMs / 1000
         long minutes = seconds / 60

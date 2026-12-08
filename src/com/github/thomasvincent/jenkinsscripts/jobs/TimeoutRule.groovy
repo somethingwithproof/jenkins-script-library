@@ -3,6 +3,7 @@
 
 package com.github.thomasvincent.jenkinsscripts.jobs
 
+import com.cloudbees.groovy.cps.NonCPS
 import hudson.model.Job
 
 /**
@@ -12,6 +13,7 @@ class TimeoutRule extends BaseAuditRule {
     /**
      * {@inheritDoc}
      */
+    @NonCPS
     @Override
     String getName() {
         return "Build Timeout"
@@ -20,6 +22,7 @@ class TimeoutRule extends BaseAuditRule {
     /**
      * {@inheritDoc}
      */
+    @NonCPS
     @Override
     String getCategory() {
         return "Best Practices"
@@ -28,6 +31,7 @@ class TimeoutRule extends BaseAuditRule {
     /**
      * {@inheritDoc}
      */
+    @NonCPS
     @Override
     IssueSeverity getSeverity() {
         return IssueSeverity.MEDIUM
@@ -36,6 +40,7 @@ class TimeoutRule extends BaseAuditRule {
     /**
      * {@inheritDoc}
      */
+    @NonCPS
     @Override
     boolean isAutoFixable() {
         return true  // Can automatically add timeout to some job types
@@ -44,6 +49,7 @@ class TimeoutRule extends BaseAuditRule {
     /**
      * {@inheritDoc}
      */
+    @NonCPS
     @Override
     List<ConfigIssue> check(Job job, String jobXml) {
         List<ConfigIssue> issues = []
@@ -63,6 +69,7 @@ class TimeoutRule extends BaseAuditRule {
     /**
      * {@inheritDoc}
      */
+    @NonCPS
     @Override
     boolean fix(Job job) {
         // Simplified implementation - in a real implementation,

@@ -10,6 +10,7 @@
  */
 package com.github.thomasvincent.jenkinsscripts.healing
 
+import com.cloudbees.groovy.cps.NonCPS
 import groovy.transform.CompileStatic
 import hudson.model.Computer
 import hudson.model.Node
@@ -89,13 +90,16 @@ class SelfHealingAgentManager {
         this.injectedJenkins = jenkins
     }
 
+    @NonCPS
     private Jenkins resolveJenkins() {
         return injectedJenkins ?: Jenkins.getInstanceOrNull()
     }
 
+    @NonCPS
     private synchronized ScheduledExecutorService getOrCreateScheduler() {
         if (scheduler == null || scheduler.isShutdown()) {
             scheduler = Executors.newScheduledThreadPool(2, new ThreadFactory() {
+                @NonCPS
                 @Override
                 Thread newThread(Runnable r) {
                     Thread t = new Thread(r, "self-healing-agent-manager-${THREAD_COUNTER.getAndIncrement()}")
@@ -107,6 +111,7 @@ class SelfHealingAgentManager {
         return scheduler
     }
 
+    @NonCPS
     synchronized boolean isRunning() {
         return scheduler != null && !scheduler.isShutdown() && healthCheckFuture != null && !healthCheckFuture.isCancelled()
     }
@@ -114,6 +119,7 @@ class SelfHealingAgentManager {
     /**
      * Start the self-healing monitor.
      */
+    @NonCPS
     synchronized void start() {
         if (isRunning()) {
             LOGGER.info("Self-healing agent manager is already running")
@@ -137,6 +143,7 @@ class SelfHealingAgentManager {
     /**
      * Stop the self-healing monitor.
      */
+    @NonCPS
     synchronized void stop() {
         LOGGER.info("Stopping self-healing agent manager")
         if (healthCheckFuture != null) {
@@ -165,6 +172,7 @@ class SelfHealingAgentManager {
     /**
      * Perform health check on all agents and prune state for removed ephemeral computers.
      */
+    @NonCPS
     void performHealthCheck() {
         Jenkins jenkins = resolveJenkins()
         if (jenkins == null) {
@@ -197,6 +205,7 @@ class SelfHealingAgentManager {
         pruneRemovedAgents(activeAgentNames)
     }
 
+    @NonCPS
     private void pruneRemovedAgents(Set<String> activeAgentNames) {
         agentStates.keySet().removeIf { String name -> !activeAgentNames.contains(name) }
         retryCounters.keySet().removeIf { String name -> !activeAgentNames.contains(name) }
@@ -214,6 +223,7 @@ class SelfHealingAgentManager {
     /**
      * Check health of a single agent.
      */
+    @NonCPS
     private void checkAgentHealth(Computer computer, AgentHealthState state) {
         String agentName = computer.name
 
@@ -250,6 +260,7 @@ class SelfHealingAgentManager {
     /**
      * Handle an offline agent.
      */
+    @NonCPS
     private void handleOfflineAgent(Computer computer, AgentHealthState state) {
         String agentName = computer.name
         OfflineCause cause = computer.offlineCause
@@ -325,6 +336,7 @@ class SelfHealingAgentManager {
     /**
      * Attempt to recover an agent.
      */
+    @NonCPS
     private void attemptRecovery(Computer computer, AgentHealthState state) {
         String agentName = computer.name
         LOGGER.info("Attempting recovery for agent ${agentName}")
@@ -386,6 +398,7 @@ class SelfHealingAgentManager {
         }
     }
 
+    @NonCPS
     private void scheduleRecoveryTask(String agentName, long delayMs, Runnable task) {
         ScheduledExecutorService exec = getOrCreateScheduler()
         ScheduledFuture<?>[] holder = new ScheduledFuture<?>[1]
@@ -407,6 +420,7 @@ class SelfHealingAgentManager {
         }
     }
 
+    @NonCPS
     private void cancelPendingRecovery(String agentName) {
         ScheduledFuture<?> future = pendingRecoveries.remove(agentName)
         if (future != null && !future.isDone()) {
@@ -417,6 +431,7 @@ class SelfHealingAgentManager {
     /**
      * Attempt to restart an agent.
      */
+    @NonCPS
     private void attemptRestart(Computer computer, AgentHealthState state) {
         String agentName = computer.name
         LOGGER.info("Attempting to restart agent ${agentName}")
@@ -482,6 +497,7 @@ class SelfHealingAgentManager {
     /**
      * Arranges a reconnect once an in-flight disconnect finishes without blocking the caller indefinitely.
      */
+    @NonCPS
     private Future<?> scheduleDeferredReconnect(SlaveComputer slaveComputer, String agentName, Future<?> disconnectFuture) {
         if (disconnectFuture instanceof CompletionStage) {
             return ((CompletionStage<?>) disconnectFuture)
@@ -513,6 +529,7 @@ class SelfHealingAgentManager {
      * Offline cause for automated self-healing restarts; deliberately does not extend UserCause.
      */
     static final class SelfHealingRestartCause extends OfflineCause {
+        @NonCPS
         @Override
         String toString() {
             return 'Self-healing restart'
@@ -522,6 +539,7 @@ class SelfHealingAgentManager {
     /**
      * Attempt to replace a failed agent.
      */
+    @NonCPS
     private void attemptAgentReplacement(Computer computer, AgentHealthState state) {
         String agentName = computer.name
         LOGGER.warning("Attempting to replace failed agent ${agentName}")
@@ -536,6 +554,7 @@ class SelfHealingAgentManager {
     /**
      * Check agent resources for potential issues.
      */
+    @NonCPS
     private void checkAgentResources(Computer computer, AgentHealthState state) {
         String agentName = computer.name
 
@@ -572,6 +591,7 @@ class SelfHealingAgentManager {
     /**
      * Get or create agent state.
      */
+    @NonCPS
     private AgentHealthState getOrCreateState(String agentName) {
         return agentStates.computeIfAbsent(agentName) { new AgentHealthState(agentName) }
     }
@@ -579,6 +599,7 @@ class SelfHealingAgentManager {
     /**
      * Get retry count for agent.
      */
+    @NonCPS
     private int getRetryCount(String agentName) {
         return retryCounters.computeIfAbsent(agentName) { new AtomicInteger(0) }.get()
     }
@@ -586,6 +607,7 @@ class SelfHealingAgentManager {
     /**
      * Reset retry counter.
      */
+    @NonCPS
     private void resetRetryCounter(String agentName) {
         retryCounters.get(agentName)?.set(0)
     }
@@ -593,6 +615,7 @@ class SelfHealingAgentManager {
     /**
      * Get healing statistics.
      */
+    @NonCPS
     Map<String, Object> getStatistics() {
         return [
                 totalAttempts: totalRecoveryAttempts.get(),
@@ -607,6 +630,7 @@ class SelfHealingAgentManager {
     /**
      * Returns true when a delayed recovery task or asynchronous launch future is still in flight for the agent.
      */
+    @NonCPS
     boolean hasPendingRecovery(String agentName) {
         ScheduledFuture<?> scheduled = pendingRecoveries.get(agentName)
         if (scheduled != null && !scheduled.isDone()) {
@@ -625,14 +649,19 @@ class SelfHealingAgentManager {
     /**
      * Get status of all agents.
      */
+    @NonCPS
     List<Map<String, Object>> getAgentStatuses() {
         return agentStates.collect { String name, AgentHealthState state -> state.toMap() }
     }
 
     // Callback setters
+    @NonCPS
     void onRecoveryStart(Closure callback) { this.onRecoveryStart = callback }
+    @NonCPS
     void onRecoverySuccess(Closure callback) { this.onRecoverySuccess = callback }
+    @NonCPS
     void onRecoveryFailure(Closure callback) { this.onRecoveryFailure = callback }
+    @NonCPS
     void onAgentReplaced(Closure callback) { this.onAgentReplaced = callback }
 
     /**
@@ -664,38 +693,47 @@ class SelfHealingAgentManager {
             this.agentName = agentName
         }
 
+        @NonCPS
         AgentStatus getStatus() {
             return statusRef.get()
         }
 
+        @NonCPS
         void setStatus(AgentStatus status) {
             statusRef.set(status)
         }
 
+        @NonCPS
         long getLastCheckTime() {
             return lastCheckTimeRef.get()
         }
 
+        @NonCPS
         void setLastCheckTime(long timestamp) {
             lastCheckTimeRef.set(timestamp)
         }
 
+        @NonCPS
         long getLastHealthyTime() {
             return lastHealthyTimeRef.get()
         }
 
+        @NonCPS
         void setLastHealthyTime(long timestamp) {
             lastHealthyTimeRef.set(timestamp)
         }
 
+        @NonCPS
         long getLastFailureTime() {
             return lastFailureTimeRef.get()
         }
 
+        @NonCPS
         void setLastFailureTime(long timestamp) {
             lastFailureTimeRef.set(timestamp)
         }
 
+        @NonCPS
         void addWarning(String warning) {
             synchronized (warnings) {
                 warnings.add("[${new Date()}] ${warning}".toString())
@@ -705,6 +743,7 @@ class SelfHealingAgentManager {
             }
         }
 
+        @NonCPS
         void addRecoveryEvent(String event) {
             synchronized (recoveryHistory) {
                 recoveryHistory.add("[${new Date()}] ${event}".toString())
@@ -714,6 +753,7 @@ class SelfHealingAgentManager {
             }
         }
 
+        @NonCPS
         Map<String, Object> toMap() {
             List<String> warningsSnapshot
             synchronized (warnings) {
@@ -723,7 +763,7 @@ class SelfHealingAgentManager {
             synchronized (recoveryHistory) {
                 historySnapshot = new ArrayList<>(recoveryHistory)
             }
-            return [
+            return (Map<String, Object>) [
                     agentName      : agentName,
                     status         : getStatus().name(),
                     lastCheckTime  : getLastCheckTime(),

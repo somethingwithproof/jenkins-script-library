@@ -1,0 +1,18 @@
+@Library('jenkins-script-library') _
+import jenkins.model.Jenkins
+
+@NonCPS
+boolean disabled(String name) { return Jenkins.get().getItemByFullName(name).isDisabled() }
+
+@NonCPS
+void enable(List<String> names) { names.each { Jenkins.get().getItemByFullName(it).enable() } }
+
+node {
+  enable(['free-b', 'team/inner-job'])
+  def preview = disableJobs(pattern: 'free-.*', dryRun: true)
+  assert preview*.job.sort() == ['free-a', 'free-b'] && !disabled('free-b')
+  def single = disableJobs(jobName: 'free-b')
+  assert single*.success == [true] && disabled('free-b')
+  assert disableJobs(folderPath: 'team', recursive: true)*.job == ['team/inner-job'] && disabled('team/inner-job')
+  enable(['free-b', 'team/inner-job'])
+}

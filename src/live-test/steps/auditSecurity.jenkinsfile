@@ -1,0 +1,13 @@
+@Library('jenkins-script-library') _
+node {
+  def result = auditSecurity(failOnCritical: false, archive: true)
+  // The test controller runs without security, which the audit must report.
+  assert result.summary.critical > 0
+  sleep 1
+  try {
+    auditSecurity(failOnCritical: true)
+    assert false: 'critical findings must fail the build when failOnCritical is set'
+  } catch (hudson.AbortException expected) {
+    echo "failed as intended: ${expected.message}"
+  }
+}

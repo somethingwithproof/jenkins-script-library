@@ -1,0 +1,11 @@
+@Library('jenkins-script-library') _
+node {
+  def analysis = optimizeCloudCosts(action: 'analyze')
+  assert analysis.totalCost.monthly == 0 && analysis.providers != null && analysis.savings.monthlyTotal == 0
+  sleep 1
+  def plan = optimizeCloudCosts.optimize(dryRun: true)
+  assert plan.dryRun && plan.actions == []
+  assert optimizeCloudCosts.getAllocations().containsKey('byTeam')
+  assert optimizeCloudCosts.checkBudgets([total: 100]).alerts == []
+  assert optimizeCloudCosts.generateReport().toString().contains('Jenkins Cloud Cost Report')
+}

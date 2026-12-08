@@ -3,6 +3,7 @@
 
 package com.github.thomasvincent.jenkinsscripts.jobs
 
+import com.cloudbees.groovy.cps.NonCPS
 import hudson.model.Job
 import hudson.plugins.git.GitSCM
 import hudson.plugins.git.extensions.GitSCMExtension
@@ -17,6 +18,7 @@ class GitShallowCloneRule extends BaseAuditRule {
     /**
      * {@inheritDoc}
      */
+    @NonCPS
     @Override
     String getName() {
         return "Git Shallow Clone"
@@ -25,6 +27,7 @@ class GitShallowCloneRule extends BaseAuditRule {
     /**
      * {@inheritDoc}
      */
+    @NonCPS
     @Override
     String getCategory() {
         return "Best Practices"
@@ -33,6 +36,7 @@ class GitShallowCloneRule extends BaseAuditRule {
     /**
      * {@inheritDoc}
      */
+    @NonCPS
     @Override
     IssueSeverity getSeverity() {
         return IssueSeverity.LOW
@@ -41,6 +45,7 @@ class GitShallowCloneRule extends BaseAuditRule {
     /**
      * {@inheritDoc}
      */
+    @NonCPS
     @Override
     boolean isAutoFixable() {
         return true
@@ -49,6 +54,7 @@ class GitShallowCloneRule extends BaseAuditRule {
     /**
      * {@inheritDoc}
      */
+    @NonCPS
     @Override
     List<ConfigIssue> check(Job job, String jobXml) {
         List<ConfigIssue> issues = []
@@ -70,6 +76,7 @@ class GitShallowCloneRule extends BaseAuditRule {
     /**
      * {@inheritDoc}
      */
+    @NonCPS
     @Override
     boolean fix(Job job) {
         boolean fixed = false

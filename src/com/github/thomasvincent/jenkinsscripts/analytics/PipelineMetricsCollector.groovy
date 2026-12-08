@@ -27,6 +27,7 @@
 
 package com.github.thomasvincent.jenkinsscripts.analytics
 
+import com.cloudbees.groovy.cps.NonCPS
 import edu.umd.cs.findbugs.annotations.NonNull
 import hudson.Extension
 import hudson.model.AbstractDescribableImpl
@@ -102,6 +103,7 @@ class PipelineMetricsCollector extends AbstractDescribableImpl<PipelineMetricsCo
      * Collects metrics for a pipeline including stage-level analytics.
      * Requires Job/Read permission.
      */
+    @NonCPS
     Map<String, Object> collectPipelineMetrics(String jobName, int historyLimit = DEFAULT_HISTORY_LIMIT) {
         return errorHandler.withErrorHandling("Failed to collect pipeline metrics for ${jobName}") {
             // Security check
@@ -153,6 +155,7 @@ class PipelineMetricsCollector extends AbstractDescribableImpl<PipelineMetricsCo
     /**
      * Analyzes a single build and extracts detailed metrics.
      */
+    @NonCPS
     private Map<String, Object> analyzeBuild(WorkflowRun build) {
         Map<String, Object> buildMetrics = [
             buildNumber: build.number,
@@ -175,6 +178,7 @@ class PipelineMetricsCollector extends AbstractDescribableImpl<PipelineMetricsCo
     /**
      * Extracts stage-level metrics from a pipeline run by matching BlockStartNode to BlockEndNode.
      */
+    @NonCPS
     private Map<String, Map<String, Object>> extractStageMetrics(WorkflowRun build) {
         Map<String, Map<String, Object>> stages = [:]
         def execution = build.execution
@@ -228,6 +232,7 @@ class PipelineMetricsCollector extends AbstractDescribableImpl<PipelineMetricsCo
     /**
      * Checks if a flow node represents a stage.
      */
+    @NonCPS
     private boolean isStageNode(FlowNode node) {
         return node.getAction(LabelAction) != null
     }
@@ -236,6 +241,7 @@ class PipelineMetricsCollector extends AbstractDescribableImpl<PipelineMetricsCo
      * Resolves the actual end time of a stage FlowNode using its matching BlockEndNode,
      * falling back to the next stage start or build end time.
      */
+    @NonCPS
     private long resolveNodeEndTime(FlowNode node, BlockEndNode matchingEnd, List<FlowNode> stageNodes,
                                     int index, long startTime, long buildEndTime) {
         TimingAction endTiming = matchingEnd?.getAction(TimingAction)
@@ -254,6 +260,7 @@ class PipelineMetricsCollector extends AbstractDescribableImpl<PipelineMetricsCo
     /**
      * Gets the status of a flow node.
      */
+    @NonCPS
     private String getNodeStatus(FlowNode node, BlockEndNode endNode = null) {
         ErrorAction errorAction = node.getAction(ErrorAction) ?: endNode?.getAction(ErrorAction)
         return errorAction ? 'FAILED' : 'SUCCESS'
@@ -262,6 +269,7 @@ class PipelineMetricsCollector extends AbstractDescribableImpl<PipelineMetricsCo
     /**
      * Calculates queue time for a build.
      */
+    @NonCPS
     private long calculateQueueTime(Run build) {
         long scheduledTime = build.getTimeInMillis()
         long startTime = build.getStartTimeInMillis()
@@ -271,6 +279,7 @@ class PipelineMetricsCollector extends AbstractDescribableImpl<PipelineMetricsCo
     /**
      * Filters out builds that are still in progress.
      */
+    @NonCPS
     private List<Map<String, Object>> filterCompletedBuilds(List<Map<String, Object>> buildMetrics) {
         return buildMetrics.findAll { Map<String, Object> b -> b.result != 'IN_PROGRESS' }
     }
@@ -278,6 +287,7 @@ class PipelineMetricsCollector extends AbstractDescribableImpl<PipelineMetricsCo
     /**
      * Calculates summary statistics across completed builds.
      */
+    @NonCPS
     private Map<String, Object> calculateSummaryStats(List<Map<String, Object>> buildMetrics) {
         List<Map<String, Object>> completed = filterCompletedBuilds(buildMetrics)
         if (completed.isEmpty()) {
@@ -325,6 +335,7 @@ class PipelineMetricsCollector extends AbstractDescribableImpl<PipelineMetricsCo
     /**
      * Analyzes stage-level performance across completed builds.
      */
+    @NonCPS
     private Map<String, Map<String, Object>> analyzeStagePerformance(List<Map<String, Object>> buildMetrics) {
         List<Map<String, Object>> completed = filterCompletedBuilds(buildMetrics)
         Map<String, List<Long>> stageDurationsMap = [:]
@@ -375,6 +386,7 @@ class PipelineMetricsCollector extends AbstractDescribableImpl<PipelineMetricsCo
     /**
      * Detects anomalies in build and stage performance across completed builds.
      */
+    @NonCPS
     private List<Map<String, Object>> detectAnomalies(List<Map<String, Object>> buildMetrics,
                                                       Map<String, Map<String, Object>> stageMetrics) {
         List<Map<String, Object>> anomalies = []
@@ -441,6 +453,7 @@ class PipelineMetricsCollector extends AbstractDescribableImpl<PipelineMetricsCo
     /**
      * Calculates performance trends across completed builds.
      */
+    @NonCPS
     private Map<String, Object> calculateTrends(List<Map<String, Object>> buildMetrics) {
         List<Map<String, Object>> completed = filterCompletedBuilds(buildMetrics)
         if (completed.size() < 5) {
@@ -480,6 +493,7 @@ class PipelineMetricsCollector extends AbstractDescribableImpl<PipelineMetricsCo
     /**
      * Generates actionable recommendations based on metrics.
      */
+    @NonCPS
     private List<Map<String, Object>> generateRecommendations(Map<String, Object> metrics) {
         List<Map<String, Object>> recommendations = []
 
@@ -538,6 +552,7 @@ class PipelineMetricsCollector extends AbstractDescribableImpl<PipelineMetricsCo
     /**
      * Calculates standard deviation for a list of numbers.
      */
+    @NonCPS
     private double calculateStandardDeviation(List<Long> values) {
         if (values == null || values.size() < 2) {
             return 0.0d
@@ -563,6 +578,7 @@ class PipelineMetricsCollector extends AbstractDescribableImpl<PipelineMetricsCo
     static class MetricsRunListener extends RunListener<WorkflowRun> {
         private static final Logger LISTENER_LOGGER = Logger.getLogger(MetricsRunListener.class.name)
 
+        @NonCPS
         @Override
         void onCompleted(WorkflowRun run, @NonNull TaskListener listener) {
             String jobName = ((Job) run.parent).fullName
@@ -587,6 +603,7 @@ class PipelineMetricsCollector extends AbstractDescribableImpl<PipelineMetricsCo
             } as Runnable, 5L, TimeUnit.SECONDS)
         }
 
+        @NonCPS
         @Override
         void onStarted(WorkflowRun run, TaskListener listener) {
             LISTENER_LOGGER.log(Level.FINE, "Build started: {0}", run.fullDisplayName)
@@ -598,6 +615,7 @@ class PipelineMetricsCollector extends AbstractDescribableImpl<PipelineMetricsCo
      */
     @Extension
     static class DescriptorImpl extends hudson.model.Descriptor<PipelineMetricsCollector> {
+        @NonCPS
         @Override
         String getDisplayName() {
             return "Pipeline Metrics Collector"

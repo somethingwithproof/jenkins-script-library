@@ -27,6 +27,7 @@
 
 package com.github.thomasvincent.jenkinsscripts.util
 
+import com.cloudbees.groovy.cps.NonCPS
 import java.util.logging.Logger
 
 /**
@@ -57,6 +58,7 @@ class StringUtils {
      * StringUtils.sanitizeJobName("dev/feature:test")   // "dev_feature_test"
      * ```
      */
+    @NonCPS
     static String sanitizeJobName(String input) {
         if (input == null) {
             return EMPTY_STRING
@@ -81,6 +83,7 @@ class StringUtils {
      * StringUtils.safeParseInt(null, 100)   // 100
      * ```
      */
+    @NonCPS
     static int safeParseInt(String str, int defaultValue) {
         if (str == null || str.isEmpty()) {
             return defaultValue
@@ -103,6 +106,7 @@ class StringUtils {
      * StringUtils.safeParseBoolean("invalid", true) // true
      * ```
      */
+    @NonCPS
     static boolean safeParseBoolean(String str, boolean defaultValue) {
         if (str == null || str.isEmpty()) {
             return defaultValue
@@ -129,6 +133,7 @@ class StringUtils {
      * StringUtils.truncate("Very long text", 8, "!")   // "Very lon!"
      * ```
      */
+    @NonCPS
     static String truncate(String str, int maxLength, String ellipsis = "...") {
         if (str == null || maxLength <= 0) {
             return EMPTY_STRING
@@ -157,6 +162,7 @@ class StringUtils {
      * StringUtils.formatParameter("password", "secret", true) // "password=*****"
      * ```
      */
+    @NonCPS
     static String formatParameter(String paramName, String paramValue, boolean sensitive = false) {
         if (paramName == null) {
             return EMPTY_STRING
@@ -176,6 +182,7 @@ class StringUtils {
      * StringUtils.camelToKebab("API2Config")      // "api2-config"
      * ```
      */
+    @NonCPS
     static String camelToKebab(String camelCase) {
         if (camelCase == null) {
             return EMPTY_STRING
@@ -202,6 +209,7 @@ class StringUtils {
      * StringUtils.kebabToCamel("api-config")        // "apiConfig"
      * ```
      */
+    @NonCPS
     static String kebabToCamel(String kebabCase) {
         if (kebabCase == null) {
             return EMPTY_STRING
@@ -220,6 +228,7 @@ class StringUtils {
      * StringUtils.randomAlphanumeric(0)  // ""
      * ```
      */
+    @NonCPS
     static String randomAlphanumeric(int length) {
         if (length <= 0) {
             return EMPTY_STRING
@@ -247,6 +256,7 @@ class StringUtils {
      * StringUtils.extractVersion("No version here")     // null
      * ```
      */
+    @NonCPS
     static String extractVersion(String input) {
         if (input == null || input.isEmpty()) {
             return null
@@ -267,6 +277,7 @@ class StringUtils {
      * StringUtils.compareVersions("1.0", "1.0.0")      // negative (first < second)
      * ```
      */
+    @NonCPS
     static int compareVersions(String version1, String version2) {
         if (version1 == version2) {
             return 0
@@ -330,11 +341,13 @@ class StringUtils {
         return compareQualifiers(qualifier1, qualifier2)
     }
 
+    @NonCPS
     private static String stripBuildMetadata(String version) {
         int plusIdx = version.indexOf('+')
         return plusIdx >= 0 ? version.substring(0, plusIdx) : version
     }
 
+    @NonCPS
     private static int compareVersionSegment(String seg1, String seg2) {
         String s1 = seg1 ?: '0'
         String s2 = seg2 ?: '0'
@@ -378,6 +391,7 @@ class StringUtils {
         return s1.compareToIgnoreCase(s2) <=> 0
     }
 
+    @NonCPS
     private static int compareQualifiers(String q1, String q2) {
         List<String> t1 = q1.tokenize('.-')
         List<String> t2 = q2.tokenize('.-')
