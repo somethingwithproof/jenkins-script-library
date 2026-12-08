@@ -27,6 +27,7 @@
 
 package com.github.thomasvincent.jenkinsscripts.jobs
 
+import com.cloudbees.groovy.cps.NonCPS
 import jenkins.model.Jenkins
 import hudson.model.Job
 import hudson.model.AbstractItem
@@ -55,12 +56,18 @@ import java.text.ParseException
  */
 class JobArchivalManager {
     private static final Logger LOGGER = Logger.getLogger(JobArchivalManager.class.getName())
-    private static final ThreadLocal<SimpleDateFormat> FILENAME_DATE_FORMAT = ThreadLocal.withInitial({
-        new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss")
-    })
-    private static final ThreadLocal<SimpleDateFormat> METADATA_TIMESTAMP_FORMAT = ThreadLocal.withInitial({
-        new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ")
-    })
+    // Built per call: SimpleDateFormat is not thread-safe, and a ThreadLocal fed by a
+    // closure cannot be used from Pipeline, which rewrites closures in field initializers.
+    @NonCPS
+    private static SimpleDateFormat filenameDateFormat() {
+        return new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss")
+    }
+    // Built per call: SimpleDateFormat is not thread-safe, and a ThreadLocal fed by a
+    // closure cannot be used from Pipeline, which rewrites closures in field initializers.
+    @NonCPS
+    private static SimpleDateFormat metadataTimestampFormat() {
+        return new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ")
+    }
 
     private final Jenkins jenkins
     private final File archiveDir
@@ -110,6 +117,7 @@ class JobArchivalManager {
      * @param deleteAfterArchive Whether to delete the job after archiving
      * @return JobArchive containing archive information
      */
+    @NonCPS
     JobArchive archiveJob(String jobName, String reason, Map<String, String> metadata = [:], boolean deleteAfterArchive = false) {
         jobName = ValidationUtils.requireNonEmpty(jobName, "Job name")
 
@@ -121,7 +129,7 @@ class JobArchivalManager {
 
         return ErrorHandler.withErrorHandling("archiving job ${jobName}", {
             // Create archive file name
-            String fileTimestamp = FILENAME_DATE_FORMAT.get().format(new Date())
+            String fileTimestamp = filenameDateFormat().format(new Date())
             String safeJobName = jobName.replaceAll("[^a-zA-Z0-9.-]", "_")
             String archiveFileName = "${safeJobName}_${fileTimestamp}.zip"
             File archiveFile = new File(archiveDir, archiveFileName)
@@ -164,6 +172,7 @@ class JobArchivalManager {
      * @param newJobName Optional new name for the job
      * @return true if restoration succeeded, false otherwise
      */
+    @NonCPS
     boolean restoreJob(String archivePath, String newJobName = null) {
         archivePath = ValidationUtils.requireNonEmpty(archivePath, "Archive path")
         ValidationUtils.requireFileExists(archivePath, "Archive file")
@@ -223,6 +232,7 @@ class JobArchivalManager {
      *
      * @return List of JobArchive objects
      */
+    @NonCPS
     List<JobArchive> listArchives() {
         List<JobArchive> archives = []
         File[] files = archiveDir.listFiles()
@@ -270,6 +280,7 @@ class JobArchivalManager {
      * @param metadata Metadata key-value pairs to match
      * @return List of matching JobArchive objects
      */
+    @NonCPS
     List<JobArchive> findArchives(String namePattern = null, String reason = null, Map<String, String> metadata = null) {
         List<JobArchive> allArchives = listArchives()
 
@@ -309,6 +320,7 @@ class JobArchivalManager {
      * @param daysThreshold Days of inactivity to consider a job inactive
      * @return Map of job names to last build dates
      */
+    @NonCPS
     Map<String, Date> findInactiveJobs(int daysThreshold) {
         Map<String, Date> inactiveJobs = [:]
         Calendar threshold = Calendar.instance
@@ -346,6 +358,7 @@ class JobArchivalManager {
      * @param excludePattern Optional regex pattern to exclude job names
      * @return List of JobArchive objects for archived jobs
      */
+    @NonCPS
     List<JobArchive> archiveInactiveJobs(int daysThreshold, String reason, boolean deleteAfterArchive = false, String excludePattern = null) {
         // Find inactive jobs
         Map<String, Date> inactiveJobs = findInactiveJobs(daysThreshold)
@@ -388,6 +401,7 @@ class JobArchivalManager {
      * @param archivePath Path to archive file
      * @return true if deletion succeeded, false otherwise
      */
+    @NonCPS
     boolean deleteArchive(String archivePath) {
         archivePath = ValidationUtils.requireNonEmpty(archivePath, "Archive path")
         File archiveFile = new File(archivePath)
@@ -413,6 +427,7 @@ class JobArchivalManager {
      * @param job Job to extract configuration from
      * @return XML configuration as string
      */
+    @NonCPS
     private String extractJobConfig(Job job) {
         ByteArrayOutputStream outputStream = new ByteArrayOutputStream()
         job.writeConfigDotXml(outputStream)
@@ -427,10 +442,11 @@ class JobArchivalManager {
      * @param metadata Additional metadata
      * @return Complete metadata map
      */
+    @NonCPS
     private Map<String, Object> createArchiveMetadata(Job job, String reason, Map<String, String> metadata) {
         Map<String, Object> archiveMetadata = [
             jobName: job.fullName,
-            timestamp: METADATA_TIMESTAMP_FORMAT.get().format(new Date()), // Use standardized format
+            timestamp: metadataTimestampFormat().format(new Date()), // Use standardized format
             reason: reason,
             jenkinsVersion: jenkins.version,
             lastBuild: job.getLastBuild()?.getNumber() ?: "None",
@@ -447,6 +463,7 @@ class JobArchivalManager {
      * @param jobXml Job XML configuration
      * @param metadata Job metadata
      */
+    @NonCPS
     private void createArchiveZip(File archiveFile, String jobXml, Map<String, Object> metadata) {
         ZipOutputStream zipOut = new ZipOutputStream(new FileOutputStream(archiveFile))
 
@@ -472,6 +489,7 @@ class JobArchivalManager {
      * @param archiveFile ZIP archive file
      * @return Map containing jobXml and metadata
      */
+    @NonCPS
     private Map<String, Object> extractArchiveContents(File archiveFile, boolean metadataOnly = false) {
         String jobXml = null
         Map<String, Object> metadata = null
@@ -527,6 +545,7 @@ class JobArchivalManager {
      * @param path Folder path (e.g., "folder1/folder2")
      * @return Folder item
      */
+    @NonCPS
     private Object getOrCreateFolder(String path) {
         String[] parts = path.split("/")
         def parent = jenkins
@@ -563,6 +582,7 @@ class JobArchivalManager {
      * @param fullName Full job name
      * @return Parent path or empty string
      */
+    @NonCPS
     private String getParentPath(String fullName) {
         int lastSlash = fullName.lastIndexOf('/')
         return (lastSlash != -1) ? fullName.substring(0, lastSlash) : ""
@@ -574,6 +594,7 @@ class JobArchivalManager {
      * @param fullName Full job name
      * @return Simple name
      */
+    @NonCPS
     private String getSimpleName(String fullName) {
         int lastSlash = fullName.lastIndexOf('/')
         return (lastSlash != -1) ? fullName.substring(lastSlash + 1) : fullName
@@ -585,6 +606,7 @@ class JobArchivalManager {
      * @param dateStr Date string
      * @return Parsed date or current date if parsing fails
      */
+    @NonCPS
     private Date parseDate(String dateStr) {
         if (!dateStr) {
             LOGGER.warning("Timestamp string is null or empty in archive metadata, using current date as fallback.")
@@ -593,7 +615,7 @@ class JobArchivalManager {
 
         try {
             // Use the defined SimpleDateFormat to parse
-            return METADATA_TIMESTAMP_FORMAT.get().parse(dateStr)
+            return metadataTimestampFormat().parse(dateStr)
         } catch (ParseException e) { // Be specific with exception for known format
             LOGGER.log(Level.WARNING, "Error parsing date string '${dateStr}' with standard format: ${e.getMessage()}. Attempting fallback.", e)
             // Attempt fallback for old format (Date.toString()) - this is best-effort

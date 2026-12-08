@@ -27,6 +27,7 @@
 
 package com.github.thomasvincent.jenkinsscripts.jobs
 
+import com.cloudbees.groovy.cps.NonCPS
 import jenkins.model.Jenkins
 import hudson.model.Job
 import hudson.model.TopLevelItem
@@ -81,6 +82,7 @@ class JobDependencyManager {
      * @param jobName Name of job to analyze
      * @return JobDependencyGraph or null if job not found
      */
+    @NonCPS
     JobDependencyGraph getJobDependencyGraph(String jobName) {
         jobName = ValidationUtils.requireNonEmpty(jobName, "Job name")
 
@@ -113,6 +115,7 @@ class JobDependencyManager {
      *
      * @return CompleteDependencyGraph for all jobs
      */
+    @NonCPS
     CompleteDependencyGraph getCompleteDependencyGraph() {
         CompleteDependencyGraph completeGraph = new CompleteDependencyGraph()
 
@@ -161,6 +164,7 @@ class JobDependencyManager {
      * @param downstreamJobName Name of downstream job
      * @return true if successful, false otherwise
      */
+    @NonCPS
     boolean addJobDependency(String upstreamJobName, String downstreamJobName) {
         upstreamJobName = ValidationUtils.requireNonEmpty(upstreamJobName, "Upstream job name")
         downstreamJobName = ValidationUtils.requireNonEmpty(downstreamJobName, "Downstream job name")
@@ -217,6 +221,7 @@ class JobDependencyManager {
      * @param downstreamJobName Name of downstream job
      * @return true if successful, false otherwise
      */
+    @NonCPS
     boolean removeJobDependency(String upstreamJobName, String downstreamJobName) {
         upstreamJobName = ValidationUtils.requireNonEmpty(upstreamJobName, "Upstream job name")
         downstreamJobName = ValidationUtils.requireNonEmpty(downstreamJobName, "Downstream job name")
@@ -283,6 +288,7 @@ class JobDependencyManager {
      * @param excludePattern Optional regex pattern to exclude certain jobs
      * @return List of orphaned job names
      */
+    @NonCPS
     List<String> findOrphanedJobs(String excludePattern = null) {
         CompleteDependencyGraph graph = getCompleteDependencyGraph()
         return graph.findOrphanedJobs(excludePattern)
@@ -300,6 +306,7 @@ class JobDependencyManager {
      *
      * @return List of circular dependency chains (each chain is a list of job names)
      */
+    @NonCPS
     List<List<String>> findCircularDependencies() {
         CompleteDependencyGraph graph = getCompleteDependencyGraph()
         return graph.findCircularDependencies()
@@ -311,6 +318,7 @@ class JobDependencyManager {
      * @param job Job to analyze
      * @param graph Graph to update
      */
+    @NonCPS
     private void findUpstreamJobs(Job job, JobDependencyGraph graph) {
         // For upstream jobs we need to check if this job is triggered by other jobs
         // This requires checking what triggers this job has
@@ -333,6 +341,7 @@ class JobDependencyManager {
      * @param job Job to analyze
      * @param graph Graph to update
      */
+    @NonCPS
     private void findDownstreamJobs(Job job, JobDependencyGraph graph) {
         // Check if job is AbstractProject to access downstream projects
         if (job instanceof AbstractProject) {
@@ -359,6 +368,7 @@ class JobDependencyManager {
      * @param downstreamJob Downstream job
      * @return true if dependency exists
      */
+    @NonCPS
     private boolean hasDownstreamDependency(AbstractProject upstreamJob, Job downstreamJob) {
         hudson.tasks.BuildTrigger trigger = upstreamJob.getPublishersList().get(hudson.tasks.BuildTrigger.class)
         String childProjectsValue = trigger?.getChildProjectsValue()

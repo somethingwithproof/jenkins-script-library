@@ -27,15 +27,21 @@
 
 package com.github.thomasvincent.jenkinsscripts.cloud
 
+import com.cloudbees.groovy.cps.NonCPS
 import com.github.thomasvincent.jenkinsscripts.util.ValidationUtils
 import com.github.thomasvincent.jenkinsscripts.util.ErrorHandler
 
 import jenkins.model.Jenkins
+import hudson.model.Computer
+import hudson.model.Label
 import hudson.model.Node
+import hudson.slaves.Cloud
+import jenkins.util.NonLocalizable
 import com.microsoft.azure.vmagent.AzureVMCloud
 import com.microsoft.azure.vmagent.AzureVMAgent
 import com.microsoft.azure.vmagent.AzureVMAgentTemplate
 
+import java.util.concurrent.TimeUnit
 import java.util.logging.Level
 import java.util.logging.Logger
 
@@ -75,6 +81,7 @@ class AzureNodeManager extends CloudNodesManager {
      *
      * @return List of AzureVMCloud configurations, or empty list if none found
      */
+    @NonCPS
     List<AzureVMCloud> getAzureClouds() {
         if (azureClouds == null) {
             azureClouds = ErrorHandler.withErrorHandling("retrieving Azure clouds", {
@@ -91,6 +98,7 @@ class AzureNodeManager extends CloudNodesManager {
      *
      * @return true if Azure VM cloud is configured, false otherwise
      */
+    @NonCPS
     boolean isAzureCloudConfigured() {
         return !getAzureClouds().isEmpty()
     }
@@ -102,6 +110,7 @@ class AzureNodeManager extends CloudNodesManager {
      *
      * @return List of Azure VM agent nodes
      */
+    @NonCPS
     List<Node> getAzureNodes() {
         return ErrorHandler.withErrorHandling("retrieving Azure VM nodes", {
             // Find nodes that are instances of AzureVMAgent
@@ -119,6 +128,7 @@ class AzureNodeManager extends CloudNodesManager {
      *
      * @return List of maps containing detailed node information
      */
+    @NonCPS
     List<Map<String, Object>> getAzureNodesInfo() {
         return ErrorHandler.withErrorHandling("getting Azure VM nodes info", {
             def nodes = getAzureNodes()
@@ -143,6 +153,7 @@ class AzureNodeManager extends CloudNodesManager {
      * @param node The node to extract information from
      * @return Map containing detailed node information
      */
+    @NonCPS
     Map<String, Object> extractAzureNodeInfo(Node node) {
         ValidationUtils.requireNonNull(node, "Node instance")
 
@@ -156,12 +167,11 @@ class AzureNodeManager extends CloudNodesManager {
                 info.azure = [
                     vmName: azureAgent.getNodeName(),
                     vmId: azureAgent.getNodeName(),
-                    servicePrincipal: azureAgent.getServicePrincipalName(),
                     resourceGroupName: azureAgent.getResourceGroupName(),
                     templateName: azureAgent.getTemplateName(),
-                    location: azureAgent.getLocation(),
-                    vmSize: azureAgent.getVirtualMachineSize(),
-                    osType: azureAgent.getOsType(),
+                    location: azureAgent.getTemplate()?.getLocation(),
+                    vmSize: azureAgent.getTemplate()?.getVirtualMachineSize(),
+                    osType: azureAgent.getOsType()?.toString(),
                     agentLaunchMethod: azureAgent.getAgentLaunchMethod(),
                     retentionStrategy: azureAgent.getRetentionStrategy()?.getClass()?.getSimpleName()
                 ]
@@ -180,6 +190,7 @@ class AzureNodeManager extends CloudNodesManager {
      *
      * @return List of Azure VM templates
      */
+    @NonCPS
     List<AzureVMAgentTemplate> getAzureTemplates() {
         return ErrorHandler.withErrorHandling("retrieving Azure VM templates", {
             def templates = []
@@ -198,6 +209,7 @@ class AzureNodeManager extends CloudNodesManager {
      *
      * @return List of maps containing template information
      */
+    @NonCPS
     List<Map<String, Object>> getAzureTemplatesInfo() {
         return ErrorHandler.withErrorHandling("getting Azure VM templates info", {
             def templates = getAzureTemplates()
@@ -212,7 +224,7 @@ class AzureNodeManager extends CloudNodesManager {
                     retentionStrategy: template.getRetentionStrategy()?.getClass()?.getSimpleName(),
                     osType: template.getOsType(),
                     imageTopLevelType: template.getImageTopLevelType(),
-                    launchMethod: template.getAgentLaunchMethod(),
+                    launchMethod: template.getLauncher()?.getClass()?.getSimpleName(),
                     storageAccountType: template.getStorageAccountType(),
                     diskType: template.getDiskType(),
                     noOfParallelJobs: template.getNoOfParallelJobs(),
@@ -235,6 +247,7 @@ class AzureNodeManager extends CloudNodesManager {
      * @param cloudName The name of the Azure cloud to use (optional, if multiple are configured)
      * @return true if provisioning was initiated successfully, false otherwise
      */
+    @NonCPS
     boolean provisionNewVM(String templateName, String cloudName = null) {
         ValidationUtils.requireNonEmpty(templateName, "Template name")
 
@@ -252,8 +265,29 @@ class AzureNodeManager extends CloudNodesManager {
             for (cloud in clouds) {
                 def template = cloud.getVmTemplates().find { it.templateName == templateName }
                 if (template) {
-                    // Provision a new node using this template
-                    template.provision()
+                    // The plugin provisions by label, so make sure the label leads back to this template.
+                    if (!template.labels?.trim()) {
+                        LOGGER.warning("Template ${templateName} has no label, so it cannot be provisioned on request")
+                        return false
+                    }
+                    Label label = Label.get(template.labels.tokenize().first())
+                    if (!cloud.getAzureAgentTemplate(label)?.is(template)) {
+                        LOGGER.warning("Template ${templateName} cannot be selected by label; another template matches first")
+                        return false
+                    }
+
+                    // Outside the node provisioner nobody registers the planned agents, so add each one when it is ready.
+                    cloud.provision(new Cloud.CloudState(label, 0), 1).each { planned ->
+                        Computer.threadPoolForRemoting.submit {
+                            ErrorHandler.withErrorHandling("registering Azure agent ${planned.displayName}", {
+                                // Bounded wait, and no second registration if the plugin already added the agent.
+                                def agent = planned.future.get(30, TimeUnit.MINUTES)
+                                if (jenkins.getNode(agent.nodeName) == null) {
+                                    jenkins.addNode(agent)
+                                }
+                            }, LOGGER, null)
+                        }
+                    }
                     LOGGER.info("Provisioning initiated for new Azure VM from template: ${templateName}")
                     return true
                 }
@@ -272,6 +306,7 @@ class AzureNodeManager extends CloudNodesManager {
      * @param nodeName The name of the node to clean up
      * @return true if cleanup was initiated successfully, false otherwise
      */
+    @NonCPS
     boolean cleanupVM(String nodeName) {
         ValidationUtils.requireNonEmpty(nodeName, "Node name")
 
@@ -286,7 +321,7 @@ class AzureNodeManager extends CloudNodesManager {
 
             // Clean up the VM
             def azureAgent = node as AzureVMAgent
-            azureAgent.deprovision()
+            azureAgent.deprovision(new NonLocalizable("Removed by AzureNodeManager.cleanupVM"))
 
             LOGGER.info("Azure VM cleanup initiated for: ${nodeName}")
             return true
@@ -302,6 +337,7 @@ class AzureNodeManager extends CloudNodesManager {
      * @return Formatted string with Azure VM node details
      */
     @Override
+    @NonCPS
     String formatNodeInfo(Map<String, Object> nodeInfo) {
         if (!nodeInfo) {
             return "No information available"

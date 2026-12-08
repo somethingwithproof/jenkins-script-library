@@ -31,14 +31,14 @@ import jenkins.model.Jenkins
 
 /**
  * Pipeline step for analyzing pipeline performance metrics.
- * 
+ *
  * This step provides Jenkins Pipeline integration for the PipelineMetricsCollector,
  * making it easy to analyze pipeline performance from within a Pipeline.
- * 
+ *
  * Usage in Pipeline:
- * 
+ *
  * @Library('jenkins-script-library') _
- * 
+ *
  * pipeline {
  *     agent any
  *     stages {
@@ -48,13 +48,13 @@ import jenkins.model.Jenkins
  *                     // Analyze current job
  *                     def metrics = analyzePipelineMetrics()
  *                     echo "Success rate: ${metrics.summary.successRate}%"
- *                     
+ *
  *                     // Analyze specific job
  *                     def otherMetrics = analyzePipelineMetrics(
  *                         jobName: 'my-folder/my-pipeline',
  *                         historyLimit: 50
  *                     )
- *                     
+ *
  *                     // Get recommendations
  *                     if (metrics.recommendations) {
  *                         metrics.recommendations.each { rec ->
@@ -125,7 +125,7 @@ private String formatDuration(long millis) {
     if (millis < 1000) {
         return "${millis}ms"
     } else if (millis < 60000) {
-        return "${(millis / 1000.0).round(1)}s"
+        return "${Math.round(millis / 100.0d) / 10.0d}s"
     } else {
         long minutes = millis.intdiv(60000).longValue()
         long seconds = Math.round((millis % 60000) / 1000.0)

@@ -3,6 +3,8 @@
 
 package com.github.thomasvincent.jenkinsscripts.jobs
 
+import com.cloudbees.groovy.cps.NonCPS
+
 /**
  * Report containing queue and executor analysis.
  */
@@ -25,6 +27,7 @@ class QueueAnalysisReport {
      *
      * @return String representation of the report
      */
+    @NonCPS
     String generateReport() {
         StringBuilder report = new StringBuilder()
 

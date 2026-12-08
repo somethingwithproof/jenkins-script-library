@@ -27,7 +27,9 @@
 
 package com.github.thomasvincent.jenkinsscripts.jobs
 
+import com.cloudbees.groovy.cps.NonCPS
 import jenkins.model.Jenkins
+import jenkins.model.ParameterizedJobMixIn
 import hudson.model.Item
 import hudson.model.ItemGroup
 import hudson.model.Job
@@ -73,6 +75,7 @@ class JobDisabler implements Serializable {
         this.jenkins = jenkins
     }
 
+    @NonCPS
     private Jenkins getJenkins() {
         return jenkins ?: Jenkins.get()
     }
@@ -83,6 +86,7 @@ class JobDisabler implements Serializable {
      * @param jobNames List of job names to disable
      * @return This JobDisabler instance for method chaining
      */
+    @NonCPS
     JobDisabler withJobNames(List<String> jobNames) {
         this.jobNames = ValidationUtils.requireNonNull(jobNames, "Job names list")
         return this
@@ -94,6 +98,7 @@ class JobDisabler implements Serializable {
      * @param patternString Regex pattern string for matching job names
      * @return This JobDisabler instance for method chaining
      */
+    @NonCPS
     JobDisabler withPattern(String patternString) {
         ValidationUtils.requireNonEmpty(patternString, "Pattern string")
         this.pattern = Pattern.compile(patternString)
@@ -113,6 +118,7 @@ class JobDisabler implements Serializable {
      *
      * @return Number of jobs successfully disabled
      */
+    @NonCPS
     int disableAllJobs() {
         if (!hasAdminPermission()) {
             LOGGER.severe("Operation aborted. User lacks required administrative privileges.")
@@ -134,6 +140,7 @@ class JobDisabler implements Serializable {
      *
      * @return Number of jobs successfully disabled
      */
+    @NonCPS
     int disableJobs() {
         if (!hasAdminPermission()) {
             LOGGER.severe("Operation aborted. User lacks required administrative privileges.")
@@ -172,6 +179,7 @@ class JobDisabler implements Serializable {
      * @param dryRun When true, checks existence without mutating the job
      * @return true if job was disabled (or matched in dry-run), false otherwise
      */
+    @NonCPS
     boolean disableJob(String jobName, boolean dryRun = false) {
         if (!hasAdminPermission()) {
             LOGGER.severe("Operation aborted. User lacks required administrative privileges.")
@@ -205,6 +213,7 @@ class JobDisabler implements Serializable {
      * @param dryRun When true, returns matching job full names without disabling them
      * @return List of disabled (or matching, in dry-run) job full names
      */
+    @NonCPS
     List<String> disableJobsByPattern(String patternString, boolean dryRun = false) {
         if (!hasAdminPermission()) {
             LOGGER.severe("Operation aborted. User lacks required administrative privileges.")
@@ -238,6 +247,7 @@ class JobDisabler implements Serializable {
      * @param dryRun When true, returns matching job full names without disabling them
      * @return List of disabled (or matching, in dry-run) job full names
      */
+    @NonCPS
     List<String> disableJobsInFolder(Object folder, boolean recursive = false, boolean dryRun = false) {
         if (!hasAdminPermission()) {
             LOGGER.severe("Operation aborted. User lacks required administrative privileges.")
@@ -264,6 +274,7 @@ class JobDisabler implements Serializable {
         return disabled
     }
 
+    @NonCPS
     private void collectJobsInGroup(ItemGroup<?> group, boolean recursive, List<Job> target) {
         group.getItems()?.each { Object item ->
             if (item instanceof Job) {
@@ -279,6 +290,7 @@ class JobDisabler implements Serializable {
      *
      * @return true if user has admin rights, false otherwise
      */
+    @NonCPS
     private boolean hasAdminPermission() {
         return getJenkins().hasPermission(Jenkins.ADMINISTER)
     }
@@ -288,6 +300,7 @@ class JobDisabler implements Serializable {
      *
      * @return List of Jenkins jobs that match the criteria
      */
+    @NonCPS
     List<Job> findJobsToDisable() {
         List<Job> allJobs = getJenkins().getAllItems(Job.class)
         List<Job> matchingJobs = []
@@ -319,6 +332,7 @@ class JobDisabler implements Serializable {
      *
      * @return List of buildable jobs
      */
+    @NonCPS
     private List<Job> findBuildableJobs() {
         return getJenkins().getAllItems(Job.class).findAll { it.isBuildable() }
     }
@@ -331,12 +345,17 @@ class JobDisabler implements Serializable {
      * @param job Job to disable
      * @return true if successful, false otherwise
      */
+    @NonCPS
     private boolean disableJobInternal(Job job) {
         ValidationUtils.requireNonNull(job, "Job instance")
 
         return ErrorHandler.withErrorHandling("disabling job ${job.fullName}", {
-            job.setBuildable(false)
-            job.save()
+            if (!(job instanceof ParameterizedJobMixIn.ParameterizedJob)) {
+                LOGGER.warning("Job type cannot be disabled: ${job.fullName}")
+                return false
+            }
+            // makeDisabled saves the job and notifies listeners.
+            ((ParameterizedJobMixIn.ParameterizedJob) job).makeDisabled(true)
             LOGGER.info("Successfully disabled job: ${job.fullName}")
             return true
         }, LOGGER, false)

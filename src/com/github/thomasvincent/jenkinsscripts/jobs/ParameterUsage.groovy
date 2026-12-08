@@ -3,6 +3,8 @@
 
 package com.github.thomasvincent.jenkinsscripts.jobs
 
+import com.cloudbees.groovy.cps.NonCPS
+
 /**
  * Usage statistics for a parameter.
  */
@@ -25,6 +27,7 @@ class ParameterUsage {
      *
      * @param jobName Name of job using this parameter
      */
+    @NonCPS
     void addJob(String jobName) {
         jobs.add(jobName)
     }
@@ -34,6 +37,7 @@ class ParameterUsage {
      *
      * @param type Type of the parameter
      */
+    @NonCPS
     void addType(String type) {
         types.add(type)
     }
@@ -43,6 +47,7 @@ class ParameterUsage {
      *
      * @param value Default value
      */
+    @NonCPS
     void addDefaultValue(String value) {
         defaultValues.add(value)
     }
@@ -52,6 +57,7 @@ class ParameterUsage {
      *
      * @param newChoices Choices for the parameter
      */
+    @NonCPS
     void addChoices(List<String> newChoices) {
         if (newChoices) {
             choices.addAll(newChoices)
@@ -63,6 +69,7 @@ class ParameterUsage {
      *
      * @return Job count
      */
+    @NonCPS
     int getJobCount() {
         return jobs.size()
     }
@@ -72,6 +79,7 @@ class ParameterUsage {
      *
      * @return true if multiple types exist
      */
+    @NonCPS
     boolean hasMultipleTypes() {
         return types.size() > 1
     }
@@ -81,6 +89,7 @@ class ParameterUsage {
      *
      * @return true if multiple default values exist
      */
+    @NonCPS
     boolean hasMultipleDefaultValues() {
         return defaultValues.size() > 1
     }

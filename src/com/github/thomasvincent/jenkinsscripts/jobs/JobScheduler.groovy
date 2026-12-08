@@ -27,6 +27,7 @@
 
 package com.github.thomasvincent.jenkinsscripts.jobs
 
+import com.cloudbees.groovy.cps.NonCPS
 import jenkins.model.Jenkins
 import hudson.model.Queue
 import hudson.model.queue.QueueTaskFuture
@@ -83,6 +84,7 @@ class JobScheduler {
      *
      * @return QueueAnalysisReport with current state
      */
+    @NonCPS
     QueueAnalysisReport analyzeQueue() {
         QueueAnalysisReport report = new QueueAnalysisReport()
 
@@ -189,6 +191,7 @@ class JobScheduler {
      * @param periodSeconds Optional time period for rate limiting
      * @return true if successful, false otherwise
      */
+    @NonCPS
     boolean setJobThrottle(String jobName, int maxConcurrent, int periodSeconds = 0) {
         jobName = ValidationUtils.requireNonEmpty(jobName, "Job name")
 
@@ -219,6 +222,7 @@ class JobScheduler {
      * @param jobName Name of job to remove throttling from
      * @return true if successful, false otherwise
      */
+    @NonCPS
     boolean removeJobThrottle(String jobName) {
         jobName = ValidationUtils.requireNonEmpty(jobName, "Job name")
 
@@ -245,6 +249,7 @@ class JobScheduler {
      * @param periodSeconds Optional time period for rate limiting
      * @return true if successful, false otherwise
      */
+    @NonCPS
     boolean setLabelThrottle(String labelName, int maxConcurrent, int periodSeconds = 0) {
         labelName = ValidationUtils.requireNonEmpty(labelName, "Label name")
 
@@ -267,6 +272,7 @@ class JobScheduler {
      * @param labelName Name of label to remove throttling from
      * @return true if successful, false otherwise
      */
+    @NonCPS
     boolean removeLabelThrottle(String labelName) {
         labelName = ValidationUtils.requireNonEmpty(labelName, "Label name")
 
@@ -290,6 +296,7 @@ class JobScheduler {
      *
      * @return List of scheduling recommendations
      */
+    @NonCPS
     List<String> generateRecommendations() {
         List<String> recommendations = []
 
@@ -328,6 +335,7 @@ class JobScheduler {
      *
      * @return List of applied changes
      */
+    @NonCPS
     List<String> autoOptimizeThrottling() {
         List<String> applied = []
 
@@ -358,6 +366,7 @@ class JobScheduler {
      *
      * @return Map of job names to throttle configs
      */
+    @NonCPS
     Map<String, ThrottleConfig> getJobThrottles() {
         return new HashMap<>(jobThrottling)
     }
@@ -374,6 +383,7 @@ class JobScheduler {
      *
      * @return Map of label names to throttle configs
      */
+    @NonCPS
     Map<String, ThrottleConfig> getLabelThrottles() {
         return new HashMap<>(labelThrottling)
     }
@@ -384,6 +394,7 @@ class JobScheduler {
      * @param report Queue analysis report
      * @return List of throttle recommendations
      */
+    @NonCPS
     private List<String> getThrottleRecommendations(QueueAnalysisReport report) {
         List<String> recommendations = []
         Map<String, Integer> throttleSettings = calculateThrottleSettings(report)
@@ -404,6 +415,7 @@ class JobScheduler {
      * @param report Queue analysis report
      * @return Map of job names to recommended concurrent build limits
      */
+    @NonCPS
     private Map<String, Integer> calculateThrottleSettings(QueueAnalysisReport report) {
         Map<String, Integer> throttleSettings = [:]
 
@@ -447,6 +459,7 @@ class JobScheduler {
      * @param currentConcurrent Current concurrent builds
      * @return Recommended limit
      */
+    @NonCPS
     private int calculateRecommendedLimit(Job job, int currentConcurrent) {
         // In a real implementation, this would analyze:
         // - Historical resource usage
@@ -469,6 +482,7 @@ class JobScheduler {
      * @param jobFullName The full name of the job.
      * @return The number of currently building instances of the job, or 0 if job not found.
      */
+    @NonCPS
     private int countRunningBuildsForJob(String jobFullName) {
         if (!jobFullName) {
             return 0
@@ -498,6 +512,7 @@ class JobScheduler {
      * @param labelName The name of the label.
      * @return The total number of builds currently running on agents with this label.
      */
+    @NonCPS
     private int countRunningBuildsForLabel(String labelName) {
         if (!labelName) {
             return 0

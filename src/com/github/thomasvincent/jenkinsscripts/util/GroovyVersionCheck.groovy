@@ -27,6 +27,8 @@
 
 package com.github.thomasvincent.jenkinsscripts.util
 
+import com.cloudbees.groovy.cps.NonCPS
+
 /**
  * Groovy version compatibility checker for Jenkins scripts.
  *
@@ -63,6 +65,7 @@ class GroovyVersionCheck {
      * GroovyVersionCheck.isCompatibleGroovyVersion()  // true if running on Groovy 4.0+
      * ```
      */
+    @NonCPS
     static boolean isCompatibleGroovyVersion() {
         def groovyVersion = GroovySystem.version
 
@@ -84,6 +87,7 @@ class GroovyVersionCheck {
      * GroovyVersionCheck.testGroovy40Features()  // true if all features work
      * ```
      */
+    @NonCPS
     static boolean testGroovy40Features() {
         try {
             // Test record pattern matching from Groovy 4.0
@@ -126,6 +130,7 @@ class GroovyVersionCheck {
      * println details.timestamp        // Current date/time
      * ```
      */
+    @NonCPS
     static Map<String, Object> getEnvironmentDetails() {
         return [
             'groovyVersion': GroovySystem.version,

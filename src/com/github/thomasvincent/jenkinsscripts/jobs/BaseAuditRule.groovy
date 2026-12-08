@@ -3,6 +3,7 @@
 
 package com.github.thomasvincent.jenkinsscripts.jobs
 
+import com.cloudbees.groovy.cps.NonCPS
 import hudson.model.Job
 
 /**
@@ -12,6 +13,7 @@ abstract class BaseAuditRule implements ConfigAuditRule {
     /**
      * {@inheritDoc}
      */
+    @NonCPS
     @Override
     boolean isAutoFixable() {
         return false
@@ -20,6 +22,7 @@ abstract class BaseAuditRule implements ConfigAuditRule {
     /**
      * {@inheritDoc}
      */
+    @NonCPS
     @Override
     boolean fix(Job job) {
         return false
@@ -33,6 +36,7 @@ abstract class BaseAuditRule implements ConfigAuditRule {
      * @param recommendation Recommendation to fix
      * @return ConfigIssue instance
      */
+    @NonCPS
     protected ConfigIssue createIssue(Job job, String description, String recommendation) {
         return new ConfigIssue(
             rule: this,

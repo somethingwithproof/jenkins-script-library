@@ -10,8 +10,8 @@
  */
 package com.github.thomasvincent.jenkinsscripts.monitoring
 
+import com.cloudbees.groovy.cps.NonCPS
 import groovy.transform.CompileStatic
-import groovy.transform.EqualsAndHashCode
 import hudson.model.Computer
 import hudson.model.Executor
 import hudson.model.Queue
@@ -34,7 +34,6 @@ class PrometheusMetricsExporter {
     /**
      * Immutable composite key for stage metrics avoiding delimiter collisions.
      */
-    @EqualsAndHashCode
     static final class StageKey {
         final String jobName
         final String stageName
@@ -44,6 +43,25 @@ class PrometheusMetricsExporter {
             this.stageName = stageName ?: ''
         }
 
+        // Written by hand: Pipeline rewrites methods that @EqualsAndHashCode generates,
+        // and its compiler fails on the result.
+        @NonCPS
+        @Override
+        boolean equals(Object other) {
+            if (!(other instanceof StageKey)) {
+                return false
+            }
+            StageKey that = (StageKey) other
+            return jobName == that.jobName && stageName == that.stageName
+        }
+
+        @NonCPS
+        @Override
+        int hashCode() {
+            return Objects.hash(jobName, stageName)
+        }
+
+        @NonCPS
         @Override
         String toString() {
             return "${jobName}:${stageName}"
@@ -79,6 +97,7 @@ class PrometheusMetricsExporter {
     /**
      * Record a build completion event.
      */
+    @NonCPS
     void recordBuildCompletion(String jobName, String result, long durationMs) {
         buildsTotal.incrementAndGet()
 
@@ -112,6 +131,7 @@ class PrometheusMetricsExporter {
     /**
      * Record a stage execution.
      */
+    @NonCPS
     void recordStageExecution(String jobName, String stageName, long durationMs, boolean success) {
         StageKey key = new StageKey(jobName, stageName)
 
@@ -129,6 +149,7 @@ class PrometheusMetricsExporter {
     /**
      * Generate metrics in Prometheus/OpenMetrics format.
      */
+    @NonCPS
     String exportMetrics() {
         StringBuilder sb = new StringBuilder()
 
@@ -200,6 +221,7 @@ class PrometheusMetricsExporter {
     /**
      * Snapshots a duration deque under its lock and computes [avg, max, min] in one pass.
      */
+    @NonCPS
     private static double[] computeDurationStats(Deque<Long> durations) {
         List<Long> snapshot
         synchronized (durations) {
@@ -229,6 +251,7 @@ class PrometheusMetricsExporter {
     /**
      * Export agent/node metrics.
      */
+    @NonCPS
     private String exportAgentMetrics() {
         StringBuilder sb = new StringBuilder()
 
@@ -296,6 +319,7 @@ class PrometheusMetricsExporter {
     /**
      * Export queue metrics.
      */
+    @NonCPS
     private String exportQueueMetrics() {
         StringBuilder sb = new StringBuilder()
 
@@ -340,6 +364,7 @@ class PrometheusMetricsExporter {
     /**
      * Export JVM metrics.
      */
+    @NonCPS
     private String exportJvmMetrics() {
         StringBuilder sb = new StringBuilder()
 
@@ -367,6 +392,7 @@ class PrometheusMetricsExporter {
     /**
      * Format a simple metric.
      */
+    @NonCPS
     private String formatMetric(String name, String type, String help, Number value) {
         String fullName = "${namespace}_${subsystem}_${name}"
         return """# HELP ${fullName} ${help}
@@ -378,6 +404,7 @@ ${fullName} ${value}
     /**
      * Appends a metric family with a single # HELP and # TYPE header followed by all labeled samples.
      */
+    @NonCPS
     private void appendMetricFamily(StringBuilder sb, String name, String type, String help,
                                     List<Map<String, Object>> samples) {
         if (samples.isEmpty()) {
@@ -397,6 +424,7 @@ ${fullName} ${value}
     /**
      * Escape label values for Prometheus format.
      */
+    @NonCPS
     private static String escapeLabel(String value) {
         return value?.replace('\\', '\\\\')
                 ?.replace('"', '\\"')
@@ -406,6 +434,7 @@ ${fullName} ${value}
     /**
      * Get a summary of current metrics state.
      */
+    @NonCPS
     Map<String, Object> getMetricsSummary() {
         return [
                 builds: [
@@ -423,6 +452,7 @@ ${fullName} ${value}
     /**
      * Reset all metrics (useful for testing).
      */
+    @NonCPS
     void resetMetrics() {
         buildsTotal.set(0)
         buildsSuccessful.set(0)

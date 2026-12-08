@@ -3,6 +3,7 @@
 
 package com.github.thomasvincent.jenkinsscripts.jobs
 
+import com.cloudbees.groovy.cps.NonCPS
 import hudson.model.Job
 
 /**
@@ -12,6 +13,7 @@ class LegacyScmRule extends BaseAuditRule {
     /**
      * {@inheritDoc}
      */
+    @NonCPS
     @Override
     String getName() {
         return "Legacy SCM"
@@ -20,6 +22,7 @@ class LegacyScmRule extends BaseAuditRule {
     /**
      * {@inheritDoc}
      */
+    @NonCPS
     @Override
     String getCategory() {
         return "Deprecated Features"
@@ -28,6 +31,7 @@ class LegacyScmRule extends BaseAuditRule {
     /**
      * {@inheritDoc}
      */
+    @NonCPS
     @Override
     IssueSeverity getSeverity() {
         return IssueSeverity.LOW
@@ -36,6 +40,7 @@ class LegacyScmRule extends BaseAuditRule {
     /**
      * {@inheritDoc}
      */
+    @NonCPS
     @Override
     List<ConfigIssue> check(Job job, String jobXml) {
         List<ConfigIssue> issues = []

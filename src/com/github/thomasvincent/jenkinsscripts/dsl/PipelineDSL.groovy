@@ -44,7 +44,10 @@ class PipelineDSL {
             options {
                 timeout(time: 30, unit: 'MINUTES')
                 buildDiscarder(logRotator(numToKeepStr: '10'))
-                timestamps()
+                // timestamps() needs the Timestamper plugin on the controller that runs the pipeline.
+                if (params.timestamps != false) {
+                    timestamps()
+                }
             }
 
             stages {
@@ -83,10 +86,13 @@ class PipelineDSL {
                 }
             }
 
-            post {
-                failure {
-                    notifyChannels.each { channel ->
-                        echo "Notifying ${channel}"
+            // Declarative Pipeline rejects a post condition without steps.
+            if (notifyChannels) {
+                post {
+                    failure {
+                        notifyChannels.each { channel ->
+                            echo "Notifying ${channel}"
+                        }
                     }
                 }
             }

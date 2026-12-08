@@ -97,6 +97,7 @@ class JenkinsSecurityAuditor {
      * }
      * ```
      */
+    @NonCPS
     List<SecurityFinding> runFullAudit() {
         findings.clear()
 
@@ -133,6 +134,7 @@ class JenkinsSecurityAuditor {
      *
      * @return Map of category name to list of serializable finding maps
      */
+    @NonCPS
     Map<String, List<Map<String, String>>> performSecurityAudit() {
         List<SecurityFinding> auditFindings = runFullAudit()
         Map<String, List<Map<String, String>>> grouped = new LinkedHashMap<>()
@@ -158,6 +160,7 @@ class JenkinsSecurityAuditor {
      * auditor.checkAuthenticationSettings()
      * ```
      */
+    @NonCPS
     void checkAuthenticationSettings() {
         def securityRealm = jenkins.getSecurityRealm()
 
@@ -199,6 +202,7 @@ class JenkinsSecurityAuditor {
      * auditor.checkAuthorizationSettings()
      * ```
      */
+    @NonCPS
     void checkAuthorizationSettings() {
         def authStrategy = jenkins.getAuthorizationStrategy()
 
@@ -235,6 +239,7 @@ class JenkinsSecurityAuditor {
      * def adminCount = findings.count { it.title.contains("Admin") }
      * ```
      */
+    @NonCPS
     void checkUserPermissions() {
         // Look for anonymous permissions
         def strategy = jenkins.getAuthorizationStrategy()
@@ -297,6 +302,7 @@ class JenkinsSecurityAuditor {
      * auditor.checkCsrfProtection()
      * ```
      */
+    @NonCPS
     void checkCsrfProtection() {
         if (!jenkins.getCrumbIssuer()) {
             addFinding(
@@ -316,6 +322,7 @@ class JenkinsSecurityAuditor {
      * def securityIssues = findings.findAll { it.category == FindingCategory.PLUGIN }
      * ```
      */
+    @NonCPS
     void checkPluginSecurity() {
         // Check for outdated plugins (would typically use the UpdateCenter)
         try {
@@ -357,6 +364,7 @@ class JenkinsSecurityAuditor {
      * }
      * ```
      */
+    @NonCPS
     void checkScriptSecurity() {
         // Check if Script Security Plugin is installed
         if (!jenkins.getPluginManager().getPlugin("script-security")) {
@@ -371,7 +379,7 @@ class JenkinsSecurityAuditor {
         // Check if Groovy Script approval is in place (requires Script Security Plugin)
         try {
             def scriptApproval = Class.forName(
-                    "org.jenkinsci.plugins.scriptsecurity.scripts.ScriptApproval").getInstance()
+                    "org.jenkinsci.plugins.scriptsecurity.scripts.ScriptApproval").get()
             def approvedSignatures = scriptApproval.getApprovedSignatures()
 
             // Check for potentially dangerous approvals
@@ -420,6 +428,7 @@ class JenkinsSecurityAuditor {
      * }
      * ```
      */
+    @NonCPS
     void checkAgentSecurity() {
         // Check agent protocols
         def agentProtocols = jenkins.getAgentProtocols()
@@ -455,6 +464,7 @@ class JenkinsSecurityAuditor {
      * auditor.checkCredentialSecurity()
      * ```
      */
+    @NonCPS
     void checkCredentialSecurity() {
         // Check for Credentials plugin
         if (!jenkins.getPluginManager().getPlugin("credentials")) {
@@ -483,6 +493,7 @@ class JenkinsSecurityAuditor {
      * )
      * ```
      */
+    @NonCPS
     private void addFinding(FindingCategory category, FindingSeverity severity, String title, String description) {
         findings.add(new SecurityFinding(category, severity, title, description))
     }
@@ -497,6 +508,7 @@ class JenkinsSecurityAuditor {
      * new File("/var/www/security-report.html").text = reportHtml
      * ```
      */
+    @NonCPS
     String generateHtmlReport() {
         def reportBuilder = new StringBuilder()
 
@@ -594,6 +606,7 @@ class JenkinsSecurityAuditor {
     /**
      * Appends HTML for a security finding to the report.
      */
+    @NonCPS
     private void appendFindingHtml(StringBuilder builder, SecurityFinding finding, String severityClass) {
         builder.append("""
             <div class="finding ${escapeHtml(severityClass)}">

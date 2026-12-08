@@ -27,6 +27,7 @@
 
 package com.github.thomasvincent.jenkinsscripts.credentials
 
+import com.cloudbees.groovy.cps.NonCPS
 import com.cloudbees.plugins.credentials.CredentialsProvider
 import com.cloudbees.plugins.credentials.CredentialsStore
 import com.cloudbees.plugins.credentials.SystemCredentialsProvider
@@ -114,6 +115,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
      * Analyzes all credentials and returns a report.
      * Requires Jenkins/Read permission.
      */
+    @NonCPS
     Map<String, Object> analyzeCredentials(boolean includeUsageAnalysis = true) {
         return errorHandler.withErrorHandling("Failed to analyze credentials") {
             jenkins.checkPermission(VIEW_PERMISSION)
@@ -148,6 +150,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
      * Rotates credentials that are due for rotation.
      * Requires Jenkins/Administer permission.
      */
+    @NonCPS
     Map<String, Object> rotateCredentials(boolean dryRun = true, Map<String, ?> rotationPolicy = [:]) {
         return errorHandler.withErrorHandling("Failed to rotate credentials") {
             jenkins.checkPermission(ROTATE_PERMISSION)
@@ -216,6 +219,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
      * Tracks credential usage across jobs and pipelines.
      * Requires Jenkins/Read permission.
      */
+    @NonCPS
     Map<String, Object> trackCredentialUsage() {
         return errorHandler.withErrorHandling("Failed to track credential usage") {
             jenkins.checkPermission(VIEW_PERMISSION)
@@ -264,6 +268,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
     /**
      * Identifies unused credentials.
      */
+    @NonCPS
     List<Map<String, Object>> findUnusedCredentials(int daysUnused = 90) {
         Map<String, Object> usage = trackCredentialUsage()
         List<Map<String, Object>> unusedCredentials = []
@@ -289,6 +294,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
     /**
      * Generates a compliance report for various standards.
      */
+    @NonCPS
     private Map<String, Object> checkCompliance(List<Map<String, Object>> credentialAnalysis) {
         Map<String, Object> sox = checkSOXCompliance(credentialAnalysis)
         Map<String, Object> hipaa = checkHIPAACompliance(credentialAnalysis)
@@ -306,6 +312,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
     /**
      * Checks SOX compliance.
      */
+    @NonCPS
     private Map<String, Object> checkSOXCompliance(List<Map<String, Object>> credentialAnalysis) {
         List<String> violations = []
 
@@ -331,6 +338,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
     /**
      * Checks HIPAA compliance.
      */
+    @NonCPS
     private Map<String, Object> checkHIPAACompliance(List<Map<String, Object>> credentialAnalysis) {
         List<String> violations = []
 
@@ -354,6 +362,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
     /**
      * Checks PCI-DSS compliance.
      */
+    @NonCPS
     private Map<String, Object> checkPCIDSSCompliance(List<Map<String, Object>> credentialAnalysis) {
         List<String> violations = []
 
@@ -377,6 +386,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
     /**
      * Analyzes a single credential using a precomputed usage map.
      */
+    @NonCPS
     private Map<String, Object> analyzeCredential(StandardCredentials credential, boolean includeUsage,
                                                   Map<String, Map<String, Object>> usageByCredId = [:]) {
         CredentialMetadata metadata = getCredentialMetadata(credential.id)
@@ -413,6 +423,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
     /**
      * Generates a summary of credential analysis.
      */
+    @NonCPS
     private Map<String, Object> generateSummary(List<Map<String, Object>> credentialAnalysis) {
         int total = credentialAnalysis.size()
         int needRotation = credentialAnalysis.count { Map<String, Object> c ->
@@ -442,6 +453,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
     /**
      * Generates recommendations based on analysis.
      */
+    @NonCPS
     private List<Map<String, Object>> generateRecommendations(List<Map<String, Object>> credentialAnalysis,
                                                               Map<String, Object> compliance) {
         List<Map<String, Object>> recommendations = []
@@ -497,6 +509,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
      * Gets all credentials from Jenkins.
      * Uses proper ACL context for system access.
      */
+    @NonCPS
     protected List<StandardCredentials> getAllCredentials() {
         List<StandardCredentials> allCredentials = []
 
@@ -505,7 +518,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
             Iterable<CredentialsStore> stores = CredentialsProvider.lookupStores(jenkins)
             if (stores != null) {
                 for (CredentialsStore store : stores) {
-                    if (store?.provider instanceof SystemCredentialsProvider) {
+                    if (store?.provider instanceof SystemCredentialsProvider.ProviderImpl) {
                         store.getCredentials(Domain.global()).each { cred ->
                             if (cred instanceof StandardCredentials) {
                                 allCredentials.add((StandardCredentials) cred)
@@ -524,6 +537,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
     /**
      * Gets credential metadata.
      */
+    @NonCPS
     private CredentialMetadata getCredentialMetadata(String credentialId) {
         return credentialMetadata[credentialId]
     }
@@ -531,6 +545,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
     /**
      * Loads credential metadata from storage.
      */
+    @NonCPS
     private void loadCredentialMetadata() {
         // In a real implementation, this would load from persistent storage
         // For now, we'll initialize with empty metadata
@@ -549,6 +564,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
     /**
      * Saves credential metadata.
      */
+    @NonCPS
     private void saveCredentialMetadata() {
         // In a real implementation, this would persist to storage
         LOGGER.info("Credential metadata updated")
@@ -557,6 +573,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
     /**
      * Determines if a credential should be rotated.
      */
+    @NonCPS
     private boolean shouldRotate(StandardCredentials credential, CredentialMetadata metadata, Map<String, Integer> policy) {
         if (!metadata) return true
 
@@ -575,6 +592,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
     /**
      * Gets the reason for rotation.
      */
+    @NonCPS
     private String getRotationReason(StandardCredentials credential, CredentialMetadata metadata, Map<String, Integer> policy) {
         def type = getCredentialType(credential)
         def maxDays = policy[type] ?: 365
@@ -595,6 +613,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
      * Performs credential rotation.
      * Uses proper ACL context for credential updates.
      */
+    @NonCPS
     private boolean performRotation(StandardCredentials credential) {
         try {
             // Use system ACL for credential updates
@@ -630,6 +649,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
     /**
      * Generates a secure credential value.
      */
+    @NonCPS
     private String generateSecureCredential(StandardCredentials credential) {
         def type = getCredentialType(credential)
 
@@ -648,6 +668,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
     /**
      * Generates a secure password.
      */
+    @NonCPS
     private String generateSecurePassword() {
         def length = 32
         def chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#\$%^&*()_+-="
@@ -663,6 +684,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
     /**
      * Generates an API key.
      */
+    @NonCPS
     private String generateApiKey() {
         def bytes = new byte[32]
         SECURE_RANDOM.nextBytes(bytes)
@@ -672,6 +694,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
     /**
      * Generates a secret.
      */
+    @NonCPS
     private String generateSecret() {
         return generateApiKey()
     }
@@ -679,6 +702,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
     /**
      * Gets the type of a credential.
      */
+    @NonCPS
     private String getCredentialType(StandardCredentials credential) {
         if (credential instanceof UsernamePasswordCredentialsImpl) {
             return 'PASSWORD'
@@ -696,6 +720,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
     /**
      * Assesses credential strength.
      */
+    @NonCPS
     private String assessCredentialStrength(StandardCredentials credential) {
         // Simplified assessment - real implementation would check actual values
         def type = getCredentialType(credential)
@@ -714,6 +739,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
     /**
      * Finds credentials used in a Jenkins item.
      */
+    @NonCPS
     private List<String> findCredentialsInItem(Item item) {
         // Simplified - real implementation would parse job configuration
         // to find credential references
@@ -723,6 +749,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
     /**
      * Merges custom policy with defaults.
      */
+    @NonCPS
     private Map<String, Integer> mergeWithDefaultPolicy(Map<String, ?> customPolicy) {
         Map<String, Integer> policy = [
             'PASSWORD': DEFAULT_PASSWORD_ROTATION_DAYS,
@@ -761,11 +788,13 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
     static class CredentialRotationWork extends PeriodicWork {
         private static final Logger WORK_LOGGER = Logger.getLogger(CredentialRotationWork.class.name)
 
+        @NonCPS
         @Override
         long getRecurrencePeriod() {
             return TimeUnit.HOURS.toMillis(24) // Run daily
         }
 
+        @NonCPS
         @Override
         protected void doRun() throws Exception {
             try {
@@ -805,6 +834,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
      */
     @Extension
     static class DescriptorImpl extends hudson.model.Descriptor<CredentialRotationManager> {
+        @NonCPS
         @Override
         String getDisplayName() {
             return "Credential Rotation Manager"

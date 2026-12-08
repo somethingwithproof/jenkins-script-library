@@ -3,6 +3,7 @@
 
 package com.github.thomasvincent.jenkinsscripts.jobs
 
+import com.cloudbees.groovy.cps.NonCPS
 import java.util.regex.Pattern
 
 /**
@@ -11,6 +12,7 @@ import java.util.regex.Pattern
 class CompleteDependencyGraph {
     Map<String, JobDependencyGraph> jobGraphs = [:]
 
+    @NonCPS
     void addJobGraph(JobDependencyGraph graph) {
         jobGraphs[graph.jobName] = graph
     }
@@ -21,6 +23,7 @@ class CompleteDependencyGraph {
      * @param excludePattern Optional regex pattern to exclude certain jobs
      * @return List of orphaned job names
      */
+    @NonCPS
     List<String> findOrphanedJobs(String excludePattern = null) {
         Pattern pattern = excludePattern ? Pattern.compile(excludePattern) : null
 
@@ -42,6 +45,7 @@ class CompleteDependencyGraph {
      *
      * @return List of circular dependency chains
      */
+    @NonCPS
     List<List<String>> findCircularDependencies() {
         List<List<String>> cycles = []
 
@@ -63,6 +67,7 @@ class CompleteDependencyGraph {
      * @param visited Set of already visited jobs for O(1) lookup
      * @param cycles List to store found cycles
      */
+    @NonCPS
     private void findCycles(String currentJob, List<String> path, Map<String, Integer> pathIndex,
                             Set<String> visited, List<List<String>> cycles) {
         if (!jobGraphs.containsKey(currentJob)) {
@@ -98,6 +103,7 @@ class CompleteDependencyGraph {
      * @param cycles List of cycles to deduplicate
      * @return Deduplicated list of cycles
      */
+    @NonCPS
     private List<List<String>> removeDuplicateCycles(List<List<String>> cycles) {
         Map<String, List<String>> canonicalCycles = new LinkedHashMap<>()
 
@@ -130,6 +136,7 @@ class CompleteDependencyGraph {
      *
      * @return String in DOT format
      */
+    @NonCPS
     String toDotFormat() {
         StringBuilder dot = new StringBuilder()
         dot.append("digraph JobDependencies {\n")

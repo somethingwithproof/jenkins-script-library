@@ -27,6 +27,7 @@
 
 package com.github.thomasvincent.jenkinsscripts.jobs
 
+import com.cloudbees.groovy.cps.NonCPS
 import jenkins.model.Jenkins
 import hudson.model.Job
 import hudson.model.TopLevelItem
@@ -88,6 +89,7 @@ class JobConfigAuditor {
      * @param jobName Name of job to audit
      * @return JobAuditReport for the job
      */
+    @NonCPS
     JobAuditReport auditJob(String jobName) {
         jobName = ValidationUtils.requireNonEmpty(jobName, "Job name")
 
@@ -130,6 +132,7 @@ class JobConfigAuditor {
      * @param pattern Optional regex pattern to filter jobs by name
      * @return Map of job names to audit reports
      */
+    @NonCPS
     Map<String, JobAuditReport> auditAllJobs(String pattern = null) {
         Pattern jobPattern = pattern ? Pattern.compile(pattern) : null
 
@@ -158,6 +161,7 @@ class JobConfigAuditor {
      *
      * @param rule Rule to register
      */
+    @NonCPS
     void registerRule(ConfigAuditRule rule) {
         ValidationUtils.requireNonNull(rule, "Audit rule")
         auditRules.add(rule)
@@ -174,6 +178,7 @@ class JobConfigAuditor {
      *
      * @return List of registered audit rules
      */
+    @NonCPS
     List<ConfigAuditRule> getAuditRules() {
         return new ArrayList<>(auditRules)
     }
@@ -188,6 +193,7 @@ class JobConfigAuditor {
      *
      * @return ComplianceReport summarizing all issues
      */
+    @NonCPS
     ComplianceReport generateComplianceReport() {
         Map<String, JobAuditReport> reports = auditAllJobs()
         return new ComplianceReport(reports)
@@ -204,6 +210,7 @@ class JobConfigAuditor {
      * @param jobName Name of job to fix
      * @return List of fixed issues
      */
+    @NonCPS
     List<ConfigIssue> fixJob(String jobName) {
         jobName = ValidationUtils.requireNonEmpty(jobName, "Job name")
 
@@ -247,6 +254,7 @@ class JobConfigAuditor {
     /**
      * Registers default audit rules.
      */
+    @NonCPS
     private void registerDefaultRules() {
         // Security rules
         registerRule(new UnrestrictedAgentRule())
@@ -269,6 +277,7 @@ class JobConfigAuditor {
      * @param job Job to extract configuration from
      * @return XML configuration as string
      */
+    @NonCPS
     private String extractJobConfig(Job job) {
         ValidationUtils.requireNonNull(job, "Job instance")
 

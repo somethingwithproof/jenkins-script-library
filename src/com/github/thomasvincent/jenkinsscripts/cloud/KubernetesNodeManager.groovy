@@ -27,16 +27,20 @@
 
 package com.github.thomasvincent.jenkinsscripts.cloud
 
+import com.cloudbees.groovy.cps.NonCPS
 import com.github.thomasvincent.jenkinsscripts.util.ValidationUtils
 import com.github.thomasvincent.jenkinsscripts.util.ErrorHandler
 
 import jenkins.model.Jenkins
+import hudson.model.Computer
 import hudson.model.Label
 import hudson.model.Node
+import hudson.slaves.Cloud
 import org.csanchez.jenkins.plugins.kubernetes.KubernetesCloud
 import org.csanchez.jenkins.plugins.kubernetes.KubernetesSlave
 import org.csanchez.jenkins.plugins.kubernetes.PodTemplate
 
+import java.util.concurrent.TimeUnit
 import java.util.logging.Level
 import java.util.logging.Logger
 
@@ -76,6 +80,7 @@ class KubernetesNodeManager extends CloudNodesManager {
      *
      * @return List of KubernetesCloud configurations, or empty list if none found
      */
+    @NonCPS
     List<KubernetesCloud> getKubernetesClouds() {
         if (kubeClouds == null) {
             kubeClouds = ErrorHandler.withErrorHandling("retrieving Kubernetes clouds", {
@@ -92,6 +97,7 @@ class KubernetesNodeManager extends CloudNodesManager {
      *
      * @return true if Kubernetes cloud is configured, false otherwise
      */
+    @NonCPS
     boolean isKubernetesCloudConfigured() {
         return !getKubernetesClouds().isEmpty()
     }
@@ -103,6 +109,7 @@ class KubernetesNodeManager extends CloudNodesManager {
      *
      * @return List of Kubernetes agent nodes
      */
+    @NonCPS
     List<Node> getKubernetesNodes() {
         return ErrorHandler.withErrorHandling("retrieving Kubernetes nodes", {
             // Find nodes that are instances of KubernetesSlave
@@ -120,6 +127,7 @@ class KubernetesNodeManager extends CloudNodesManager {
      *
      * @return List of maps containing detailed node information
      */
+    @NonCPS
     List<Map<String, Object>> getKubernetesNodesInfo() {
         return ErrorHandler.withErrorHandling("getting Kubernetes nodes info", {
             def nodes = getKubernetesNodes()
@@ -144,6 +152,7 @@ class KubernetesNodeManager extends CloudNodesManager {
      * @param node The node to extract information from
      * @return Map containing detailed node information
      */
+    @NonCPS
     Map<String, Object> extractKubernetesNodeInfo(Node node) {
         ValidationUtils.requireNonNull(node, "Node instance")
 
@@ -158,7 +167,7 @@ class KubernetesNodeManager extends CloudNodesManager {
                     podName: kubeSlave.getPodName(),
                     namespace: kubeSlave.getNamespace(),
                     cloudName: kubeSlave.getCloudName(),
-                    template: kubeSlave.getTemplateLabel(),
+                    template: kubeSlave.getTemplateOrNull()?.label,
                     containers: extractContainerInfo(kubeSlave)
                 ]
 
@@ -177,16 +186,13 @@ class KubernetesNodeManager extends CloudNodesManager {
      * @param kubeSlave The KubernetesSlave to extract container info from
      * @return List of container information maps
      */
+    @NonCPS
     private List<Map<String, Object>> extractContainerInfo(KubernetesSlave kubeSlave) {
         return ErrorHandler.withErrorHandling("extracting container information", {
             def result = []
-            def templateLabel = kubeSlave.getTemplateLabel()
-            def cloudName = kubeSlave.getCloudName()
-
-            // Find the template used for this pod
-            def cloud = getKubernetesClouds().find { it.name == cloudName }
-            if (cloud) {
-                def template = cloud.getTemplates().find { it.label == templateLabel }
+            // The agent keeps the template it was created from; null once the template is deleted.
+            if (kubeSlave != null) {
+                def template = kubeSlave.getTemplateOrNull()
                 if (template) {
                     template.getContainers().each { container ->
                         result.add([
@@ -214,6 +220,7 @@ class KubernetesNodeManager extends CloudNodesManager {
      *
      * @return List of pod templates
      */
+    @NonCPS
     List<PodTemplate> getPodTemplates() {
         return ErrorHandler.withErrorHandling("retrieving pod templates", {
             def templates = []
@@ -232,6 +239,7 @@ class KubernetesNodeManager extends CloudNodesManager {
      *
      * @return List of maps containing template information
      */
+    @NonCPS
     List<Map<String, Object>> getPodTemplatesInfo() {
         return ErrorHandler.withErrorHandling("getting pod templates info", {
             def templates = getPodTemplates()
@@ -273,6 +281,7 @@ class KubernetesNodeManager extends CloudNodesManager {
      * @param cloudName The name of the Kubernetes cloud to use (optional, if multiple are configured)
      * @return true if provisioning was initiated successfully, false otherwise
      */
+    @NonCPS
     boolean provisionNewPod(String templateLabel, String cloudName = null) {
         ValidationUtils.requireNonEmpty(templateLabel, "Template label")
 
@@ -290,8 +299,26 @@ class KubernetesNodeManager extends CloudNodesManager {
             for (cloud in clouds) {
                 def template = cloud.getTemplates().find { it.label == templateLabel }
                 if (template) {
-                    // Provision a new node using this template label
-                    cloud.provision(Label.get(templateLabel), 1)
+                    // The plugin provisions by label, so make sure the label leads back to this template.
+                    // A pod template's label field can hold several labels; any one of them selects it.
+                    Label label = Label.get(templateLabel.tokenize().first())
+                    if (!cloud.getTemplate(label)?.is(template)) {
+                        LOGGER.warning("Template ${templateLabel} cannot be selected by label; another template matches first")
+                        return false
+                    }
+
+                    // Outside the node provisioner nobody registers the planned agents, so add each one when it is ready.
+                    cloud.provision(new Cloud.CloudState(label, 0), 1).each { planned ->
+                        Computer.threadPoolForRemoting.submit {
+                            ErrorHandler.withErrorHandling("registering Kubernetes agent ${planned.displayName}", {
+                                // Bounded wait, and no second registration if the plugin already added the agent.
+                                def agent = planned.future.get(30, TimeUnit.MINUTES)
+                                if (jenkins.getNode(agent.nodeName) == null) {
+                                    jenkins.addNode(agent)
+                                }
+                            }, LOGGER, null)
+                        }
+                    }
                     LOGGER.info("Provisioning initiated for new Kubernetes pod from template: ${templateLabel}")
                     return true
                 }
@@ -310,21 +337,19 @@ class KubernetesNodeManager extends CloudNodesManager {
      * @param podName The pod name to terminate
      * @return true if termination was initiated successfully, false otherwise
      */
+    @NonCPS
     boolean terminatePod(String podName) {
         ValidationUtils.requireNonEmpty(podName, "Pod name")
 
         return ErrorHandler.withErrorHandling("terminating Kubernetes pod", {
-            // Locate the matching pod directly in O(N) without extracting info for every node
-            KubernetesSlave targetNode = getKubernetesNodes().find { Node node ->
-                node instanceof KubernetesSlave && ((KubernetesSlave) node).getPodName() == podName
-            } as KubernetesSlave
-
-            if (!targetNode) {
+            def node = jenkins.nodes.find { it instanceof KubernetesSlave && it.podName == podName }
+            if (!node) {
                 LOGGER.warning("No Kubernetes pod found with name: ${podName}")
                 return false
             }
 
-            targetNode.terminate()
+            // Terminate the pod
+            node.terminate()
 
             LOGGER.info("Kubernetes pod termination initiated for: ${podName}")
             return true
@@ -340,6 +365,7 @@ class KubernetesNodeManager extends CloudNodesManager {
      * @return Formatted string with Kubernetes node details
      */
     @Override
+    @NonCPS
     String formatNodeInfo(Map<String, Object> nodeInfo) {
         if (!nodeInfo) {
             return "No information available"

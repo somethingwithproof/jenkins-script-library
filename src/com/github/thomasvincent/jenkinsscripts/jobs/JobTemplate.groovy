@@ -27,6 +27,7 @@
 
 package com.github.thomasvincent.jenkinsscripts.jobs
 
+import com.cloudbees.groovy.cps.NonCPS
 import jenkins.model.Jenkins
 import hudson.model.Job
 import hudson.model.TopLevelItem
@@ -108,6 +109,7 @@ class JobTemplate {
      * @param allowOverwrite Whether to overwrite existing job
      * @return true if successful, false otherwise
      */
+    @NonCPS
     boolean applyTemplate(String jobName, boolean allowOverwrite = false, Map<String, String> overrideParameters = null) {
         jobName = ValidationUtils.requireNonEmpty(jobName, "Job name")
         Map<String, String> effectiveParameters = overrideParameters != null ? overrideParameters : parameters
@@ -161,6 +163,7 @@ class JobTemplate {
      * @param allowOverwrite Whether to overwrite existing jobs
      * @return List of successfully created/updated job names
      */
+    @NonCPS
     List<String> applyTemplateToJobs(List<String> jobNames, List<Map<String, String>> parametersList = null, boolean allowOverwrite = false) {
         if (!jobNames) {
             LOGGER.warning("No job names provided")
@@ -197,6 +200,7 @@ class JobTemplate {
      * @param filePath Path to save template to
      * @return true if successful, false otherwise
      */
+    @NonCPS
     boolean saveTemplateToFile(String filePath) {
         filePath = ValidationUtils.requireNonEmpty(filePath, "File path")
 
@@ -220,6 +224,7 @@ class JobTemplate {
      * @param filePath Path to load template from
      * @return true if successful, false otherwise
      */
+    @NonCPS
     boolean loadTemplateFromFile(String filePath) {
         filePath = ValidationUtils.requireNonEmpty(filePath, "File path")
 
@@ -242,6 +247,7 @@ class JobTemplate {
      * @param jobName Name of job to extract template from
      * @return XML template
      */
+    @NonCPS
     private String extractTemplateFromJob(String jobName) {
         jobName = ValidationUtils.requireNonEmpty(jobName, "Job name")
 
@@ -264,6 +270,7 @@ class JobTemplate {
      * @param effectiveParameters Parameter map to apply
      * @return Processed XML
      */
+    @NonCPS
     private String applyParameters(String template, Map<String, String> effectiveParameters = this.parameters) {
         if (!effectiveParameters || effectiveParameters.isEmpty()) {
             return template
@@ -289,6 +296,7 @@ class JobTemplate {
      * @param fullName Full job name
      * @return Parent path or empty string
      */
+    @NonCPS
     private String getParentPath(String fullName) {
         int lastSlash = fullName.lastIndexOf('/')
         return (lastSlash != -1) ? fullName.substring(0, lastSlash) : ""
@@ -300,6 +308,7 @@ class JobTemplate {
      * @param fullName Full job name
      * @return Simple name
      */
+    @NonCPS
     private String getSimpleName(String fullName) {
         int lastSlash = fullName.lastIndexOf('/')
         return (lastSlash != -1) ? fullName.substring(lastSlash + 1) : fullName

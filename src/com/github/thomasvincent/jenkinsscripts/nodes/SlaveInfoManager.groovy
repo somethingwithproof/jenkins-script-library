@@ -27,6 +27,7 @@
 
 package com.github.thomasvincent.jenkinsscripts.nodes
 
+import com.cloudbees.groovy.cps.NonCPS
 import hudson.model.Slave
 import hudson.model.Computer
 import hudson.plugins.ec2.EC2Computer
@@ -62,9 +63,12 @@ import java.util.logging.Logger
 class SlaveInfoManager {
 
     private static final Logger LOGGER = Logger.getLogger(SlaveInfoManager.class.getName())
-    private static final ThreadLocal<SimpleDateFormat> DATE_FORMATTER = ThreadLocal.withInitial({
-        new SimpleDateFormat("yyyy-MM-dd HH:mm")
-    })
+    // Built per call: SimpleDateFormat is not thread-safe, and a ThreadLocal fed by a
+    // closure cannot be used from Pipeline, which rewrites closures in field initializers.
+    @NonCPS
+    private static SimpleDateFormat dateFormatter() {
+        return new SimpleDateFormat("yyyy-MM-dd HH:mm")
+    }
 
     private final Jenkins jenkins
 
@@ -100,6 +104,7 @@ class SlaveInfoManager {
      *
      * @return List of maps with slave node information
      */
+    @NonCPS
     List<Map<String, Object>> listAllSlaves() {
         List<Map<String, Object>> result = []
 
@@ -131,6 +136,7 @@ class SlaveInfoManager {
      * }
      * ```
      */
+    @NonCPS
     Map<String, Object> getSlaveInfo(String slaveName) {
         try {
             slaveName = ValidationUtils.requireNonEmpty(slaveName, "Slave name")
@@ -156,6 +162,7 @@ class SlaveInfoManager {
      *
      * Uses Groovy's concise map syntax for collecting properties.
      */
+    @NonCPS
     private Map<String, Object> collectSlaveInfo(Slave node) {
         ValidationUtils.requireNonNull(node, "Slave node")
 
@@ -197,6 +204,7 @@ class SlaveInfoManager {
      * assert info.ec2.tags.Name == 'jenkins-worker'
      * ```
      */
+    @NonCPS
     private void addEC2Info(Map<String, Object> info, EC2Computer ec2Computer) {
         ValidationUtils.requireNonNull(info, "Info map")
         ValidationUtils.requireNonNull(ec2Computer, "EC2 computer")
@@ -210,7 +218,7 @@ class SlaveInfoManager {
                     privateIp: instance.getPrivateIpAddress(),
                     publicIp: instance.getPublicIpAddress(),
                     amiId: instance.getImageId(),
-                    launchTime: instance.getLaunchTime() ? DATE_FORMATTER.get().format(instance.getLaunchTime()) : null,
+                    launchTime: instance.getLaunchTime() ? dateFormatter().format(instance.getLaunchTime()) : null,
                     state: instance.getState()?.getName(),
                     tags: instance.getTags()?.collectEntries { [(it.key): it.value] }
                 ]
@@ -230,13 +238,14 @@ class SlaveInfoManager {
      * Uses Groovy's safe navigation operator for clean null handling.
      *
      * ```groovy
-     * // Connection time is formatted with DATE_FORMATTER if available
+     * // Connection time is formatted with dateFormatter() if available
      * println "Node ${info.name} connected at ${info.connectionTime ?: 'unknown'}"
      * ```
      */
+    @NonCPS
     private void addStandardComputerInfo(Map<String, Object> info, Computer computer) {
         info.hostName = computer.hostName
-        info.connectionTime = computer.connectTime > 0 ? DATE_FORMATTER.get().format(new Date(computer.connectTime)) : null
+        info.connectionTime = computer.connectTime > 0 ? dateFormatter().format(new Date(computer.connectTime)) : null
         info.offlineCause = computer.offlineCause?.getShortDescription()
     }
 
@@ -259,6 +268,7 @@ class SlaveInfoManager {
      * }
      * ```
      */
+    @NonCPS
     String formatSlaveInfo(Map<String, Object> slaveInfo) {
         // No need to use ValidationUtils here - null check is appropriate since we return a default message
         if (!slaveInfo) {

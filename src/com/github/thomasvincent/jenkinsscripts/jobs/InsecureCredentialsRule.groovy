@@ -3,6 +3,7 @@
 
 package com.github.thomasvincent.jenkinsscripts.jobs
 
+import com.cloudbees.groovy.cps.NonCPS
 import hudson.model.Job
 import java.util.regex.Pattern
 
@@ -13,6 +14,7 @@ class InsecureCredentialsRule extends BaseAuditRule {
     /**
      * {@inheritDoc}
      */
+    @NonCPS
     @Override
     String getName() {
         return "Insecure Credentials"
@@ -21,6 +23,7 @@ class InsecureCredentialsRule extends BaseAuditRule {
     /**
      * {@inheritDoc}
      */
+    @NonCPS
     @Override
     String getCategory() {
         return "Security"
@@ -29,6 +32,7 @@ class InsecureCredentialsRule extends BaseAuditRule {
     /**
      * {@inheritDoc}
      */
+    @NonCPS
     @Override
     IssueSeverity getSeverity() {
         return IssueSeverity.CRITICAL
@@ -48,6 +52,7 @@ class InsecureCredentialsRule extends BaseAuditRule {
      * @param xml XML string to check
      * @return true if hardcoded credential assignments are found
      */
+    @NonCPS
     private boolean checkForSensitiveData(String xml) {
         if (!xml) {
             return false
@@ -66,6 +71,7 @@ class InsecureCredentialsRule extends BaseAuditRule {
     /**
      * {@inheritDoc}
      */
+    @NonCPS
     @Override
     List<ConfigIssue> check(Job job, String jobXml) {
         List<ConfigIssue> issues = []

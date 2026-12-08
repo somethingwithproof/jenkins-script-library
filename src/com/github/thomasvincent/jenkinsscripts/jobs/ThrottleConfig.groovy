@@ -3,6 +3,8 @@
 
 package com.github.thomasvincent.jenkinsscripts.jobs
 
+import com.cloudbees.groovy.cps.NonCPS
+
 /**
  * Configuration for throttling jobs.
  */
@@ -22,6 +24,7 @@ class ThrottleConfig {
      * @param currentRunningExecutions Number of instances currently running for the associated job/label.
      * @return true if acquired (and recorded when rate-limited), false if throttled.
      */
+    @NonCPS
     synchronized boolean tryAcquire(int currentRunningExecutions) {
         if (!isAllowedToStart(currentRunningExecutions)) {
             return false
@@ -37,6 +40,7 @@ class ThrottleConfig {
      * @param currentRunningExecutions Number of instances currently running for the associated job/label.
      * @return true if allowed to start, false if throttled.
      */
+    @NonCPS
     synchronized boolean isAllowedToStart(int currentRunningExecutions) {
         if (currentRunningExecutions >= maxConcurrent) {
             return false
@@ -57,6 +61,7 @@ class ThrottleConfig {
      * Records a new execution under this throttle when rate limiting is enabled.
      * Skips timestamp recording when periodSeconds <= 0 to avoid unbounded growth.
      */
+    @NonCPS
     synchronized void recordExecution() {
         if (periodSeconds <= 0) {
             return
@@ -66,6 +71,7 @@ class ThrottleConfig {
         executionTimes.addLast(currentTime)
     }
 
+    @NonCPS
     private void evictExpired(long cutoffTime) {
         while (!executionTimes.isEmpty() && executionTimes.peekFirst() < cutoffTime) {
             executionTimes.pollFirst()

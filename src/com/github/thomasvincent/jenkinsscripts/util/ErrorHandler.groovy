@@ -27,6 +27,7 @@
 
 package com.github.thomasvincent.jenkinsscripts.util
 
+import com.cloudbees.groovy.cps.NonCPS
 import java.util.logging.Level
 import java.util.logging.Logger
 
@@ -51,6 +52,7 @@ class ErrorHandler {
      * @param logger The logger to use
      * @param level Optional log level (defaults to SEVERE)
      */
+    @NonCPS
     static void handleError(String operation, Exception e, Logger logger, Level level = Level.SEVERE) {
         String errorMessage = formatErrorMessage(operation, e)
         logger.log(level, errorMessage, e)
@@ -69,6 +71,7 @@ class ErrorHandler {
      * @param level Optional log level (defaults to WARNING)
      * @return The default value
      */
+    @NonCPS
     static <T> T handleErrorWithDefault(
             String operation, Exception e, Logger logger, T defaultValue, Level level = Level.WARNING) {
         String errorMessage = formatErrorMessage(operation, e)
@@ -84,6 +87,7 @@ class ErrorHandler {
      * @param logger The logger to use
      * @return The result of the action
      */
+    @NonCPS
     @SuppressWarnings('CatchException')
     static <T> T withErrorHandling(String operation, Closure<T> action, Logger logger) {
         try {
@@ -103,6 +107,7 @@ class ErrorHandler {
      * @param defaultValue The default value to return on error (may be null)
      * @return The result of the action or defaultValue on error
      */
+    @NonCPS
     @SuppressWarnings('CatchException')
     static <T> T withErrorHandling(String operation, Closure<T> action, Logger logger, T defaultValue) {
         try {
@@ -120,6 +125,7 @@ class ErrorHandler {
      * @return Formatted error message
      */
     // Made public to allow reuse and testing from external classes
+    @NonCPS
     static String formatErrorMessage(String operation, Exception e) {
         StringBuilder errorMessage = new StringBuilder()
         if (operation) {

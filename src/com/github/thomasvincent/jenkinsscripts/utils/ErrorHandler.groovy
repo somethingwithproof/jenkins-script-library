@@ -27,6 +27,7 @@
 
 package com.github.thomasvincent.jenkinsscripts.utils
 
+import com.cloudbees.groovy.cps.NonCPS
 import groovy.transform.CompileStatic
 import java.util.logging.Level
 import java.util.logging.Logger
@@ -57,6 +58,7 @@ class ErrorHandler {
      * @return The result of the closure execution
      * @throws RuntimeException if the closure throws an exception
      */
+    @NonCPS
     def <T> T withErrorHandling(String context, Closure<T> closure) {
         try {
             return closure.call()
@@ -80,6 +82,7 @@ class ErrorHandler {
      * @param closure The code to execute
      * @return The result of the closure or default value on error
      */
+    @NonCPS
     def <T> T withErrorRecovery(String context, T defaultValue, Closure<T> closure) {
         try {
             return closure.call()
@@ -96,6 +99,7 @@ class ErrorHandler {
      * @param error The error that occurred
      * @param rethrow Whether to rethrow the error
      */
+    @NonCPS
     void handleError(String context, Throwable error, boolean rethrow = true) {
         logger.log(Level.SEVERE, "${context}: ${error.message}", error)
 
@@ -115,6 +119,7 @@ class ErrorHandler {
      * @param value The value to validate
      * @throws IllegalArgumentException if value is null
      */
+    @NonCPS
     void requireNotNull(String paramName, Object value) {
         if (value == null) {
             throw new IllegalArgumentException("${paramName} must not be null")
@@ -128,6 +133,7 @@ class ErrorHandler {
      * @param value The string to validate
      * @throws IllegalArgumentException if value is null or empty
      */
+    @NonCPS
     void requireNotEmpty(String paramName, String value) {
         if (value == null || value.trim().isEmpty()) {
             throw new IllegalArgumentException("${paramName} must not be null or empty")

@@ -3,6 +3,8 @@
 
 package com.github.thomasvincent.jenkinsscripts.jobs
 
+import com.cloudbees.groovy.cps.NonCPS
+
 /**
  * Overall compliance report for Jenkins jobs.
  */
@@ -18,6 +20,7 @@ class ComplianceReport {
      *
      * @return Total issues
      */
+    @NonCPS
     int getTotalIssueCount() {
         return jobReports.values().sum { it.issues.size() } ?: 0
     }
@@ -27,6 +30,7 @@ class ComplianceReport {
      *
      * @return Map of severity to count
      */
+    @NonCPS
     Map<IssueSeverity, Integer> getIssueCountBySeverity() {
         Map<IssueSeverity, Integer> counts = [:]
 
@@ -48,6 +52,7 @@ class ComplianceReport {
      *
      * @return Map of category to count
      */
+    @NonCPS
     Map<String, Integer> getIssueCountByCategory() {
         Map<String, Integer> counts = [:]
 
@@ -65,6 +70,7 @@ class ComplianceReport {
      *
      * @return List of job names with critical issues
      */
+    @NonCPS
     List<String> getJobsWithCriticalIssues() {
         return jobReports.findAll { jobName, report ->
             report.getIssuesBySeverity(IssueSeverity.CRITICAL).size() > 0
@@ -76,6 +82,7 @@ class ComplianceReport {
      *
      * @return Formatted report
      */
+    @NonCPS
     String generateReport() {
         StringBuilder report = new StringBuilder()
 

@@ -253,27 +253,26 @@ String generateTextReport(List findings) {
  * @return a JSON string containing the report
  */
 String generateJsonReport(List findings) {
-    def builder = new groovy.json.JsonBuilder()
-
-    builder {
-        report {
-            timestamp new Date().format("yyyy-MM-dd'T'HH:mm:ss'Z'", TimeZone.getTimeZone("UTC"))
-            summary {
-                total findings.size()
-                byCategory(findings.groupBy { it.category }.collectEntries { k, v -> [(k.toString()): v.size()] })
-                bySeverity(findings.groupBy { it.severity }.collectEntries { k, v -> [(k.toString()): v.size()] })
-            }
-            findings findings.collect { finding ->
-                [
-                    title: finding.title,
-                    category: finding.category.toString(),
-                    severity: finding.severity.toString(),
-                    description: finding.description,
-                    timestamp: finding.timestamp.format("yyyy-MM-dd'T'HH:mm:ss'Z'", TimeZone.getTimeZone("UTC"))
-                ]
-            }
+    def timestamps = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'")
+    timestamps.timeZone = TimeZone.getTimeZone("UTC")
+    // A plain map: inside a JsonBuilder closure, "findings" names both the key and the list.
+    def report = [
+        timestamp: timestamps.format(new Date()),
+        summary: [
+            total: findings.size(),
+            byCategory: findings.groupBy { it.category }.collectEntries { k, v -> [(k.toString()): v.size()] },
+            bySeverity: findings.groupBy { it.severity }.collectEntries { k, v -> [(k.toString()): v.size()] }
+        ],
+        findings: findings.collect { finding ->
+            [
+                title: finding.title,
+                category: finding.category.toString(),
+                severity: finding.severity.toString(),
+                description: finding.description,
+                timestamp: timestamps.format(finding.timestamp)
+            ]
         }
-    }
+    ]
 
-    return builder.toPrettyString()
+    return groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([report: report]))
 }
