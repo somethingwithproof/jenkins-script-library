@@ -27,6 +27,7 @@
 
 package com.github.thomasvincent.jenkinsscripts.security
 
+import com.cloudbees.groovy.cps.NonCPS
 import jenkins.model.Jenkins
 import hudson.security.Permission
 import hudson.model.User
@@ -603,6 +604,7 @@ class JenkinsSecurityAuditor {
         """)
     }
 
+    @NonCPS
     static String escapeHtml(String value) {
         if (value == null) {
             return ''

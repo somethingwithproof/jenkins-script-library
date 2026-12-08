@@ -52,7 +52,7 @@ class HelmHelper implements Serializable {
     private static final Pattern VERSION_PATTERN = Pattern.compile(/^v?[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?$/)
     private static final Pattern RELEASE_PATTERN = Pattern.compile(/^[a-z0-9]([-a-z0-9]{0,51}[a-z0-9])?$/)
     private static final Pattern NAMESPACE_PATTERN = Pattern.compile(/^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$/)
-    private static final Pattern TIMEOUT_PATTERN = Pattern.compile(/^[0-9]+(ns|us|ms|s|m|h)$/)
+    private static final Pattern TIMEOUT_PATTERN = Pattern.compile(/^([0-9]+(ns|us|ms|s|m|h))+$/)
 
     private transient Logger log
 
@@ -216,7 +216,8 @@ class HelmHelper implements Serializable {
             chart          : chart,
             namespace      : namespace,
             atomic         : atomic,
-            wait           : wait,
+            // Helm waits whenever --atomic is set, whatever the wait option says.
+            wait           : wait || atomic,
             createNamespace: createNamespace,
             dryRun         : dryRun,
             command        : command,
@@ -239,6 +240,7 @@ class HelmHelper implements Serializable {
             throw new IllegalArgumentException('chart parameter is required')
         }
         String helmBin = (args.helmBin ?: 'helm').toString().trim()
+        rejectDoubleQuotesOnWindows(args, unix)
         List<String> parts = unix
             ? [shellQuote(helmBin), 'lint', shellQuote(chart)]
             : ['&', powershellQuote(helmBin), powershellQuote('lint'), powershellQuote(chart)]
@@ -266,6 +268,8 @@ class HelmHelper implements Serializable {
         if (!TIMEOUT_PATTERN.matcher(timeout).matches()) {
             throw new IllegalArgumentException("Invalid Helm timeout: '${timeout}'")
         }
+
+        rejectDoubleQuotesOnWindows(args, unix)
 
         boolean atomic = args.atomic != false
         boolean wait = args.wait != false
@@ -308,11 +312,39 @@ class HelmHelper implements Serializable {
         }
         if (dryRun) {
             parts.add(unix ? '--dry-run' : powershellQuote('--dry-run'))
+            // A dry run prints the rendered manifests to the build log. --hide-secret (Helm 3.13
+            // and later) keeps Secret data out of them; older versions reject the flag and fail.
+            parts.add(unix ? '--hide-secret' : powershellQuote('--hide-secret'))
         }
 
         appendValuesAndSetArgs(parts, args, unix)
 
         return parts.join(' ')
+    }
+
+    /**
+     * Windows PowerShell does not pass a double quote inside an argument to a native program
+     * as written, so Helm would receive a different value. Refuse it instead.
+     */
+    @NonCPS
+    private static void rejectDoubleQuotesOnWindows(Map args, boolean unix) {
+        if (unix) {
+            return
+        }
+        List<Object> values = [args.helmBin, args.chart, args.release, args.namespace, args.timeout]
+        if (args.valuesFiles instanceof List) {
+            values.addAll(args.valuesFiles as List)
+        }
+        if (args.setValues instanceof Map) {
+            (args.setValues as Map).each { Object k, Object v ->
+                values.add(k)
+                values.add(v)
+            }
+        }
+        if (values.any { it != null && it.toString().contains('"') }) {
+            throw new IllegalArgumentException(
+                'Helm arguments with a double quote are not supported on Windows agents; use a values file')
+        }
     }
 
     @NonCPS
@@ -332,7 +364,10 @@ class HelmHelper implements Serializable {
                 if (key) {
                     String escapedValue = escapeHelmSetValue(v == null ? '' : v.toString())
                     String pair = "${key}=${escapedValue}"
-                    parts.add(unix ? '--set' : powershellQuote('--set'))
+                    // --set turns 42 or true into a number or a boolean. A value given as a
+                    // string stays one; numbers and booleans keep their type.
+                    String flag = (v instanceof CharSequence) ? '--set-string' : '--set'
+                    parts.add(unix ? flag : powershellQuote(flag))
                     parts.add(unix ? shellQuote(pair) : powershellQuote(pair))
                 }
             }
@@ -350,7 +385,9 @@ class HelmHelper implements Serializable {
 
     @NonCPS
     String normalizeArchitecture(String architecture) {
-        return (architecture ?: 'amd64').replaceAll('i', '')
+        String arch = architecture ?: 'amd64'
+        // Helm names its 32-bit x86 archives 386. Other names, such as riscv64, are used as they are.
+        return arch == 'i386' ? '386' : arch
     }
 
     @NonCPS

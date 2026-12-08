@@ -32,17 +32,8 @@ def call(Map args = [:]) {
     boolean shouldLint = args.lint == true
 
     HelmHelper helper = new HelmHelper(this)
-    String helmBin = (args.helmBin ?: 'helm').toString().trim()
-
     try {
-        boolean unix = isUnix()
-        if (args.toolName) {
-            String toolHome = tool(name: args.toolName as String)
-            helmBin = unix ? "${toolHome}/helm" : "${toolHome}\\helm.exe"
-        } else if (args.version) {
-            String binDir = helper.use(args.version as String)
-            helmBin = unix ? "${binDir}/helm" : "${binDir}\\helm.exe"
-        }
+        String helmBin = resolveHelmBin(helper, args)
 
         if (shouldLint) {
             echo "[helmDeploy] Linting chart ${chart}"
@@ -92,5 +83,23 @@ def lint(Map args = [:]) {
     if (!args.chart) {
         error 'helmDeploy.lint requires a chart parameter'
     }
-    return new HelmHelper(this).lint(args)
+    HelmHelper helper = new HelmHelper(this)
+    return helper.lint(args + [helmBin: resolveHelmBin(helper, args)])
+}
+
+/**
+ * Picks the Helm executable: toolName first, then version, then helmBin. Naming the executable
+ * keeps a step on its own Helm when a parallel branch installs a different version.
+ */
+private String resolveHelmBin(HelmHelper helper, Map args) {
+    boolean unix = isUnix()
+    if (args.toolName) {
+        String toolHome = tool(name: args.toolName as String)
+        return unix ? "${toolHome}/helm" : "${toolHome}\\helm.exe"
+    }
+    if (args.version) {
+        String binDir = helper.use(args.version as String)
+        return unix ? "${binDir}/helm" : "${binDir}\\helm.exe"
+    }
+    return (args.helmBin ?: 'helm').toString().trim()
 }

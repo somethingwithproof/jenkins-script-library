@@ -252,6 +252,38 @@ class SelfHealingAgentManagerSpec extends Specification {
         !pendingFuture.isCancelled()
     }
 
+    def "singlePass mode restarts an agent whose pending reconnect finished without bringing it online"() {
+        given:
+        def jenkins = Mock(Jenkins)
+        def agent = Mock(SlaveComputer)
+        def pendingFuture = new CompletableFuture<Void>()
+        agent.name >> 'late-failure'
+        agent.isOffline() >> true
+        agent.isOnline() >> false
+        agent.offlineCause >> null
+        agent.node >> Mock(Slave)
+        jenkins.toComputer() >> null
+        jenkins.computers >> ([agent] as Computer[])
+
+        def manager = new SelfHealingAgentManager([
+            maxRetryAttempts   : 1,
+            enableAutoReconnect: true,
+            enableAutoRestart  : true,
+            singlePass         : true
+        ], jenkins)
+
+        when: "the first pass leaves the launch pending, and the launch then fails"
+        manager.performHealthCheck()
+        pendingFuture.completeExceptionally(new IOException('launch failed'))
+        manager.performHealthCheck()
+
+        then: "the second pass restarts the agent instead of giving up on it"
+        // The restart disconnects once and then launches again.
+        (1.._) * agent.connect(_) >> pendingFuture
+        1 * agent.disconnect(_) >> CompletableFuture.completedFuture(null)
+        manager.statistics.agents['late-failure'].status != 'FAILED'
+    }
+
     def "singlePass restart uses non-UserCause disconnect and schedules deferred reconnect when disconnect times out"() {
         given:
         def jenkins = Mock(Jenkins)

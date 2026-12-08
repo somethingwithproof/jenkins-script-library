@@ -172,18 +172,18 @@ class HelmHelperSpec extends Specification {
         then:
         unixPipeline.shCommands.size() == 1
         unixLint.command.contains("-f 'values.yaml'")
-        unixLint.command.contains("--set 'imageTag=rel'\"'\"'42'")
-        unixLint.command.contains("--set 'allowedHosts=api.example.com\\,admin.example.com'")
+        unixLint.command.contains("--set-string 'imageTag=rel'\"'\"'42'")
+        unixLint.command.contains("--set-string 'allowedHosts=api.example.com\\,admin.example.com'")
 
         winPipeline.shCommands.isEmpty()
         winPipeline.psCommands.size() == 2
         winLint.command.startsWith("& 'helm' 'lint' './charts/demo'")
         winLint.command.contains("'-f' 'values.yaml'")
-        winLint.command.contains("'--set' 'imageTag=rel''42'")
-        winLint.command.contains("'--set' 'allowedHosts=api.example.com\\,admin.example.com'")
+        winLint.command.contains("'--set-string' 'imageTag=rel''42'")
+        winLint.command.contains("'--set-string' 'allowedHosts=api.example.com\\,admin.example.com'")
         winDeploy.command.startsWith("& 'helm' 'upgrade' '--install' 'demo-app' './charts/demo'")
-        winDeploy.command.contains("'--set' 'imageTag=rel''42'")
-        winDeploy.command.contains("'--set' 'allowedHosts=api.example.com\\,admin.example.com'")
+        winDeploy.command.contains("'--set-string' 'imageTag=rel''42'")
+        winDeploy.command.contains("'--set-string' 'allowedHosts=api.example.com\\,admin.example.com'")
     }
 
     def "buildDeployCommand applies defaults and preserves explicit false flags"() {
@@ -219,7 +219,7 @@ class HelmHelperSpec extends Specification {
         !explicitFalseCmd.contains('--atomic')
         !explicitFalseCmd.contains('--wait')
         explicitFalseCmd.contains("-f 'values.yaml' -f 'values-prod.yaml'")
-        explicitFalseCmd.contains("--set 'image.tag=1.0.0'\"'\"'beta'")
+        explicitFalseCmd.contains("--set-string 'image.tag=1.0.0'\"'\"'beta'")
     }
 
     @Unroll
@@ -240,6 +240,62 @@ class HelmHelperSpec extends Specification {
         'missing chart'     | [release: 'demo']
         'unsafe namespace'  | [release: 'demo', chart: './chart', namespace: 'BAD_NS']
         'unsafe timeout'    | [release: 'demo', chart: './chart', timeout: '5m;id']
+    }
+
+    def "overrides keep their type, timeouts may be compound and a dry run hides secrets"() {
+        given:
+        def helper = new HelmHelper(new StubPipeline())
+
+        when:
+        String command = helper.buildDeployCommand(release: 'web', chart: './chart', timeout: '1m30s', dryRun: true,
+            setValues: ['image.tag': '42', replicas: 2, debug: true])
+
+        then:
+        command.contains("--timeout '1m30s'")
+        command.contains("--set-string 'image.tag=42'")
+        command.contains("--set 'replicas=2'")
+        command.contains("--set 'debug=true'")
+        command.contains('--dry-run --hide-secret')
+        !helper.buildDeployCommand(release: 'web', chart: './chart').contains('--hide-secret')
+    }
+
+    def "the reported wait is the one Helm applies"() {
+        given:
+        def helper = new HelmHelper(new StubPipeline())
+
+        expect:
+        helper.deploy(release: 'web', chart: './chart', wait: false).wait
+        !helper.deploy(release: 'web', chart: './chart', wait: false, atomic: false).wait
+    }
+
+    def "architecture names other than i386 are kept"() {
+        given:
+        def helper = new HelmHelper(new StubPipeline())
+
+        expect:
+        helper.normalizeArchitecture(given) == expected
+
+        where:
+        given     | expected
+        'i386'    | '386'
+        'riscv64' | 'riscv64'
+        'amd64'   | 'amd64'
+        null      | 'amd64'
+    }
+
+    def "a double quote in an argument is refused on Windows only"() {
+        given:
+        def helper = new HelmHelper(new StubPipeline())
+        Map args = [release: 'web', chart: './chart', setValues: [sizeLabel: '5" disk']]
+
+        when:
+        helper.buildDeployCommand(args, false)
+
+        then:
+        thrown(IllegalArgumentException)
+
+        expect:
+        helper.buildDeployCommand(args, true).contains('sizeLabel=5" disk')
     }
 
     def "HelmHelper survives Java serialization for Jenkins CPS safety"() {

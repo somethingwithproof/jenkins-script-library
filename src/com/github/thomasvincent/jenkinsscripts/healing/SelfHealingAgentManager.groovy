@@ -272,6 +272,18 @@ class SelfHealingAgentManager {
             return
         }
 
+        // A reconnect left pending by an earlier single pass has finished and the agent is still
+        // offline. Nothing else follows up on that launch, so fall back to a restart here.
+        Future<?> finishedConnect = pendingConnects.get(agentName)
+        if (singlePass && finishedConnect != null && finishedConnect.isDone()) {
+            pendingConnects.remove(agentName, finishedConnect)
+            if (enableAutoRestart) {
+                state.addRecoveryEvent("Reconnect did not bring the agent online; restarting")
+                attemptRestart(computer, state)
+                return
+            }
+        }
+
         // Deduplicate while a delayed recovery task or asynchronous launch is already in flight
         if (hasPendingRecovery(agentName)) {
             LOGGER.fine("Recovery task already in flight for agent ${agentName}, skipping duplicate attempt")
