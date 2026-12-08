@@ -3,6 +3,7 @@
 
 package com.github.thomasvincent.gradle
 
+import groovy.xml.XmlSlurper
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.testing.jacoco.plugins.JacocoPluginExtension

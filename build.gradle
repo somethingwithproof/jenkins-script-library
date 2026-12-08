@@ -6,6 +6,7 @@ plugins {
     id 'distribution'
     id 'maven-publish'
     id 'codenarc'
+    id 'com.github.thomasvincent.security-convention'
 }
 
 codenarc {
