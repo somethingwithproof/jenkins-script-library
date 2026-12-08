@@ -572,9 +572,14 @@ class PipelineMetricsCollector extends AbstractDescribableImpl<PipelineMetricsCo
             String displayName = run.fullDisplayName
 
             jenkins.util.Timer.get().schedule({
-                try (ACLContext ctx = ACL.as(ACL.SYSTEM)) {
-                    LISTENER_LOGGER.log(Level.FINE, "Collected metrics for {0} #{1} (duration={2}ms, result={3})",
-                        [jobName, buildNumber, duration, result] as Object[])
+                try {
+                    ACLContext ctx = ACL.as(ACL.SYSTEM)
+                    try {
+                        LISTENER_LOGGER.log(Level.FINE, "Collected metrics for {0} #{1} (duration={2}ms, result={3})",
+                            [jobName, buildNumber, duration, result] as Object[])
+                    } finally {
+                        ctx.close()
+                    }
                 } catch (Exception e) {
                     LISTENER_LOGGER.log(Level.WARNING,
                         "Failed to collect metrics for ${displayName}", e)

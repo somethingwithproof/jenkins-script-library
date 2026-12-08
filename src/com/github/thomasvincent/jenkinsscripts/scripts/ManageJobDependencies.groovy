@@ -31,7 +31,7 @@ import com.github.thomasvincent.jenkinsscripts.jobs.JobDependencyManager
 import com.github.thomasvincent.jenkinsscripts.jobs.JobDependencyGraph
 import com.github.thomasvincent.jenkinsscripts.jobs.CompleteDependencyGraph
 import jenkins.model.Jenkins
-import groovy.cli.commons.CliBuilder
+import com.github.thomasvincent.jenkinsscripts.util.CliBuilder
 
 /**
  * Manages job dependencies in Jenkins.
@@ -82,14 +82,14 @@ cli.with {
 }
 
 // Parse the command line
-def options = cli.parse(args)
+def options = cli.parse(binding.hasVariable('args') ? args : [])
 if (!options) {
     return
 }
 
 // Show help and exit if requested
 if (options.h) {
-    cli.usage()
+    println cli.usage()
     return
 }
 
@@ -102,13 +102,13 @@ def manager = new JobDependencyManager(jenkins)
 // Check for valid command combinations
 if (options.a && options.r) {
     println "Error: Cannot specify both --add and --remove"
-    cli.usage()
+    println cli.usage()
     return
 }
 
 if ((options.a || options.r) && (!options.u || !options.d)) {
     println "Error: Both --upstream and --downstream are required with --add or --remove"
-    cli.usage()
+    println cli.usage()
     return
 }
 

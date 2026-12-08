@@ -31,7 +31,7 @@ import com.github.thomasvincent.jenkinsscripts.jobs.JobParameterManager
 import com.github.thomasvincent.jenkinsscripts.jobs.ParameterUsage
 import com.github.thomasvincent.jenkinsscripts.jobs.ParameterStandard
 import jenkins.model.Jenkins
-import groovy.cli.commons.CliBuilder
+import com.github.thomasvincent.jenkinsscripts.util.CliBuilder
 import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
 
@@ -102,27 +102,27 @@ cli.with {
 }
 
 // Parse the command line
-def options = cli.parse(args)
+def options = cli.parse(binding.hasVariable('args') ? args : [])
 if (!options) {
     return
 }
 
 // Show help and exit if requested
 if (options.h) {
-    cli.usage()
+    println cli.usage()
     return
 }
 
 // Validate option combinations
 if ((options.ap || options.up) && !options.j) {
     println "Error: --add-param and --update-param require --job to specify which job to modify"
-    cli.usage()
+    println cli.usage()
     return
 }
 
 if (options.r && !options.to) {
     println "Error: --rename requires --to to specify the new parameter name"
-    cli.usage()
+    println cli.usage()
     return
 }
 
@@ -240,7 +240,7 @@ if (options.i) {
 
     if (!type) {
         println "Error: --type is required with --define-standard"
-        cli.usage()
+        println cli.usage()
         return
     }
 
@@ -305,7 +305,7 @@ if (options.i) {
 
     if (!type) {
         println "Error: --type is required with --add-param"
-        cli.usage()
+        println cli.usage()
         return
     }
 

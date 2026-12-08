@@ -42,7 +42,7 @@ import hudson.model.LoadStatistics
 import hudson.plugins.ec2.EC2Computer
 import org.csanchez.jenkins.plugins.kubernetes.KubernetesSlave
 import com.microsoft.azure.vmagent.AzureVMAgent
-import groovy.cli.commons.CliBuilder
+import com.github.thomasvincent.jenkinsscripts.util.CliBuilder
 import groovy.json.JsonOutput
 
 import java.util.logging.Level
@@ -112,7 +112,7 @@ cli.with {
  *
  * <p>If parsing fails, the script will exit.</p>
  */
-def options = cli.parse(args)
+def options = cli.parse(binding.hasVariable('args') ? args : [])
 if (!options) {
     return
 }
@@ -123,7 +123,7 @@ if (!options) {
  * <p>If the help option is specified, shows usage information and exits.</p>
  */
 if (options.h) {
-    cli.usage()
+    println cli.usage()
     return
 }
 
@@ -132,7 +132,7 @@ if (options.h) {
  */
 if (!options.a && !options.s && !options.r) {
     println "Error: One of --analyze, --scale, or --recommend must be specified"
-    cli.usage()
+    println cli.usage()
     return
 }
 

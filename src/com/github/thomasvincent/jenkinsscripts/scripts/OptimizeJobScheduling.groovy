@@ -31,7 +31,7 @@ import com.github.thomasvincent.jenkinsscripts.jobs.JobScheduler
 import com.github.thomasvincent.jenkinsscripts.jobs.ThrottleConfig
 import com.github.thomasvincent.jenkinsscripts.jobs.QueueAnalysisReport
 import jenkins.model.Jenkins
-import groovy.cli.commons.CliBuilder
+import com.github.thomasvincent.jenkinsscripts.util.CliBuilder
 import groovy.json.JsonOutput
 
 /**
@@ -88,21 +88,21 @@ cli.with {
 }
 
 // Parse the command line
-def options = cli.parse(args)
+def options = cli.parse(binding.hasVariable('args') ? args : [])
 if (!options) {
     return
 }
 
 // Show help and exit if requested
 if (options.h) {
-    cli.usage()
+    println cli.usage()
     return
 }
 
 // Validate option combinations
 if ((options.tj || options.tl) && !options.m) {
     println "Error: --max is required with --throttle-job or --throttle-label"
-    cli.usage()
+    println cli.usage()
     return
 }
 

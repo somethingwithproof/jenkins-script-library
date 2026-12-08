@@ -29,7 +29,7 @@ package com.github.thomasvincent.jenkinsscripts.scripts
 
 import com.github.thomasvincent.jenkinsscripts.nodes.ComputerLauncher
 import jenkins.model.Jenkins
-import groovy.cli.commons.CliBuilder
+import com.github.thomasvincent.jenkinsscripts.util.CliBuilder
 
 /**
  * Starts offline Jenkins slave nodes individually or in bulk.
@@ -66,7 +66,7 @@ cli.with {
  * Parse the command line arguments.
  * Exit early if parsing fails.
  */
-def options = cli.parse(args)
+def options = cli.parse(binding.hasVariable('args') ? args : [])
 if (!options) {
     return
 }
@@ -75,7 +75,7 @@ if (!options) {
  * Display help information if requested and exit.
  */
 if (options.h) {
-    cli.usage()
+    println cli.usage()
     return
 }
 
@@ -91,7 +91,7 @@ def computerName = extraArgs ? extraArgs[0] : null
  */
 if (!options.a && !computerName) {
     println "Error: Either specify a computer name or use --all to start all offline nodes"
-    cli.usage()
+    println cli.usage()
     return
 }
 

@@ -3,7 +3,7 @@
 
 package com.github.thomasvincent.jenkinsscripts.scripts
 
-import groovy.cli.commons.CliBuilder
+import com.github.thomasvincent.jenkinsscripts.util.CliBuilder
 import jenkins.model.Jenkins
 import hudson.model.AbstractItem
 import hudson.model.Job
@@ -23,14 +23,14 @@ cli.o(longOpt: 'overwrite', 'Allow overwriting if the target job already exists'
 cli.d(longOpt: 'dryRun', 'Simulate without actual changes')
 cli.h(longOpt: 'help', 'Show usage information')
 
-def options = cli.parse(args)
+def options = cli.parse(binding.hasVariable('args') ? args : [])
 if (!options || options.h) {
-    cli.usage()
+    println cli.usage()
     return
 }
 if (!options.s || !options.n) {
     println "Error: Source job full name (-s) and new job name (-n) are required."
-    cli.usage()
+    println cli.usage()
     return
 }
 

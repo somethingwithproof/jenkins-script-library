@@ -33,7 +33,7 @@ import com.github.thomasvincent.jenkinsscripts.cloud.AWSNodeManager
 import com.github.thomasvincent.jenkinsscripts.cloud.KubernetesNodeManager
 import com.github.thomasvincent.jenkinsscripts.cloud.AzureNodeManager
 import jenkins.model.Jenkins
-import groovy.cli.commons.CliBuilder
+import com.github.thomasvincent.jenkinsscripts.util.CliBuilder
 import groovy.json.JsonOutput
 
 /**
@@ -83,7 +83,7 @@ cli.with {
  *
  * <p>If parsing fails, the script will exit.</p>
  */
-def options = cli.parse(args)
+def options = cli.parse(binding.hasVariable('args') ? args : [])
 if (!options) {
     return
 }
@@ -94,7 +94,7 @@ if (!options) {
  * <p>If the help option is specified, shows usage information and exits.</p>
  */
 if (options.h) {
-    cli.usage()
+    println cli.usage()
     return
 }
 
