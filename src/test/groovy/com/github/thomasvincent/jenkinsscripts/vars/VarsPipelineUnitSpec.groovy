@@ -11,11 +11,8 @@ import hudson.model.AbstractProject
 import hudson.model.Computer
 import hudson.model.Node
 import hudson.model.Result
-import hudson.model.Run
-import hudson.model.Queue
 import hudson.security.AuthorizationStrategy
 import hudson.security.SecurityRealm
-import hudson.slaves.Cloud
 import jenkins.model.Jenkins
 import org.jenkinsci.plugins.workflow.job.WorkflowJob
 import org.jenkinsci.plugins.workflow.job.WorkflowRun
@@ -82,8 +79,12 @@ class VarsPipelineUnitSpec extends Specification {
                 existingFiles.containsKey(path) || writtenFiles.containsKey(path)
             }
             helper.registerAllowedMethod('readFile', [String]) { String path ->
-                if (existingFiles.containsKey(path)) return existingFiles[path]
-                if (writtenFiles.containsKey(path)) return writtenFiles[path]
+                if (existingFiles.containsKey(path)) {
+                    return existingFiles[path]
+                }
+                if (writtenFiles.containsKey(path)) {
+                    return writtenFiles[path]
+                }
                 throw new FileNotFoundException(path)
             }
             helper.registerAllowedMethod('writeFile', [Map]) { Map args ->
@@ -131,10 +132,16 @@ class VarsPipelineUnitSpec extends Specification {
                         return entry.value.call(args)
                     }
                 }
-                if (args.returnStatus) return 0
+                if (args.returnStatus) {
+                    return 0
+                }
                 if (args.returnStdout) {
-                    if (cmd == 'uname') return 'Linux\n'
-                    if (cmd == 'uname -m') return 'x86_64\n'
+                    if (cmd == 'uname') {
+                        return 'Linux\n'
+                    }
+                    if (cmd == 'uname -m') {
+                        return 'x86_64\n'
+                    }
                     return ''
                 }
                 return ''
