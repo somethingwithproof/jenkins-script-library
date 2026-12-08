@@ -24,7 +24,6 @@
 
 package com.github.thomasvincent.jenkinsscripts.analytics
 
-import hudson.model.Job
 import hudson.model.Result
 import hudson.util.RunList
 import jenkins.model.Jenkins
@@ -33,7 +32,6 @@ import org.jenkinsci.plugins.workflow.actions.TimingAction
 import org.jenkinsci.plugins.workflow.flow.FlowExecution
 import org.jenkinsci.plugins.workflow.graph.BlockEndNode
 import org.jenkinsci.plugins.workflow.graph.BlockStartNode
-import org.jenkinsci.plugins.workflow.graph.FlowNode
 import org.jenkinsci.plugins.workflow.job.WorkflowJob
 import org.jenkinsci.plugins.workflow.job.WorkflowRun
 import spock.lang.Specification

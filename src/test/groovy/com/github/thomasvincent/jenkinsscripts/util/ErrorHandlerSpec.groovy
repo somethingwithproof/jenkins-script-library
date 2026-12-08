@@ -126,9 +126,9 @@ class ErrorHandlerSpec extends Specification {
 
         then: "message contains expected content"
         message != null
-        if (operation) message.contains(operation)
-        if (exceptionMessage) message.contains(exceptionMessage)
-        if (causeMessage) message.contains(causeMessage)
+        !operation || message.contains(operation)
+        !exceptionMessage || message.contains(exceptionMessage)
+        !causeMessage || message.contains(causeMessage)
 
         where:
         scenario            | operation           | exception                                              | exceptionMessage | causeMessage
@@ -153,7 +153,12 @@ class ErrorHandlerSpec extends Specification {
             records << record
         }
 
-        void flush() {}
-        void close() {}
+        void flush() {
+            // Nothing is buffered: records are kept in the list.
+        }
+
+        void close() {
+            // No resource to release.
+        }
     }
 }
