@@ -61,6 +61,8 @@ class SelfHealingAgentManager {
     private final ConcurrentHashMap<String, ScheduledFuture<?>> pendingRecoveries = new ConcurrentHashMap<>()
     // External connect() futures observed without cancelling on stop()
     private final ConcurrentHashMap<String, Future<?>> pendingConnects = new ConcurrentHashMap<>()
+    // Agents already restarted in their current outage, so the restart fallback runs once
+    private final Set<String> restartedAgents = ConcurrentHashMap.newKeySet()
     private ScheduledExecutorService scheduler
     private ScheduledFuture<?> healthCheckFuture
 
@@ -199,6 +201,7 @@ class SelfHealingAgentManager {
         agentStates.keySet().removeIf { String name -> !activeAgentNames.contains(name) }
         retryCounters.keySet().removeIf { String name -> !activeAgentNames.contains(name) }
         pendingConnects.keySet().removeIf { String name -> !activeAgentNames.contains(name) }
+        restartedAgents.removeIf { String name -> !activeAgentNames.contains(name) }
         pendingRecoveries.entrySet().removeIf { Map.Entry<String, ScheduledFuture<?>> entry ->
             if (!activeAgentNames.contains(entry.key)) {
                 entry.value?.cancel(false)
@@ -218,6 +221,7 @@ class SelfHealingAgentManager {
             handleOfflineAgent(computer, state)
         } else if (computer.isOnline()) {
             pendingConnects.remove(agentName)
+            restartedAgents.remove(agentName)
             AgentStatus previousStatus = state.status
             if (previousStatus == AgentStatus.RECOVERING || previousStatus == AgentStatus.FAILED
                     || previousStatus == AgentStatus.REPLACING) {
@@ -273,11 +277,12 @@ class SelfHealingAgentManager {
         }
 
         // A reconnect left pending by an earlier single pass has finished and the agent is still
-        // offline. Nothing else follows up on that launch, so fall back to a restart here.
+        // offline. Nothing else follows up on that launch, so fall back to a restart here: once
+        // per outage, so that an agent that cannot start still runs out of retries and fails.
         Future<?> finishedConnect = pendingConnects.get(agentName)
         if (singlePass && finishedConnect != null && finishedConnect.isDone()) {
             pendingConnects.remove(agentName, finishedConnect)
-            if (enableAutoRestart) {
+            if (enableAutoRestart && !restartedAgents.contains(agentName)) {
                 state.addRecoveryEvent("Reconnect did not bring the agent online; restarting")
                 attemptRestart(computer, state)
                 return
@@ -415,6 +420,7 @@ class SelfHealingAgentManager {
     private void attemptRestart(Computer computer, AgentHealthState state) {
         String agentName = computer.name
         LOGGER.info("Attempting to restart agent ${agentName}")
+        restartedAgents.add(agentName)
 
         try {
             // For cloud agents, disconnect and reconnect

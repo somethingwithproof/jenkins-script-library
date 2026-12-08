@@ -12,5 +12,5 @@ three parameters. helmDeploy.setup puts its Helm first on the build's PATH, whic
 branch shares, so in parallel branches pass version, toolName or helmBin to each call.
 
 Helm waits whenever atomic is on, so set both atomic and wait to false to deploy without waiting.
-A dry run passes --hide-secret so that Secret data stays out of the build log; this needs Helm 3.13
+A dry run passes --hide-secret so that Secret data stays out of the build log; this needs Helm 3.15
 or later. On Windows agents an argument that contains a double quote is refused: use a values file.

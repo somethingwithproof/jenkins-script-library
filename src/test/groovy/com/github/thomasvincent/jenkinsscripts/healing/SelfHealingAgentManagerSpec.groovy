@@ -282,6 +282,14 @@ class SelfHealingAgentManagerSpec extends Specification {
         (1.._) * agent.connect(_) >> pendingFuture
         1 * agent.disconnect(_) >> CompletableFuture.completedFuture(null)
         manager.statistics.agents['late-failure'].status != 'FAILED'
+
+        when: "the restart does not help either"
+        manager.performHealthCheck()
+        manager.performHealthCheck()
+
+        then: "the agent is not restarted again and runs out of retries"
+        0 * agent.disconnect(_)
+        manager.statistics.agents['late-failure'].status == 'FAILED'
     }
 
     def "singlePass restart uses non-UserCause disconnect and schedules deferred reconnect when disconnect times out"() {
