@@ -42,7 +42,7 @@ jenkins-script-library/
 ├── src/
 │   ├── main/groovy/          # Main source code
 │   │   └── com/github/thomasvincent/jenkinsscripts/
-│   │       ├── config/       # Configuration management 
+│   │       ├── config/       # Configuration management
 │   │       ├── helm/         # Helm management
 │   │       ├── jobs/         # Job management
 │   │       ├── nodes/        # Node management
@@ -74,6 +74,9 @@ Run tests using Gradle:
 
 # Run integration tests
 ./gradlew integrationTest
+
+# Run the library on a real Jenkins controller with real cloud plugins (needs Docker)
+./gradlew liveTest
 
 # Run all tests
 ./gradlew check
@@ -129,7 +132,7 @@ This project uses pre-commit hooks to ensure code quality and prevent issues bef
    ```bash
    # Using pip
    pip install pre-commit
-   
+
    # Or using Homebrew on macOS
    brew install pre-commit
    ```

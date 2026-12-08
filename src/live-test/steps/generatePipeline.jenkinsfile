@@ -1,0 +1,8 @@
+@Library('jenkins-script-library') _
+node {
+  String template = 'pipeline { agent any; stages { stage("${name}") { steps { echo "${env.BUILD_ID}" } } } }'
+  String generated = generatePipeline(template: template, parameters: [name: 'Build'], destination: 'Jenkinsfile.out')
+  // Known placeholders are filled in; anything else is text, never evaluated.
+  assert generated == 'pipeline { agent any; stages { stage("Build") { steps { echo "${env.BUILD_ID}" } } } }'
+  assert readFile('Jenkinsfile.out') == generated
+}

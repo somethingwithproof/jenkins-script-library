@@ -203,3 +203,35 @@ tasks.register('integrationTest', Test) {
         systemProperty 'jth.jenkins-war.path', configurations.controllerWar.singleFile.absolutePath
     }
 }
+
+// Live specs run the library on a Jenkins controller in Docker, with K3s and an EC2 API
+// server beside it. They need a Docker daemon, so nothing in check depends on them.
+sourceSets {
+    liveTest {
+        groovy.srcDirs = ['src/live-test/groovy']
+    }
+}
+configurations {
+    liveTestImplementation.extendsFrom testImplementation
+    liveTestRuntimeOnly.extendsFrom testRuntimeOnly
+}
+dependencies {
+    liveTestImplementation 'org.testcontainers:testcontainers:2.0.5'
+    liveTestImplementation 'org.testcontainers:testcontainers-k3s:2.0.5'
+}
+tasks.named('codenarcLiveTest') {
+    compilationClasspath = sourceSets.liveTest.output + sourceSets.liveTest.compileClasspath
+}
+tasks.register('liveTest', Test) {
+    description = 'Run the library on a Jenkins controller started with Testcontainers.'
+    group = 'verification'
+    testClassesDirs = sourceSets.liveTest.output.classesDirs
+    classpath = sourceSets.liveTest.runtimeClasspath
+    useJUnitPlatform()
+    inputs.files(fileTree('src/live-test'), fileTree('src/com'), fileTree('vars'), fileTree('resources'))
+    systemProperty 'jsl.repo', projectDir.absolutePath
+    testLogging {
+        events 'failed'
+        exceptionFormat = 'full'
+    }
+}

@@ -533,6 +533,9 @@ Planned work not yet implemented:
 # Run Python spot tests and Jenkins controller acceptance tests (Jenkins LTS 2.590)
 ./gradlew integrationTest
 
+# Load every source, script and step on a real Jenkins controller in Docker (needs Docker)
+./gradlew liveTest
+
 # Run CodeNarc static analysis reports (HTML reports under build/reports/codenarc/)
 ./gradlew codenarcMain codenarcTest
 

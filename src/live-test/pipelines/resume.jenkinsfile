@@ -1,0 +1,24 @@
+// Holds what the library steps return across a controller restart, then uses it. Anything a
+// step leaves in a variable is written to disk with the build and has to come back intact.
+@Library('jenkins-script-library') _
+node {
+  def metrics = analyzePipelineMetrics(jobName: 'pipe-a', historyLimit: 10)
+  def audit = auditSecurity(failOnCritical: false)
+  def costs = optimizeCloudCosts(action: 'analyze')
+  def credentials = rotateCredentials(action: 'analyze')
+  def healing = selfHealingAgents()
+  exportPrometheusMetrics.recordBuild(env.JOB_NAME, 'SUCCESS', 1000)
+
+  echo 'READY FOR RESTART'
+  sleep 40
+  echo 'AFTER RESTART'
+
+  assert metrics.jobName == 'pipe-a' && metrics.summary.totalBuilds >= 1
+  assert audit.summary.critical > 0
+  assert costs.providers != null && costs.totalCost.monthly == 0
+  assert credentials.summary.totalCredentials >= 1 && credentials.compliance.overall instanceof String
+  assert healing.totalAttempts == 0
+  // The exporter lives in the controller's memory, so a restart starts it afresh.
+  assert exportPrometheusMetrics().contains('jenkins_pipeline_builds_total 0')
+  assert analyzePipelineMetrics('pipe-a').jobName == 'pipe-a'
+}

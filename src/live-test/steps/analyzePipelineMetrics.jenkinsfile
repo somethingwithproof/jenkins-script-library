@@ -1,0 +1,8 @@
+@Library('jenkins-script-library') _
+node {
+  def metrics = analyzePipelineMetrics(jobName: 'pipe-a', historyLimit: 10)
+  assert metrics.summary.totalBuilds >= 1 && metrics.anomalies instanceof List && metrics.recommendations instanceof List
+  // A step between the calls makes Jenkins save the pipeline state, result included.
+  sleep 1
+  assert analyzePipelineMetrics('pipe-a').jobName == 'pipe-a'
+}

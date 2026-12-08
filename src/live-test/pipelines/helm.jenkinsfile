@@ -1,0 +1,15 @@
+// Installs Helm through the library and runs it. Downloads the release from get.helm.sh.
+@Library('jenkins-script-library') _
+import com.github.thomasvincent.jenkinsscripts.helm.HelmHelper
+
+node {
+  def helm = new HelmHelper(this)
+  helm.use()
+  String installed = sh(script: 'helm version --short', returnStdout: true).trim()
+  echo "helm reports ${installed}"
+  assert installed.startsWith("v${HelmHelper.DEFAULT_VERSION}")
+
+  // A second version sits next to the first and takes over the PATH.
+  helm.use('3.17.3')
+  assert sh(script: 'helm version --short', returnStdout: true).trim().startsWith('v3.17.3')
+}
