@@ -33,7 +33,7 @@ import com.github.thomasvincent.jenkinsscripts.jobs.ConfigIssue
 import com.github.thomasvincent.jenkinsscripts.jobs.ComplianceReport
 import com.github.thomasvincent.jenkinsscripts.jobs.IssueSeverity
 import jenkins.model.Jenkins
-import groovy.cli.commons.CliBuilder
+import com.github.thomasvincent.jenkinsscripts.util.CliBuilder
 import groovy.json.JsonOutput
 
 /**
@@ -85,21 +85,21 @@ cli.with {
 }
 
 // Parse the command line
-def options = cli.parse(args)
+def options = cli.parse(binding.hasVariable('args') ? args : [])
 if (!options) {
     return
 }
 
 // Show help and exit if requested
 if (options.h) {
-    cli.usage()
+    println cli.usage()
     return
 }
 
 // Validate option combinations
 if (options.f && !options.j) {
     println "Error: --fix requires --job to specify which job to fix"
-    cli.usage()
+    println cli.usage()
     return
 }
 

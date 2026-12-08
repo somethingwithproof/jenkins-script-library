@@ -29,7 +29,7 @@ package com.github.thomasvincent.jenkinsscripts.scripts
 
 import com.github.thomasvincent.jenkinsscripts.jobs.JobTemplate
 import jenkins.model.Jenkins
-import groovy.cli.commons.CliBuilder
+import com.github.thomasvincent.jenkinsscripts.util.CliBuilder
 import groovy.json.JsonSlurper
 
 /**
@@ -69,27 +69,27 @@ cli.with {
 }
 
 // Parse the command line
-def options = cli.parse(args)
+def options = cli.parse(binding.hasVariable('args') ? args : [])
 if (!options) {
     return
 }
 
 // Show help and exit if requested
 if (options.h) {
-    cli.usage()
+    println cli.usage()
     return
 }
 
 // Validate required options
 if (!options.tj && !options.tf) {
     println "Error: Either template job (--template-job) or template file (--template-file) is required"
-    cli.usage()
+    println cli.usage()
     return
 }
 
 if (!options.j && !options.jf) {
     println "Error: Either job name (--job) or jobs file (--jobs-file) is required"
-    cli.usage()
+    println cli.usage()
     return
 }
 

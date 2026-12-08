@@ -30,7 +30,7 @@ package com.github.thomasvincent.jenkinsscripts.scripts
 import com.github.thomasvincent.jenkinsscripts.jobs.JobArchivalManager
 import com.github.thomasvincent.jenkinsscripts.jobs.JobArchive
 import jenkins.model.Jenkins
-import groovy.cli.commons.CliBuilder
+import com.github.thomasvincent.jenkinsscripts.util.CliBuilder
 import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
 
@@ -92,27 +92,27 @@ cli.with {
 }
 
 // Parse the command line
-def options = cli.parse(args)
+def options = cli.parse(binding.hasVariable('args') ? args : [])
 if (!options) {
     return
 }
 
 // Show help and exit if requested
 if (options.h) {
-    cli.usage()
+    println cli.usage()
     return
 }
 
 // Validate option combinations
 if (options.j && !options.r) {
     println "Error: --job requires --reason to specify archival reason"
-    cli.usage()
+    println cli.usage()
     return
 }
 
 if (options.i && !options.r) {
     println "Error: --inactive requires --reason to specify archival reason"
-    cli.usage()
+    println cli.usage()
     return
 }
 

@@ -41,7 +41,7 @@ import org.jenkinsci.plugins.workflow.graph.FlowGraphWalker
 import org.jenkinsci.plugins.workflow.actions.ErrorAction
 import org.jenkinsci.plugins.workflow.actions.TimingAction
 import org.jenkinsci.plugins.workflow.actions.LabelAction
-import groovy.cli.commons.CliBuilder
+import com.github.thomasvincent.jenkinsscripts.util.CliBuilder
 import groovy.json.JsonOutput
 
 import java.text.SimpleDateFormat
@@ -102,7 +102,7 @@ cli.with {
  *
  * <p>If parsing fails, the script will exit.</p>
  */
-def options = cli.parse(args)
+def options = cli.parse(binding.hasVariable('args') ? args : [])
 if (!options) {
     return
 }
@@ -113,7 +113,7 @@ if (!options) {
  * <p>If the help option is specified, shows usage information and exits.</p>
  */
 if (options.h) {
-    cli.usage()
+    println cli.usage()
     return
 }
 
@@ -124,7 +124,7 @@ if (options.h) {
  */
 if (!options.job && !options.pattern) {
     println "Error: Either --job or --pattern must be specified"
-    cli.usage()
+    println cli.usage()
     return
 }
 
@@ -219,9 +219,9 @@ if (options.json) {
         if (jobData.stats) {
             println "\nSUMMARY:"
             println "  Average Build Duration: ${formatDuration(jobData.stats.avgDuration)}"
-            println "  Success Rate: ${String.format("%.1f%%", jobData.stats.successRate * 100)}"
+            println "  Success Rate: ${String.format("%.1f%%", (jobData.stats.successRate * 100) as double)}"
             println "  Most Time-Consuming Stage: ${jobData.stats.slowestStage.name} (avg: ${formatDuration(jobData.stats.slowestStage.avgDuration)})"
-            println "  Most Unstable Stage: ${jobData.stats.unstableStage.name} (failure rate: ${String.format("%.1f%%", jobData.stats.unstableStage.failureRate * 100)})"
+            println "  Most Unstable Stage: ${jobData.stats.unstableStage.name} (failure rate: ${String.format("%.1f%%", (jobData.stats.unstableStage.failureRate * 100) as double)})"
             println ""
         }
 
@@ -231,7 +231,7 @@ if (options.json) {
                 println "  ${stageName}:"
                 println "    First Build: ${formatDuration(trend.first)}"
                 println "    Last Build: ${formatDuration(trend.last)}"
-                println "    Change: ${trend.increasing ? '+' : ''}${String.format("%.1f%%", trend.changePercent)}"
+                println "    Change: ${trend.increasing ? '+' : ''}${String.format("%.1f%%", trend.changePercent as double)}"
                 println ""
             }
         }
@@ -454,8 +454,11 @@ def calculateJobStats(List<Map> builds) {
  * @param durationMs Duration in milliseconds
  * @return Formatted duration string
  */
-def formatDuration(long durationMs) {
-    def seconds = durationMs / 1000
+def formatDuration(Number duration) {
+    // Averages arrive as BigDecimal, so accept any number.
+    long durationMs = duration as long
+    // Whole seconds: plain division would give a decimal that has no remainder operator.
+    long seconds = durationMs.intdiv(1000)
     def minutes = (int)(seconds / 60)
     def hours = (int)(minutes / 60)
 
@@ -467,6 +470,6 @@ def formatDuration(long durationMs) {
     } else if (minutes > 0) {
         return String.format("%dm %02ds", minutes, (int)seconds)
     } else {
-        return String.format("%.1fs", seconds)
+        return String.format("%.1fs", (durationMs / 1000.0d) as double)
     }
 }

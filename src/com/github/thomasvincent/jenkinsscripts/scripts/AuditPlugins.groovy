@@ -4,7 +4,7 @@
 package com.github.thomasvincent.jenkinsscripts.scripts
 
 import com.github.thomasvincent.jenkinsscripts.config.PluginInventory
-import groovy.cli.commons.CliBuilder
+import com.github.thomasvincent.jenkinsscripts.util.CliBuilder
 import groovy.json.JsonOutput
 import hudson.AbortException
 import jenkins.model.Jenkins
@@ -15,12 +15,12 @@ def cli = new CliBuilder(usage: 'AuditPlugins.groovy [--expected plugins.txt] [-
 cli.h(longOpt: 'help', 'Show usage')
 cli.e(longOpt: 'expected', args: 1, 'Manifest path on the controller')
 cli.f(longOpt: 'format', args: 1, 'Output format (text or json)')
-def options = cli.parse(args)
+def options = cli.parse(binding.hasVariable('args') ? args : [])
 if (!options) {
     throw new AbortException('Invalid arguments')
 }
 if (options.h) {
-    cli.usage()
+    println cli.usage()
     return
 }
 String format = options.f ?: 'text'

@@ -30,7 +30,7 @@ package com.github.thomasvincent.jenkinsscripts.scripts
 
 import com.github.thomasvincent.jenkinsscripts.security.JenkinsSecurityAuditor
 import jenkins.model.Jenkins
-import groovy.cli.commons.CliBuilder
+import com.github.thomasvincent.jenkinsscripts.util.CliBuilder
 
 /**
  * Audits Jenkins security settings and optionally applies fixes.
@@ -69,14 +69,14 @@ cli.with {
 }
 
 // Parse the command line
-def options = cli.parse(args)
+def options = cli.parse(binding.hasVariable('args') ? args : [])
 if (!options) {
     return
 }
 
 // Show help and exit if requested
 if (options.h) {
-    cli.usage()
+    println cli.usage()
     return
 }
 

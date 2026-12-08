@@ -29,7 +29,7 @@ package com.github.thomasvincent.jenkinsscripts.scripts
 
 import com.github.thomasvincent.jenkinsscripts.jobs.JobDisabler
 import jenkins.model.Jenkins
-import groovy.cli.commons.CliBuilder
+import com.github.thomasvincent.jenkinsscripts.util.CliBuilder
 import java.util.logging.Logger
 
 /**
@@ -75,7 +75,7 @@ cli.with {
 /**
  * Parse command line arguments
  */
-def options = cli.parse(args)
+def options = cli.parse(binding.hasVariable('args') ? args : [])
 if (!options) {
     return
 }
@@ -84,7 +84,7 @@ if (!options) {
  * Show help if requested
  */
 if (options.h) {
-    cli.usage()
+    println cli.usage()
     return
 }
 

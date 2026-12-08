@@ -222,7 +222,8 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
 
             Map<String, Object> usage = [:]
 
-            try (ACLContext ctx = ACL.as(ACL.SYSTEM)) {
+            ACLContext ctx = ACL.as(ACL.SYSTEM)
+            try {
                 jenkins.allItems.each { Item item ->
                     if (item != null && item.hasPermission(Item.READ)) {
                         List<String> usedCredentials = findCredentialsInItem(item)
@@ -252,6 +253,8 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
                         }
                     }
                 }
+            } finally {
+                ctx.close()
             }
 
             return usage
@@ -497,7 +500,8 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
     protected List<StandardCredentials> getAllCredentials() {
         List<StandardCredentials> allCredentials = []
 
-        try (ACLContext ctx = ACL.as(ACL.SYSTEM)) {
+        ACLContext ctx = ACL.as(ACL.SYSTEM)
+        try {
             Iterable<CredentialsStore> stores = CredentialsProvider.lookupStores(jenkins)
             if (stores != null) {
                 for (CredentialsStore store : stores) {
@@ -510,6 +514,8 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
                     }
                 }
             }
+        } finally {
+            ctx.close()
         }
 
         return allCredentials
@@ -533,7 +539,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
                 credentialMetadata[cred.id] = new CredentialMetadata(
                     id: cred.id,
                     created: Instant.now().toString(),
-                    lastRotated: null,
+                    lastRotated: (String) null,
                     rotationCount: 0
                 )
             }
@@ -592,7 +598,8 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
     private boolean performRotation(StandardCredentials credential) {
         try {
             // Use system ACL for credential updates
-            try (ACLContext ctx = ACL.as(ACL.SYSTEM)) {
+            ACLContext ctx = ACL.as(ACL.SYSTEM)
+            try {
                 // Generate new credential value
                 def newValue = generateSecureCredential(credential)
 
@@ -611,6 +618,8 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
 
                 saveCredentialMetadata()
                 return true
+            } finally {
+                ctx.close()
             }
         } catch (Exception e) {
             LOGGER.severe("Failed to rotate credential ${credential.id}: ${e.message}")
@@ -759,26 +768,31 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
 
         @Override
         protected void doRun() throws Exception {
-            try (ACLContext ctx = ACL.as(ACL.SYSTEM)) {
-                def manager = new CredentialRotationManager()
+            try {
+                ACLContext ctx = ACL.as(ACL.SYSTEM)
+                try {
+                    def manager = new CredentialRotationManager()
 
-                // Analyze credentials
-                Map<String, Object> analysis = manager.analyzeCredentials(false)
-                List<Map<String, Object>> creds = (List<Map<String, Object>>) analysis.credentials
-                List<Map<String, Object>> needsRotation = creds.findAll { Map<String, Object> c ->
-                    ((Number) c.daysSinceRotation).longValue() > DEFAULT_PASSWORD_ROTATION_DAYS
-                }
+                    // Analyze credentials
+                    Map<String, Object> analysis = manager.analyzeCredentials(false)
+                    List<Map<String, Object>> creds = (List<Map<String, Object>>) analysis.credentials
+                    List<Map<String, Object>> needsRotation = creds.findAll { Map<String, Object> c ->
+                        ((Number) c.daysSinceRotation).longValue() > DEFAULT_PASSWORD_ROTATION_DAYS
+                    }
 
-                if (needsRotation) {
-                    WORK_LOGGER.log(Level.INFO,
-                        "Found {0} credentials needing rotation", needsRotation.size())
+                    if (needsRotation) {
+                        WORK_LOGGER.log(Level.INFO,
+                            "Found {0} credentials needing rotation", needsRotation.size())
 
-                    Map<String, Object> results = manager.rotateCredentials(true)
-                    List rotated = (List) results.rotated
+                        Map<String, Object> results = manager.rotateCredentials(true)
+                        List rotated = (List) results.rotated
 
-                    WORK_LOGGER.log(Level.INFO,
-                        "Rotation analysis complete: {0} would be rotated",
-                        rotated.size())
+                        WORK_LOGGER.log(Level.INFO,
+                            "Rotation analysis complete: {0} would be rotated",
+                            rotated.size())
+                    }
+                } finally {
+                    ctx.close()
                 }
             } catch (Exception e) {
                 WORK_LOGGER.log(Level.WARNING, "Failed to run credential rotation work", e)

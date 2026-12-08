@@ -29,7 +29,7 @@ package com.github.thomasvincent.jenkinsscripts.scripts
 
 import com.github.thomasvincent.jenkinsscripts.jobs.JobCleaner
 import jenkins.model.Jenkins
-import groovy.cli.commons.CliBuilder
+import com.github.thomasvincent.jenkinsscripts.util.CliBuilder
 
 /**
  * Cleans build history from Jenkins jobs with option to reset build numbers.
@@ -70,7 +70,7 @@ cli.with {
  * @param args The arguments passed to the script
  * @return The parsed options or null if parsing failed
  */
-def options = cli.parse(args)
+def options = cli.parse(binding.hasVariable('args') ? args : [])
 if (!options) {
     return
 }
@@ -79,7 +79,7 @@ if (!options) {
  * Show help and exit if requested with the --help or -h option.
  */
 if (options.h) {
-    cli.usage()
+    println cli.usage()
     return
 }
 
@@ -90,7 +90,7 @@ if (options.h) {
 def extraArgs = options.arguments()
 if (!extraArgs) {
     println "Error: Job name is required"
-    cli.usage()
+    println cli.usage()
     return
 }
 

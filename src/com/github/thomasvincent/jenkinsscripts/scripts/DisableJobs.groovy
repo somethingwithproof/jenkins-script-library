@@ -29,7 +29,7 @@ package com.github.thomasvincent.jenkinsscripts.scripts
 
 import com.github.thomasvincent.jenkinsscripts.jobs.JobDisabler
 import jenkins.model.Jenkins
-import groovy.cli.commons.CliBuilder
+import com.github.thomasvincent.jenkinsscripts.util.CliBuilder
 
 /**
  * Disables Jenkins jobs individually or in bulk.
@@ -59,14 +59,14 @@ cli.with {
 }
 
 // Parse the command line
-def options = cli.parse(args)
+def options = cli.parse(binding.hasVariable('args') ? args : [])
 if (!options) {
     return
 }
 
 // Show help and exit if requested
 if (options.h) {
-    cli.usage()
+    println cli.usage()
     return
 }
 
@@ -76,7 +76,7 @@ def extraArgs = options.arguments()
 // Check for valid arguments
 if (!options.a && !extraArgs) {
     println "Error: Either specify a job name or use --all to disable all jobs"
-    cli.usage()
+    println cli.usage()
     return
 }
 

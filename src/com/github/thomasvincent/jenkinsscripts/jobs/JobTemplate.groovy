@@ -35,8 +35,6 @@ import java.io.InputStream
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import groovy.xml.XmlUtil
-import groovy.xml.XmlParser
-import groovy.xml.XmlSlurper
 
 import com.github.thomasvincent.jenkinsscripts.util.ValidationUtils
 import com.github.thomasvincent.jenkinsscripts.util.ErrorHandler

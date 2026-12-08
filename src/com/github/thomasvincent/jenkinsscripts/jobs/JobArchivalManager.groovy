@@ -609,14 +609,3 @@ class JobArchivalManager {
         }
     }
 }
-
-/**
- * Represents a job archive.
- */
-class JobArchive {
-    String jobName
-    String archivePath
-    Date timestamp
-    String reason
-    Map<String, String> metadata
-}

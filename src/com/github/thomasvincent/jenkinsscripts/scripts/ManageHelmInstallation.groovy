@@ -29,7 +29,7 @@ package com.github.thomasvincent.jenkinsscripts.scripts
 
 import com.github.thomasvincent.jenkinsscripts.helm.HelmHelper
 import jenkins.model.Jenkins
-import groovy.cli.commons.CliBuilder
+import com.github.thomasvincent.jenkinsscripts.util.CliBuilder
 
 /**
  * Installs and configures Helm versions for use in Jenkins.
@@ -64,7 +64,7 @@ cli.with {
 /**
  * Parse the command line arguments.
  */
-def options = cli.parse(args)
+def options = cli.parse(binding.hasVariable('args') ? args : [])
 if (!options) {
     return
 }
@@ -73,7 +73,7 @@ if (!options) {
  * Show help if requested.
  */
 if (options.h) {
-    cli.usage()
+    println cli.usage()
     return
 }
 

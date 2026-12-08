@@ -38,7 +38,6 @@ import hudson.model.ChoiceParameterDefinition
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import groovy.xml.XmlUtil
-import groovy.xml.XmlParser
 
 import com.github.thomasvincent.jenkinsscripts.util.ValidationUtils
 import com.github.thomasvincent.jenkinsscripts.util.ErrorHandler
@@ -593,99 +592,5 @@ class JobParameterManager {
     private void updateJobFromXml(Job job, String xml) {
         ByteArrayInputStream inputStream = new ByteArrayInputStream(xml.getBytes("UTF-8"))
         job.updateByXml(inputStream)
-    }
-}
-
-/**
- * Standard for a parameter.
- */
-class ParameterStandard {
-    String name
-    String type
-    String description
-    Object defaultValue
-    Map additionalProps = [:]
-}
-
-/**
- * Usage statistics for a parameter.
- */
-class ParameterUsage {
-    String name
-    String primaryType
-    Set<String> jobs = []
-    Set<String> types = []
-    Set<String> defaultValues = []
-    Set<String> choices = []
-
-    ParameterUsage(String name, String primaryType) {
-        this.name = name
-        this.primaryType = primaryType
-        this.types.add(primaryType)
-    }
-
-    /**
-     * Adds a job to the usage statistics.
-     *
-     * @param jobName Name of job using this parameter
-     */
-    void addJob(String jobName) {
-        jobs.add(jobName)
-    }
-
-    /**
-     * Adds a type to the usage statistics.
-     *
-     * @param type Type of the parameter
-     */
-    void addType(String type) {
-        types.add(type)
-    }
-
-    /**
-     * Adds a default value to the usage statistics.
-     *
-     * @param value Default value
-     */
-    void addDefaultValue(String value) {
-        defaultValues.add(value)
-    }
-
-    /**
-     * Adds choices to the usage statistics.
-     *
-     * @param newChoices Choices for the parameter
-     */
-    void addChoices(List<String> newChoices) {
-        if (newChoices) {
-            choices.addAll(newChoices)
-        }
-    }
-
-    /**
-     * Gets the number of jobs using this parameter.
-     *
-     * @return Job count
-     */
-    int getJobCount() {
-        return jobs.size()
-    }
-
-    /**
-     * Checks if the parameter has multiple types.
-     *
-     * @return true if multiple types exist
-     */
-    boolean hasMultipleTypes() {
-        return types.size() > 1
-    }
-
-    /**
-     * Checks if the parameter has multiple default values.
-     *
-     * @return true if multiple default values exist
-     */
-    boolean hasMultipleDefaultValues() {
-        return defaultValues.size() > 1
     }
 }
