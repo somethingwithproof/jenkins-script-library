@@ -12,9 +12,6 @@ import spock.lang.Specification
 import spock.lang.Subject
 
 import java.util.concurrent.CompletableFuture
-import java.util.concurrent.Future
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.TimeoutException
 
 @Subject(SelfHealingAgentManager)
 class SelfHealingAgentManagerSpec extends Specification {

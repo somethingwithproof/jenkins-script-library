@@ -28,8 +28,12 @@ class HelmHelperSpec extends Specification {
         String sh(Map args) {
             String script = args.script as String
             if (args.returnStdout) {
-                if (script == 'uname') return osOutput
-                if (script == 'uname -m') return archOutput
+                if (script == 'uname') {
+                    return osOutput
+                }
+                if (script == 'uname -m') {
+                    return archOutput
+                }
             }
             shCommands.add(script)
             return ''
