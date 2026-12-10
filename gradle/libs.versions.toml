@@ -12,7 +12,6 @@ jacoco = "0.8.11"
 groovy-core = { module = "org.codehaus.groovy:groovy", version.ref = "groovy" }
 groovy-xml = { module = "org.codehaus.groovy:groovy-xml", version.ref = "groovy" }
 groovy-json = { module = "org.codehaus.groovy:groovy-json", version.ref = "groovy" }
-groovy-templates = { module = "org.codehaus.groovy:groovy-templates", version.ref = "groovy" }
 groovy-test = { module = "org.codehaus.groovy:groovy-test", version.ref = "groovy" }
 
 spock-core = { module = "org.spockframework:spock-core", version.ref = "spock" }
@@ -20,7 +19,7 @@ junit = { module = "junit:junit", version.ref = "junit" }
 codenarc = { module = "org.codenarc:CodeNarc", version.ref = "codenarc" }
 
 [bundles]
-groovy = ["groovy-core", "groovy-xml", "groovy-json", "groovy-templates"]
+groovy = ["groovy-core", "groovy-xml", "groovy-json"]
 testing = ["groovy-test", "spock-core", "junit"]
 
 [plugins]
