@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2025-2026 Thomas Vincent <thomasvincent@gmail.com>
 # SPDX-License-Identifier: MIT
 
-FROM jenkins/jenkins:2.555.2-lts
+FROM jenkins/jenkins:2.580.3-lts
 
 USER root
 
