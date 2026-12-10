@@ -88,8 +88,9 @@ class SecurityComplianceReports {
             }
         }
 
-        // Calculate compliance percentage
-        def totalControls = cisMapping.values().unique().size()
+        // Calculate compliance percentage. toSet() copies: unique() would mutate the map's values() view,
+        // which is unmodifiable and throws UnsupportedOperationException.
+        def totalControls = cisMapping.values().toSet().size()
         def nonCompliantControls = controlFindings.keySet().size()
         def compliancePercentage = totalControls > 0 ? ((totalControls - nonCompliantControls) / totalControls) * 100 : 100
 
@@ -254,7 +255,7 @@ class SecurityComplianceReports {
         }
 
         // Calculate compliance percentage (simplified)
-        def totalControls = nistMapping.values().unique().size()
+        def totalControls = nistMapping.values().toSet().size()
         def nonCompliantControls = controlFindings.keySet().size()
         def compliancePercentage = ((totalControls - nonCompliantControls) / totalControls) * 100
 
