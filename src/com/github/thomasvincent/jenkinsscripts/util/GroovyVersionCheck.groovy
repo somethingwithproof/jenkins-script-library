@@ -28,8 +28,6 @@
 package com.github.thomasvincent.jenkinsscripts.util
 
 import com.cloudbees.groovy.cps.NonCPS
-import java.util.logging.Level
-import java.util.logging.Logger
 
 /**
  * Groovy version compatibility checker for Jenkins scripts.
@@ -41,8 +39,6 @@ import java.util.logging.Logger
  * @since 1.0
  */
 class GroovyVersionCheck {
-
-    private static final Logger LOGGER = Logger.getLogger(GroovyVersionCheck.class.getName())
 
     // String constants to avoid duplication
     private static final String JAVA_VERSION_PROPERTY = "java.version"
@@ -118,7 +114,7 @@ class GroovyVersionCheck {
 
             return true
         } catch (ClassCastException | NullPointerException | AssertionError e) {
-            LOGGER.log(Level.WARNING, 'Error testing Groovy 4.0 features: {0}', e.message)
+            println "Error testing Groovy 4.0 features: ${e.message}"
             return false
         }
     }

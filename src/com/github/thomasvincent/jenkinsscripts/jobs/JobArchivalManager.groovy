@@ -46,7 +46,7 @@ import java.util.logging.Logger
 import java.time.OffsetDateTime
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
-import java.time.format.DateTimeParseException
+import java.time.DateTimeException
 
 /**
  * Manages archival and restoration of Jenkins jobs.
@@ -608,7 +608,7 @@ class JobArchivalManager {
 
         try {
             return Date.from(OffsetDateTime.parse(dateStr, METADATA_TIMESTAMP).toInstant())
-        } catch (DateTimeParseException e) { // Be specific with exception for known format
+        } catch (DateTimeException | IllegalArgumentException e) { // Unparseable or out-of-range timestamp
             LOGGER.log(Level.WARNING, "Error parsing date string '${dateStr}' with standard format: ${e.getMessage()}. Attempting fallback.", e)
             // Attempt fallback for old format (Date.toString()) - this is best-effort
             try {

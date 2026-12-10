@@ -120,7 +120,7 @@ private Map runSinglePassNonCps(Map config) {
             if (retryDelayMs > 0L) {
                 // Deliberately Thread.sleep and not the sleep step: the manager holds non-Serializable
                 // Jenkins state between passes, so the loop must stay inside this @NonCPS method.
-                // An abort interrupts the thread and is rethrown below.
+                // If the thread is interrupted, the interrupt is restored and rethrown below.
                 try {
                     Thread.sleep(retryDelayMs)
                 } catch (InterruptedException ie) {
