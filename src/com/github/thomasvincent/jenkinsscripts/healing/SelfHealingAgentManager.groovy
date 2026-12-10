@@ -19,8 +19,6 @@ import hudson.slaves.SlaveComputer
 import jenkins.model.Jenkins
 
 import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import java.util.concurrent.CancellationException
 import java.util.concurrent.CompletionStage
 import java.util.concurrent.ConcurrentHashMap
@@ -682,15 +680,14 @@ class SelfHealingAgentManager {
         final List<String> warnings = []
         final List<String> recoveryHistory = []
 
-        // Same layout and English names as Date.toString(). Kept as a static final field so no
-        // formatter is held in CPS-serialized state; the zone is taken per call from the default zone.
-        private static final DateTimeFormatter STAMP_FORMAT =
-            DateTimeFormatter.ofPattern('EEE MMM dd HH:mm:ss zzz yyyy', Locale.US)
-
-        /** Formats a timestamp exactly as {@code Date.toString()} would in the same zone. */
+        /**
+         * Formats a timestamp as {@code Date.toString()} does, which these entries have always used.
+         * A java.time pattern cannot match it exactly: zone names differ for legacy IDs such as EST
+         * and for zones under permanent-DST rules.
+         */
         @NonCPS
         static String stamp(ZonedDateTime when) {
-            return STAMP_FORMAT.format(when)
+            return new Date(when.toInstant().toEpochMilli()).toString()
         }
 
         AgentHealthState(String agentName) {

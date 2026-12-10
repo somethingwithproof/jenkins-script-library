@@ -359,6 +359,8 @@ class SelfHealingAgentManagerSpec extends Specification {
         'America/Los_Angeles' | 1767225600000L  // standard time
         'Europe/Berlin'       | 1772000000000L
         'Asia/Kolkata'        | 1773000000000L
+        'EST'                 | 1797000000000L  // legacy ID; java.time prints -05:00
+        'America/Vancouver'   | 1797000000000L  // java.time and Date disagree on the zone name
     }
 
     def "addWarning and addRecoveryEvent prefix entries with a bracketed timestamp"() {
