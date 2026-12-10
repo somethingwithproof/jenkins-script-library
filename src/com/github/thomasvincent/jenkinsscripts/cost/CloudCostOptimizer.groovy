@@ -120,71 +120,16 @@ class CloudCostOptimizer {
      */
     @NonCPS
     Map<String, Object> optimizeResources(boolean dryRun = true) {
-        List<Map<String, Object>> actions = []
-        double estimatedSavings = 0.0d
-        Set<String> terminatedAgents = new HashSet<>()
-
         analyzeCosts()
-        // Find idle agents
+        // Agents slated for termination are left out of spot and rightsizing actions
         List<Map<String, Object>> idleAgents = findIdleAgents()
-        idleAgents.each { Map<String, Object> agent ->
-            double hourlyCost = ((Number) agent.hourlyCost).doubleValue()
-            String agentName = agent.name as String
-            Map<String, Object> action = [
-                type: 'TERMINATE_IDLE',
-                agent: agentName,
-                provider: agent.provider,
-                idleTime: agent.idleMinutes,
-                hourlyCost: hourlyCost,
-                savingsPerHour: hourlyCost
-            ] as Map<String, Object>
-
-
-            terminatedAgents.add(agentName)
-            actions.add(action)
-            estimatedSavings += hourlyCost
-        }
-
-        // Find spot instance opportunities, excluding agents slated for termination
-        List<Map<String, Object>> spotOpportunities = findSpotOpportunities(terminatedAgents)
-        spotOpportunities.each { Map<String, Object> opp ->
-            double currentCost = ((Number) opp.currentCost).doubleValue()
-            double spotCost = ((Number) opp.spotCost).doubleValue()
-            double savingsPerHour = currentCost - spotCost
-            Map<String, Object> action = [
-                type: 'CONVERT_TO_SPOT',
-                agent: opp.agent,
-                provider: opp.provider,
-                currentCost: currentCost,
-                spotCost: spotCost,
-                savingsPerHour: savingsPerHour
-            ] as Map<String, Object>
-
-
-            actions.add(action)
-            estimatedSavings += savingsPerHour
-        }
-
-        // Right-size instances, excluding agents slated for termination
-        List<Map<String, Object>> rightsizeOpportunities = findRightsizeOpportunities(terminatedAgents)
-        rightsizeOpportunities.each { Map<String, Object> opp ->
-            double currentCost = ((Number) opp.currentCost).doubleValue()
-            double newCost = ((Number) opp.newCost).doubleValue()
-            double savingsPerHour = currentCost - newCost
-            Map<String, Object> action = [
-                type: 'RIGHTSIZE_INSTANCE',
-                provider: opp.provider,
-                agent: opp.agent,
-                currentType: opp.currentType,
-                recommendedType: opp.recommendedType,
-                currentCost: currentCost,
-                newCost: newCost,
-                savingsPerHour: savingsPerHour
-            ] as Map<String, Object>
-
-
-            actions.add(action)
-            estimatedSavings += savingsPerHour
+        Set<String> terminatedAgents = new HashSet<>()
+        idleAgents.each { Map<String, Object> agent -> terminatedAgents.add(agent.name as String) }
+        List<Map<String, Object>> actions = CostReport.plannedActions(idleAgents,
+            findSpotOpportunities(terminatedAgents), findRightsizeOpportunities(terminatedAgents))
+        double estimatedSavings = 0.0d
+        actions.each { Map<String, Object> action ->
+            estimatedSavings += ((Number) action.savingsPerHour).doubleValue()
         }
 
         Map<String, Integer> counts = [planned: 0, applied: 0, unsupported: 0, failed: 0]
@@ -219,44 +164,11 @@ class CloudCostOptimizer {
      */
     @NonCPS
     Map<String, Object> monitorBudget(Map<String, Double> budgets) {
-        Map<String, Map<String, Double>> budgetStatus = [:]
-        List<Map<String, Object>> alerts = []
-
-        Map<String, Double> currentCosts = getCurrentMonthlyCosts()
-
-        budgets.each { String category, Double budgetVal ->
-            double budget = budgetVal != null ? budgetVal.doubleValue() : 0.0d
-            double spent = currentCosts[category] != null ? currentCosts[category].doubleValue() : 0.0d
-            double percentUsed = budget > 0.0d
-                    ? Math.round((spent / budget * 100.0d) * 100.0d) / 100.0d
-                    : (spent > 0.0d ? 100.0d : 0.0d)
-
-            budgetStatus.put(category, [
-                budget: budget,
-                spent: spent,
-                remaining: budget - spent,
-                percentUsed: percentUsed
-            ])
-
-            if (percentUsed >= 90.0d) {
-                alerts.add([
-                    severity: 'HIGH',
-                    category: category,
-                    message: "Budget alert: ${category} has used ${percentUsed}% of monthly budget"
-                ] as Map<String, Object>)
-            } else if (percentUsed >= 75.0d) {
-                alerts.add([
-                    severity: 'MEDIUM',
-                    category: category,
-                    message: "Budget warning: ${category} has used ${percentUsed}% of monthly budget"
-                ] as Map<String, Object>)
-            }
-        }
-
+        Map<String, Object> evaluation = CostReport.evaluateBudgets(budgets, getCurrentMonthlyCosts())
         return [
             timestamp: Instant.now().toString(),
-            budgetStatus: budgetStatus,
-            alerts: alerts
+            budgetStatus: evaluation.budgetStatus,
+            alerts: evaluation.alerts
         ] as Map<String, Object>
     }
 
@@ -450,23 +362,7 @@ class CloudCostOptimizer {
      */
     @NonCPS
     private Map<String, Double> calculateTotalCosts(Map<String, Object> providersMap) {
-        double hourly = 0.0d
-
-        providersMap.each { String name, Object providerObj ->
-            Map<String, Object> provider = (Map<String, Object>) providerObj
-            hourly += ((Number) provider.totalCost).doubleValue()
-        }
-
-        double daily = hourly * 24.0d
-        double monthly = daily * 30.0d
-        double yearly = monthly * 12.0d
-
-        return [
-            hourly: hourly,
-            daily: daily,
-            monthly: monthly,
-            yearly: yearly
-        ]
+        return CostReport.totalCosts(providersMap)
     }
 
     /**
@@ -474,32 +370,11 @@ class CloudCostOptimizer {
      */
     @NonCPS
     private Map<String, Double> identifySavings(Map<String, Object> providersMap) {
-        double idleAgentsSavings = 0.0d
-        double spotSavings = 0.0d
-        double rightsizingSavings = 0.0d
+        List<Map<String, Object>> idleAgents = findIdleAgents()
         Set<String> idleAgentNames = new HashSet<>()
-
-        findIdleAgents().each { Map<String, Object> agent ->
-            idleAgentNames.add(agent.name as String)
-            idleAgentsSavings += ((Number) agent.hourlyCost).doubleValue()
-        }
-
-        findSpotOpportunities(idleAgentNames).each { Map<String, Object> opp ->
-            spotSavings += ((Number) opp.currentCost).doubleValue() - ((Number) opp.spotCost).doubleValue()
-        }
-
-        findRightsizeOpportunities(idleAgentNames).each { Map<String, Object> opp ->
-            rightsizingSavings += ((Number) opp.currentCost).doubleValue() - ((Number) opp.newCost).doubleValue()
-        }
-
-        double total = idleAgentsSavings + spotSavings + rightsizingSavings
-        return [
-            idleAgents: idleAgentsSavings,
-            spotInstances: spotSavings,
-            rightsizing: rightsizingSavings,
-            total: total,
-            monthlyTotal: total * 24.0d * 30.0d
-        ]
+        idleAgents.each { Map<String, Object> agent -> idleAgentNames.add(agent.name as String) }
+        return CostReport.savings(idleAgents,
+            findSpotOpportunities(idleAgentNames), findRightsizeOpportunities(idleAgentNames))
     }
 
     /**
@@ -507,54 +382,7 @@ class CloudCostOptimizer {
      */
     @NonCPS
     private List<Map<String, Object>> generateRecommendations(Map<String, Object> analysis) {
-        List<Map<String, Object>> recommendations = []
-        Map<String, Double> savings = (Map<String, Double>) analysis.savings
-
-        double idleSavings = savings.idleAgents ?: 0.0d
-        if (idleSavings > 0.0d) {
-            recommendations.add([
-                type: 'IDLE_AGENTS',
-                priority: 'HIGH',
-                message: "Terminate idle agents to save \$${String.format('%.2f', idleSavings)}/hour",
-                impact: 'Immediate cost reduction with no impact on active builds'
-            ] as Map<String, Object>)
-        }
-
-        double spotSavings = savings.spotInstances ?: 0.0d
-        if (spotSavings > 0.0d) {
-            recommendations.add([
-                type: 'SPOT_INSTANCES',
-                priority: 'MEDIUM',
-                message: "Convert to spot instances to save \$${String.format('%.2f', spotSavings)}/hour",
-                impact: 'Significant savings with minimal risk for non-critical workloads'
-            ] as Map<String, Object>)
-        }
-
-        double rightsizeSavings = savings.rightsizing ?: 0.0d
-        if (rightsizeSavings > 0.0d) {
-            recommendations.add([
-                type: 'RIGHTSIZING',
-                priority: 'MEDIUM',
-                message: "Rightsize underutilized instances to save \$${String.format('%.2f', rightsizeSavings)}/hour",
-                impact: 'Optimize resource allocation based on actual usage'
-            ] as Map<String, Object>)
-        }
-
-        Map<String, Object> providersMap = (Map<String, Object>) analysis.providers
-        providersMap?.each { String name, Object providerObj ->
-            Map<String, Object> provider = (Map<String, Object>) providerObj
-            List instances = (List) provider.instances
-            if (instances != null && instances.size() > 10) {
-                recommendations.add([
-                    type: 'RESERVED_INSTANCES',
-                    priority: 'LOW',
-                    message: "Consider reserved instances for ${name} to save up to 40%",
-                    impact: 'Long-term savings for predictable workloads'
-                ] as Map<String, Object>)
-            }
-        }
-
-        return recommendations
+        return CostReport.recommendations(analysis)
     }
 
     /**
@@ -660,7 +488,7 @@ class CloudCostOptimizer {
      */
     @NonCPS
     private String getInstanceType(Node node) {
-        return extractLabelValue(node.labelString ?: '', 'instance-type') ?: 'm5.large'
+        return CostReport.instanceType(node.labelString)
     }
 
     /**
@@ -668,8 +496,7 @@ class CloudCostOptimizer {
      */
     @NonCPS
     private boolean isSpotInstance(Node node) {
-        String labels = node.labelString ?: ''
-        return labels.contains('spot') || labels.contains('preemptible')
+        return CostReport.isSpot(node.labelString)
     }
 
     /**
@@ -716,11 +543,7 @@ class CloudCostOptimizer {
      */
     @NonCPS
     private String extractLabelValue(String labels, String key) {
-        if (!labels) {
-            return null
-        }
-        def matcher = (labels =~ /${java.util.regex.Pattern.quote(key)}=([^\s]+)/)
-        return matcher.find() ? matcher.group(1) : null
+        return CostReport.extractLabelValue(labels, key)
     }
 
     /**
