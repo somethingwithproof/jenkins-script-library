@@ -10,15 +10,15 @@ Brief description of the changes in this PR.
 - [ ] Code refactoring
 
 ## Jenkins/Groovy Compatibility
-- [ ] Tested with Jenkins 2.361.4 or higher
-- [ ] Compatible with Groovy 3.0.x
-- [ ] No use of Groovy 4.x specific features
-- [ ] Works with Java 17+
+- [ ] Works with the Jenkins LTS pinned in `build.gradle`
+- [ ] Code under `src/` and `vars/` is Groovy 2.4 compatible (`./gradlew liveTest` if it touches them)
+- [ ] Works with Java 21 and 25
 
 ## Testing
 - [ ] Unit tests pass (`./gradlew test`)
 - [ ] CodeNarc analysis passes (`./gradlew codenarcMain codenarcTest`)
-- [ ] Integration tests pass (if applicable)
+- [ ] `./gradlew check` passes, including the coverage gate
+- [ ] Integration and live tests pass (if applicable)
 - [ ] Tested in actual Jenkins pipeline
 
 ## Example Usage

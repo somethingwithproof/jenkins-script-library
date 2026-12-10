@@ -6,10 +6,11 @@ Thank you for your interest in contributing to the Jenkins Script Library! This 
 
 ### Prerequisites
 
-- Java 11 or higher
-- Groovy 2.4.x (Jenkins LTS built-in version)
-- Gradle 7.6.2+
-- Docker (for testing with Jenkins)
+- Java 21 (CI baseline; the unit tests also run on Java 25 in Docker)
+- The bundled `./gradlew`; no separate Gradle install
+- Python 3.9+ (spot-capacity tests and release verification)
+- Docker (for `liveTest` and the Docker test images)
+- Jenkins LTS: one release, `jenkinsLtsVersion` in `build.gradle`, shared by the build, the controller tests and the Docker images
 
 ### Getting Started
 
@@ -37,21 +38,22 @@ docker-compose up -d
 
 ## Project Structure
 
-```
+```text
 jenkins-script-library/
+├── vars/                     # Pipeline steps: <step>.groovy plus a <step>.txt help file
+├── resources/                # Python helpers and pool metadata for spot capacity
+├── admin-scripts/            # Thin controller admin scripts
 ├── src/
-│   ├── main/groovy/          # Main source code
-│   │   └── com/github/thomasvincent/jenkinsscripts/
-│   │       ├── config/       # Configuration management
-│   │       ├── helm/         # Helm management
-│   │       ├── jobs/         # Job management
-│   │       ├── nodes/        # Node management
-│   │       ├── scripts/      # Command-line scripts
-│   │       ├── security/     # Security functions
-│   │       └── util/         # Utility classes
-│   ├── test/groovy/          # Unit tests
-│   └── integration-test/groovy/ # Integration tests
-├── build.gradle              # Gradle build configuration
+│   ├── com/github/thomasvincent/jenkinsscripts/
+│   │   ├── <package>/        # Library classes and their helpers (jobs, cloud, cost, credentials, ...)
+│   │   └── scripts/          # Console entry points; scripts/securityscan/ holds helpers
+│   ├── test/                 # Spock and JenkinsPipelineUnit specs, Python tests
+│   ├── controller-test/      # integrationTest: jenkins-test-harness acceptance tests
+│   └── live-test/            # liveTest: Testcontainers specs, console checks, controller image
+├── config/                   # CodeNarc rules, plugin manifests, dependency-check suppressions
+├── build-logic/              # Gradle convention plugins (JaCoCo gate, dependency scan)
+├── scripts/                  # Maintenance, release verification and plugin update scripts
+└── build.gradle              # Build, test and distribution configuration
 ```
 
 ## Coding Guidelines
@@ -64,6 +66,18 @@ jenkins-script-library/
 6. Keep code DRY (Don't Repeat Yourself)
 7. Use idiomatic Groovy style compatible with Jenkins
 
+### Rules for code under `src/` and `vars/`
+
+Jenkins loads this code as source with the Groovy it bundles, so the build's own Groovy does not decide what works. `./gradlew liveTest` loads every source, script and step on a real controller and fails on any of these:
+
+- **Groovy 2.4 only.** Do not use syntax or APIs that need a newer Groovy. The `compile` check compiles every file with the controller's Groovy.
+- **`@NonCPS`.** Pipeline rewrites library methods and closures it is not told to leave alone. Mark every method in a library class `@NonCPS` (the `cps-audit` check lists the ones that are not), and do not write closures in constructors or field initializers, where the annotation cannot reach them. Console scripts under `scripts/`, the `dsl/` builders, `PipelineUtils` and `HelmHelper` are exempt. A `@NonCPS` method must not call Pipeline steps. Keep non-serializable objects out of CPS locals in `vars/`.
+- **`JsonSlurperClassic`.** In code a Pipeline can reach, parse JSON with `groovy.json.JsonSlurperClassic`. `JsonSlurper` returns lazy maps that are not serializable, which breaks when the build is suspended.
+- **`java.time`.** Use `java.time` instead of `Date`, `Calendar` and `SimpleDateFormat`.
+- **Never swallow `InterruptedException`.** A build abort arrives as `InterruptedException` (`FlowInterruptedException` extends it). Rethrow it before any `catch (Exception e)`, and restore the interrupt flag if you catch it where you cannot rethrow.
+- **Console script layout.** The live test runs every top-level file in `src/.../scripts/` as a script with `--help`. Put classes and helpers in a sub-package such as `scripts/securityscan/`, not next to the entry points.
+- **Current Jenkins APIs.** Use `Jenkins.get()`, `ACL.as2(ACL.SYSTEM2)` and the other non-deprecated replacements.
+
 ## Testing
 
 Run tests using Gradle:
@@ -72,15 +86,17 @@ Run tests using Gradle:
 # Run unit tests
 ./gradlew test
 
-# Run integration tests
+# Run Python spot tests and the controller acceptance tests
 ./gradlew integrationTest
 
 # Run the library on a real Jenkins controller with real cloud plugins (needs Docker)
 ./gradlew liveTest
 
-# Run all tests
+# Unit tests, CodeNarc and the coverage gate (minimum 27% line and 22% branch coverage)
 ./gradlew check
 ```
+
+`check` does not run `integrationTest` or `liveTest`; CI runs `integrationTest` in the `test` job and `liveTest` in the `live` job.
 
 ## Creating Pull Requests
 
@@ -98,7 +114,7 @@ Run tests using Gradle:
 - Link any related issues
 - Ensure all tests pass
 - Update documentation if needed
-- Verify that your code works with supported Groovy and Java versions
+- Verify that your code works with Java 21 and 25 and the Groovy that the pinned Jenkins LTS bundles
 
 ## Commit Guidelines
 

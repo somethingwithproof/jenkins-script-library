@@ -10,9 +10,9 @@ assignees: ''
 A clear and concise description of what the bug is.
 
 **Jenkins Environment**
-- Jenkins Version: [e.g., 2.361.4]
-- Java Version: [e.g., OpenJDK 17]
-- Groovy Version: [e.g., 3.0.25]
+- Jenkins Version: [e.g., the pinned LTS]
+- Java Version: [e.g., OpenJDK 21]
+- Groovy Version: [e.g., 2.4.x, as bundled with Jenkins]
 - Plugin versions (if relevant):
 
 **To Reproduce**
