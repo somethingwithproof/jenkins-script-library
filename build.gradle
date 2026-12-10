@@ -105,7 +105,7 @@ dependencies {
     testImplementation('org.jenkins-ci.plugins:ec2:2068.vd80935072db_b_@jar')
     testImplementation('org.csanchez.jenkins.plugins:kubernetes:4560.vc25b_83890c34@jar')
     testImplementation 'org.spockframework:spock-core:2.5-groovy-3.0'
-    testImplementation('com.lesfurets:jenkins-pipeline-unit:1.29') {
+    testImplementation('com.lesfurets:jenkins-pipeline-unit:1.31') {
         exclude group: 'org.codehaus.groovy'
         exclude group: 'org.apache.groovy'
     }
