@@ -12,6 +12,8 @@
 </details>
 <!-- translations:end -->
 
+Ang Ingles na [README](../../../README.md) ang opisyal na bersyon.
+
 # Jenkins Script Library
 
 [![CI](https://github.com/somethingwithproof/jenkins-script-library/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/somethingwithproof/jenkins-script-library/actions/workflows/ci.yml)

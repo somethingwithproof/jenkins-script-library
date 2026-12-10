@@ -12,6 +12,8 @@
 </details>
 <!-- translations:end -->
 
+영어 [README](../../../README.md)가 공식 버전입니다.
+
 # Jenkins Script Library
 
 [![CI](https://github.com/somethingwithproof/jenkins-script-library/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/somethingwithproof/jenkins-script-library/actions/workflows/ci.yml)

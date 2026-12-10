@@ -12,6 +12,8 @@
 </details>
 <!-- translations:end -->
 
+英語版の [README](../../../README.md) が正式な版です。
+
 # Jenkins Script Library
 
 [![CI](https://github.com/somethingwithproof/jenkins-script-library/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/somethingwithproof/jenkins-script-library/actions/workflows/ci.yml)

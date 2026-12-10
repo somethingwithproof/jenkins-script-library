@@ -12,6 +12,8 @@
 </details>
 <!-- translations:end -->
 
+Il [README](../../../README.md) in inglese è la versione di riferimento.
+
 # Jenkins Script Library
 
 [![CI](https://github.com/somethingwithproof/jenkins-script-library/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/somethingwithproof/jenkins-script-library/actions/workflows/ci.yml)
