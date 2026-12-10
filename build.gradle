@@ -47,7 +47,7 @@ tasks.register('verifyRelease', Exec) {
 }
 
 // Align dependency versions with the current Jenkins LTS release
-def jenkinsLtsVersion = '2.592'
+def jenkinsLtsVersion = '2.593'
 
 repositories {
     mavenCentral()
