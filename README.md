@@ -22,7 +22,7 @@
 
 `jenkins-script-library` is a Groovy library, Jenkins Pipeline shared library (`vars/`), and controller-side script suite for automating Jenkins operations. It is built for Jenkins administrators and platform engineers who manage jobs, plugins, credentials, backups, metrics, and cloud agents across AWS, Azure, Google Cloud, Kubernetes, and Oracle Cloud without maintaining ad-hoc Script Console snippets.
 
-The Gradle build compiles all 68 Groovy source files under `src/com/` and packages `resources/` against Jenkins LTS `2.590` and Groovy `3.0.25`. CI verifies the repository with 278 unit tests (262 Spock unit and validation tests plus 16 `JenkinsPipelineUnit` tests covering all 15 `vars/` steps) across Java 21 and Java 24, controller acceptance tests in a temporary Jenkins home (`./gradlew integrationTest`), Python unit tests for spot-capacity scripts, CodeNarc static analysis, release archive verification, SonarCloud analysis, and OpenSSF Scorecard checks.
+The Gradle build compiles all 68 Groovy source files under `src/com/` and packages `resources/` against Jenkins LTS `2.590` and Groovy `3.0.25`. CI verifies the repository with 278 unit tests (262 Spock unit and validation tests plus 16 `JenkinsPipelineUnit` tests covering all 15 `vars/` steps) across Java 21 and Java 25, controller acceptance tests in a temporary Jenkins home (`./gradlew integrationTest`), Python unit tests for spot-capacity scripts, CodeNarc static analysis, release archive verification, SonarCloud analysis, and OpenSSF Scorecard checks.
 
 ## Architectural Boundaries
 
@@ -86,7 +86,7 @@ jenkins-script-library/
 ├── config/                               # CodeNarc rules, plugin manifests, and init.groovy.d examples
 ├── scripts/                              # Repository maintenance and release verification scripts
 ├── build.gradle                          # Gradle build, test, CodeNarc, and distribution config
-├── docker-compose.test.yml               # Java 21 and Java 24 Docker test services
+├── docker-compose.test.yml               # Java 21 and Java 25 Docker test services
 ├── docker-compose.yml                    # Local Jenkins controller setup
 ├── VERSION                               # Library version (1.0.0)
 ├── LICENSE                               # MIT License
@@ -514,7 +514,7 @@ Planned work not yet implemented:
 
 ### Requirements
 
-- **Java 21** (CI baseline; the unit test suite is also tested on **Java 24** in Docker)
+- **Java 21** (CI baseline; the unit test suite is also tested on **Java 25** in Docker)
 - **Gradle 8.14.2** (bundled via `./gradlew`)
 - **Python 3.9+** (required for `testSpotRequests`, `verifyRelease`, and `provisionSpot` / `withSpotAgent` execution)
 
@@ -549,15 +549,15 @@ Planned work not yet implemented:
 
 Run the Gradle unit test suite inside pinned JDK containers using [docker-compose.test.yml](docker-compose.test.yml):
 
-- `java24` ([Dockerfile.test](Dockerfile.test)): `eclipse-temurin:24-jdk` with Gradle 8.14.2
+- `java25` ([Dockerfile.test](Dockerfile.test)): `eclipse-temurin:25-jdk` with Gradle 8.14.2
 - `java21` ([Dockerfile.java21](Dockerfile.java21)): `eclipse-temurin:21-jdk` with Gradle 8.14.2
 
 ```bash
-docker compose -f docker-compose.test.yml run --rm java24
+docker compose -f docker-compose.test.yml run --rm java25
 docker compose -f docker-compose.test.yml run --rm java21
 ```
 
-A `java17` service alias remains under the `legacy` Compose profile pointing to the `java24` definition for backwards compatibility with older invocations.
+A `java17` service alias remains under the `legacy` Compose profile pointing to the `java25` definition for backwards compatibility with older invocations.
 
 To start a local Jenkins controller with the library mounted read-only (exposed at `http://localhost:8080/jenkins` and agent port `50000`) using [docker-compose.yml](docker-compose.yml):
 

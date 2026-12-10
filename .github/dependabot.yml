@@ -2,6 +2,10 @@
 # SPDX-License-Identifier: MIT
 
 # Dependabot configuration for jenkins-script-library
+#
+# The pinned Jenkins plugin manifests (config/controller-test-plugins.txt and
+# src/live-test/plugins.txt) use formats Dependabot cannot read; they are
+# updated by .github/workflows/update-jenkins-plugins.yml instead.
 version: 2
 updates:
   # =============================================
@@ -19,7 +23,7 @@ updates:
     open-pull-requests-limit: 10
     labels:
       - "dependencies"
-      - "github-actions"
+      - "github_actions"
       - "automated"
     commit-message:
       prefix: "chore(deps)"
@@ -38,7 +42,10 @@ updates:
   - package-ecosystem: "docker"
     cooldown:
       default-days: 7
-    directory: "/"
+    # src/live-test holds the live controller image.
+    directories:
+      - "/"
+      - "/src/live-test"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -53,6 +60,11 @@ updates:
       prefix: "chore(deps)"
     allow:
       - dependency-type: "all"
+    ignore:
+      # Java moves to a new LTS by hand: a major bump here would put the
+      # Java 21 images on a short-lived non-LTS JDK (as #179 did with 24).
+      - dependency-name: "eclipse-temurin"
+        update-types: ["version-update:semver-major"]
 
   # =============================================
   # Gradle

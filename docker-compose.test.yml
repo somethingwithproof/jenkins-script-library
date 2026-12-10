@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 
 services:
-  java24: &java24
+  java25: &java25
     build:
       context: .
       dockerfile: Dockerfile.test
@@ -27,7 +27,7 @@ services:
 
   # Preserve the previous service name for existing callers.
   java17:
-    <<: *java24
+    <<: *java25
     profiles: [legacy]
 
   # Controller baseline
