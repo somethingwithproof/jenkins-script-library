@@ -198,7 +198,10 @@ class JobCleaner {
 
             if (deleted) {
                 deletedCount++
-                LOGGER.fine("Deleted build ${build.number} for job ${project.name}")
+                // Per-build, so skip building the message when FINE is off.
+                if (LOGGER.isLoggable(Level.FINE)) {
+                    LOGGER.fine("Deleted build ${build.number} for job ${project.name}")
+                }
             }
         }
 

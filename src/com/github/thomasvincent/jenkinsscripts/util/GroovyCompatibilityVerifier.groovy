@@ -29,6 +29,8 @@
 package com.github.thomasvincent.jenkinsscripts.util
 
 import com.cloudbees.groovy.cps.NonCPS
+import java.util.logging.Level
+import java.util.logging.Logger
 
 /**
  * Groovy compatibility verification for Jenkins scripts.
@@ -40,6 +42,8 @@ import com.cloudbees.groovy.cps.NonCPS
  * @since 1.0
  */
 class GroovyCompatibilityVerifier {
+
+    private static final Logger LOGGER = Logger.getLogger(GroovyCompatibilityVerifier.class.getName())
 
     static final String MINIMUM_GROOVY_VERSION = "2.4.0"
     static final String MINIMUM_JAVA_VERSION = "11.0.0"
@@ -223,7 +227,7 @@ class GroovyCompatibilityVerifier {
 
             return true
         } catch (ClassCastException | NullPointerException | AssertionError e) {
-            println "Error testing Groovy 4.0 features: ${e.message}"
+            LOGGER.log(Level.WARNING, 'Error testing Groovy 4.0 features: {0}', e.message)
             return false
         }
     }
