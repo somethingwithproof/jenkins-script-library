@@ -8,6 +8,18 @@ import spock.lang.Unroll
 
 class SecurityScanFormatterSpec extends Specification {
 
+    // formatDuration uses String.format, so pin the FORMAT locale ('1,5s' under a German locale).
+    private Locale savedFormatLocale
+
+    def setup() {
+        savedFormatLocale = Locale.getDefault(Locale.Category.FORMAT)
+        Locale.setDefault(Locale.Category.FORMAT, Locale.US)
+    }
+
+    def cleanup() {
+        Locale.setDefault(Locale.Category.FORMAT, savedFormatLocale)
+    }
+
     private static String serialize(Object evidence) {
         StringBuilder sb = new StringBuilder()
         SecurityScanFormatter.serializeEvidence(evidence, sb, '  ')
