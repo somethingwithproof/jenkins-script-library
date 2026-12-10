@@ -322,12 +322,12 @@ ociManager.provisionNewInstance("my-oci-template")
 
 #### Ambiente de testes com Docker
 
-[`java24`](../../../Dockerfile.test) → `eclipse-temurin:24-jdk`
+[`java25`](../../../Dockerfile.test) → `eclipse-temurin:25-jdk`
 
 [`java21`](../../../Dockerfile.java21) → `eclipse-temurin:21-jdk`
 
 ```sh
-docker compose -f docker-compose.test.yml run --rm java24
+docker compose -f docker-compose.test.yml run --rm java25
 docker compose -f docker-compose.test.yml run --rm java21
 ```
 
