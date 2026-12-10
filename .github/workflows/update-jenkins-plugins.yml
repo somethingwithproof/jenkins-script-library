@@ -75,6 +75,4 @@ jobs:
           fi
           # Pushes and pull requests made with GITHUB_TOKEN do not start other
           # workflows, so run the checks that cover these manifests explicitly.
-          for workflow in ci.yml gradle.yml gradle-tests.yml; do
-            gh workflow run "$workflow" --ref "$BRANCH"
-          done
+          gh workflow run ci.yml --ref "$BRANCH"

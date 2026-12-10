@@ -12,6 +12,8 @@
 </details>
 <!-- translations:end -->
 
+अंग्रेज़ी [README](../../../README.md) ही आधिकारिक संस्करण है।
+
 # Jenkins Script Library
 
 [![CI](https://github.com/somethingwithproof/jenkins-script-library/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/somethingwithproof/jenkins-script-library/actions/workflows/ci.yml)

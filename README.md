@@ -22,7 +22,7 @@
 
 `jenkins-script-library` is a Groovy library, Jenkins Pipeline shared library (`vars/`), and controller-side script suite for automating Jenkins operations. It is built for Jenkins administrators and platform engineers who manage jobs, plugins, credentials, backups, metrics, and cloud agents across AWS, Azure, Google Cloud, Kubernetes, and Oracle Cloud without maintaining ad-hoc Script Console snippets.
 
-The Gradle build compiles all 68 Groovy source files under `src/com/` and packages `resources/` against Jenkins LTS `2.590` and Groovy `3.0.25`. CI verifies the repository with 278 unit tests (262 Spock unit and validation tests plus 16 `JenkinsPipelineUnit` tests covering all 15 `vars/` steps) across Java 21 and Java 25, controller acceptance tests in a temporary Jenkins home (`./gradlew integrationTest`), Python unit tests for spot-capacity scripts, CodeNarc static analysis, release archive verification, SonarCloud analysis, and OpenSSF Scorecard checks.
+The Gradle build compiles the Groovy source files under `src/com/` and packages `resources/` against the Jenkins LTS release and Groovy version pinned in `build.gradle`. CI verifies the repository with unit tests across Java 21 and Java 25 (Spock unit and validation tests plus `JenkinsPipelineUnit` tests covering every `vars/` step), controller acceptance tests in a temporary Jenkins home (`./gradlew integrationTest`), Python unit tests for spot-capacity scripts, CodeNarc static analysis, release archive verification, SonarCloud analysis, and OpenSSF Scorecard checks.
 
 ## Architectural Boundaries
 
@@ -73,7 +73,7 @@ jenkins-script-library/
 │   │   ├── util/                         # Static ErrorHandler, validation, string, and compatibility utilities
 │   │   └── utils/                        # Instance-based ErrorHandler with java.util.logging.Logger
 │   ├── test/
-│   │   ├── groovy/                       # 20 Spock and JenkinsPipelineUnit test specs (278 tests)
+│   │   ├── groovy/                       # Spock and JenkinsPipelineUnit test specs
 │   │   └── python/                       # Unittest suite for spot provisioning and verification
 │   ├── controller-test/                  # Jenkins controller acceptance tests (jenkins-test-harness)
 │   └── integration-test/                 # Integration test suite
@@ -521,7 +521,7 @@ Planned work not yet implemented:
 ### Gradle Commands
 
 ```bash
-# Clean, compile all 68 Groovy source files, run 278 Spock + JenkinsPipelineUnit tests, and run CodeNarc
+# Clean, compile all Groovy source files, run the Spock + JenkinsPipelineUnit tests, and run CodeNarc
 ./gradlew clean check
 
 # Compile and assemble JAR + ZIP/TAR.GZ distributions without running tests
@@ -530,7 +530,7 @@ Planned work not yet implemented:
 # Run Spock and JenkinsPipelineUnit tests only
 ./gradlew test
 
-# Run Python spot tests and Jenkins controller acceptance tests (Jenkins LTS 2.590)
+# Run Python spot tests and Jenkins controller acceptance tests
 ./gradlew integrationTest
 
 # Load every source, script and step on a real Jenkins controller in Docker (needs Docker)

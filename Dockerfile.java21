@@ -4,31 +4,19 @@
 # Jenkins Script Library Testing Image (Java 21)
 #
 # This Dockerfile creates an environment for testing the Jenkins Script Library
-# with Java 21. It includes Gradle and all necessary testing tools.
+# with Java 21. Gradle itself comes from the project's wrapper.
 
 FROM eclipse-temurin:21-jdk
-
-# Set environment variables
-ENV GRADLE_VERSION=8.14.2
 
 # Install required packages
 RUN apt-get update && apt-get install -y \
     curl \
-    unzip \
     git \
-    wget \
     jq \
     gosu \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Gradle
-RUN wget -q https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip -O /tmp/gradle.zip \
-    && unzip /tmp/gradle.zip -d /opt \
-    && ln -s /opt/gradle-${GRADLE_VERSION} /opt/gradle \
-    && rm /tmp/gradle.zip
-
-# Add to PATH
-ENV PATH="$PATH:/opt/gradle/bin"
+# Gradle comes from the project's wrapper (./gradlew), so the image needs no install.
 
 # Create directories with appropriate permissions
 RUN mkdir -p /app/build/reports /app/build/test-results /app/.gradle && \

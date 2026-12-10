@@ -3,22 +3,30 @@
 
 package com.github.thomasvincent.gradle
 
-import groovy.xml.XmlSlurper
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.testing.jacoco.plugins.JacocoPluginExtension
+import org.gradle.testing.jacoco.tasks.JacocoCoverageVerification
 import org.gradle.testing.jacoco.tasks.JacocoReport
 
 /**
  * Convention plugin for JaCoCo coverage configuration.
- * Sets up standard coverage thresholds and reporting formats.
+ * Applies JaCoCo, writes XML, CSV and HTML reports after the unit tests, and makes
+ * {@code check} fail when line or branch coverage of the unit test run drops below the
+ * minimums set here.
+ *
+ * The minimums are the measured coverage rounded down to a whole percent. Raise them as
+ * coverage improves; never lower them to make a build pass.
  */
 class JacocoConventionPlugin implements Plugin<Project> {
+    static final BigDecimal MINIMUM_LINE_COVERAGE = 0.27
+    static final BigDecimal MINIMUM_BRANCH_COVERAGE = 0.22
+
     void apply(Project project) {
         project.plugins.apply('jacoco')
 
         project.extensions.configure(JacocoPluginExtension) { extension ->
-            extension.toolVersion = '0.8.11'
+            extension.toolVersion = '0.8.16'
         }
 
         project.tasks.withType(JacocoReport).configureEach { task ->
@@ -28,30 +36,27 @@ class JacocoConventionPlugin implements Plugin<Project> {
                 html.required = true
                 html.outputLocation = project.layout.buildDirectory.dir('reports/jacoco/html')
             }
+        }
 
-            // Set up threshold rules
-            task.doLast {
-                reportCoverage(project)
+        project.tasks.named('test') { it.finalizedBy('jacocoTestReport') }
+
+        project.tasks.withType(JacocoCoverageVerification).configureEach { task ->
+            task.violationRules {
+                rule {
+                    limit {
+                        counter = 'LINE'
+                        value = 'COVEREDRATIO'
+                        minimum = MINIMUM_LINE_COVERAGE
+                    }
+                    limit {
+                        counter = 'BRANCH'
+                        value = 'COVEREDRATIO'
+                        minimum = MINIMUM_BRANCH_COVERAGE
+                    }
+                }
             }
         }
-    }
 
-    private static void reportCoverage(Project project) {
-        def coverageThreshold = 0.7 // 70%
-
-        def jacocoReportFile = project.file("${project.buildDir}/reports/jacoco/test/jacocoTestReport.xml")
-        if (!jacocoReportFile.exists()) {
-            return
-        }
-        def lines = new XmlSlurper().parse(jacocoReportFile).counter.find { it.@type == 'LINE' }
-        def covered = lines.@covered.toInteger()
-        def total = covered + lines.@missed.toInteger()
-        def coverageRatio = total > 0 ? covered / total : 0
-
-        if (coverageRatio < coverageThreshold) {
-            project.logger.warn("Code coverage is below threshold: ${(coverageRatio * 100).round(2)}% < ${(coverageThreshold * 100).round(2)}%")
-        } else {
-            project.logger.lifecycle("Code coverage: ${(coverageRatio * 100).round(2)}%")
-        }
+        project.tasks.named('check') { it.dependsOn('jacocoTestCoverageVerification') }
     }
 }

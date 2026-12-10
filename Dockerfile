@@ -12,7 +12,7 @@
 
 FROM jenkins/jenkins:2.580.3-lts-jdk21
 
-LABEL maintainer="you@example.com"
+LABEL maintainer="Thomas Vincent"
 LABEL description="Jenkins Script Library Dev Environment"
 
 USER root

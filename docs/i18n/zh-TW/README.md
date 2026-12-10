@@ -12,6 +12,8 @@
 </details>
 <!-- translations:end -->
 
+英文 [README](../../../README.md) 為權威版本。
+
 # Jenkins Script Library
 
 [![CI](https://github.com/somethingwithproof/jenkins-script-library/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/somethingwithproof/jenkins-script-library/actions/workflows/ci.yml)

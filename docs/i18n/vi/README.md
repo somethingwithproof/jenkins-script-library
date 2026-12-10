@@ -12,6 +12,8 @@
 </details>
 <!-- translations:end -->
 
+[README](../../../README.md) tiếng Anh là phiên bản chính thức.
+
 # Thư viện Script Jenkins
 
 [![CI](https://github.com/somethingwithproof/jenkins-script-library/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/somethingwithproof/jenkins-script-library/actions/workflows/ci.yml)

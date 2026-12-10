@@ -12,6 +12,8 @@
 </details>
 <!-- translations:end -->
 
+النسخة الإنجليزية من [README](../../../README.md) هي النسخة المعتمدة.
+
 # Jenkins Script Library
 
 [![CI](https://github.com/somethingwithproof/jenkins-script-library/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/somethingwithproof/jenkins-script-library/actions/workflows/ci.yml)

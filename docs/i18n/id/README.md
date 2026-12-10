@@ -12,6 +12,8 @@
 </details>
 <!-- translations:end -->
 
+[README](../../../README.md) bahasa Inggris adalah versi resmi.
+
 # Jenkins Script Library
 
 [![CI](https://github.com/somethingwithproof/jenkins-script-library/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/somethingwithproof/jenkins-script-library/actions/workflows/ci.yml)

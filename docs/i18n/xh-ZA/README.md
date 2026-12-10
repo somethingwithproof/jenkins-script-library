@@ -12,6 +12,8 @@
 </details>
 <!-- translations:end -->
 
+The English [README](../../../README.md) is the authoritative version.
+
 # Ithala leZikripthi ze-Jenkins
 
 [![CI](https://github.com/somethingwithproof/jenkins-script-library/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/somethingwithproof/jenkins-script-library/actions/workflows/ci.yml)
