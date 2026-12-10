@@ -51,8 +51,10 @@ def call(Map args = [:]) {
     String path = performBackupNonCps((args.destinationDir ?: args.destination) as String,
         includeJobs, includePlugins, includeNodes, compress, args.destinationDir != null)
     if (archive) {
-        TaskListener listener = getContext(TaskListener)
-        archiveBackup(currentBuild.rawBuild, listener, path)
+        // Resolve the build from the step context instead of currentBuild.rawBuild, which needs
+        // script approval in a sandbox. Both are passed as call arguments, not stored in locals,
+        // so no non-Serializable object is held in the CPS frame across the echo step below.
+        archiveBackup(getContext(Run), getContext(TaskListener), path)
     }
     echo "[backupJenkinsConfig] Created ${path}"
     return path

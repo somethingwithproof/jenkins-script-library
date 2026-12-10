@@ -589,7 +589,7 @@ class PipelineMetricsCollector extends AbstractDescribableImpl<PipelineMetricsCo
 
             jenkins.util.Timer.get().schedule({
                 try {
-                    ACLContext ctx = ACL.as(ACL.SYSTEM)
+                    ACLContext ctx = ACL.as2(ACL.SYSTEM2)
                     try {
                         LISTENER_LOGGER.log(Level.FINE, "Collected metrics for {0} #{1} (duration={2}ms, result={3})",
                             [jobName, buildNumber, duration, result] as Object[])
