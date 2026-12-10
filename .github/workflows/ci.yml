@@ -15,15 +15,16 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+permissions:
+  contents: read
 
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15  # Prevent hung jobs
+    timeout-minutes: 20  # Prevent hung jobs
     permissions:
       contents: read
-      checks: write
-      security-events: write
+      checks: write  # publish the JUnit report
 
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -38,31 +39,32 @@ jobs:
 
     - name: Setup Gradle
       uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
-      with:
-        gradle-version: 8.14.2
 
-    - name: Lint with CodeNarc
-      run: ./gradlew codenarcMain --no-daemon
+    # build runs the unit tests and CodeNarc on main, test and liveTest sources.
+    - name: Build, lint and run unit tests
+      run: ./gradlew build --no-daemon --warning-mode all
 
     - name: Verify release archives and JAR
-      run: ./gradlew verifyRelease -PreleaseTag=v0.0.0-ci
-
-    - name: Run unit tests
-      run: ./gradlew test --no-daemon
+      run: ./gradlew verifyRelease -PreleaseTag=v0.0.0-ci --no-daemon
 
     - name: Validate Declarative Pipelines and test controller restart
       run: ./gradlew integrationTest --no-daemon
 
-    - name: Check for Hardcoded Credentials
-      run: |
-        # Check for hardcoded credentials - exclude build-logic, vendor, and common patterns
-        if grep -r --include="*.groovy" -E "(password|token|secret)\s*=\s*['\"][^'\"]{8,}['\"]" . \
-           | grep -v "build-logic\|vendor\|propName\|Credential\|getenv\|resolve\|variable"; then
-          echo "Warning: Potential hardcoded credentials found"
-          exit 1
-        else
-          echo "No hardcoded credentials found"
-        fi
+    - name: Publish Test Report
+      uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce # v6
+      if: always()
+      with:
+        report_paths: |
+          **/build/test-results/test/TEST-*.xml
+          **/build/test-results/integrationTest/TEST-*.xml
+
+    - name: Upload Coverage Report
+      if: always()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      with:
+        name: jacoco-report
+        path: build/reports/jacoco/
+        if-no-files-found: ignore
 
     - name: Check for Jenkins Best Practices
       run: |
@@ -79,6 +81,45 @@ jobs:
         else
           echo "Logging check passed"
         fi
+
+  java25:
+    # The library's tests on the newest JDK; the test job covers Java 21.
+    name: Unit tests (Java 25)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      with:
+        persist-credentials: false
+
+    - name: Create the bind-mounted build directories
+      run: mkdir -p build/test-results build/reports build/classes build/tmp .gradle
+
+    - name: Build the Java 25 test image
+      run: docker compose -f docker-compose.test.yml build java25
+
+    - name: Run unit tests on Java 25
+      run: |
+        docker compose -f docker-compose.test.yml run --rm \
+          -e DOCKER_USER_ID="$(id -u)" \
+          -e DOCKER_GROUP_ID="$(id -g)" \
+          java25 ./gradlew test --no-daemon
+
+    - name: Upload the Java 25 test results
+      if: always()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      with:
+        name: test-results-java25
+        path: |
+          build/reports/tests/test/**
+          build/test-results/test/**
+
+    - name: Clean up Docker resources
+      if: always()
+      run: docker compose -f docker-compose.test.yml down -v --remove-orphans
 
   live:
     # Loads the library on a real Jenkins controller in Docker, with real cloud plugins.

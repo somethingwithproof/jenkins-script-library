@@ -8,6 +8,9 @@ on:
     branches: [ main ]
   pull_request:
     branches: [ main ]
+  schedule:
+    - cron: '0 0 * * 0'  # Weekly on Sundays, to catch newly published advisories
+  workflow_dispatch: # Allow manual execution
 
 # Cancel previous runs on the same PR
 concurrency:
@@ -166,6 +169,15 @@ jobs:
 
           # Run the improved security scan
           ./scan_secrets.sh
+
+      - name: Flag unsafe system calls
+        run: |
+          # Advisory only: report direct process-exit and shell-out calls for review.
+          if grep -rn --include="*.groovy" -E "(System\.exit|Runtime\.exec)" .; then
+            echo "Warning: potentially unsafe system calls found"
+          else
+            echo "No unsafe system calls found"
+          fi
 
       - name: Run OWASP Dependency Check
         run: |
