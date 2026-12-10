@@ -36,15 +36,17 @@ import java.util.zip.ZipOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import groovy.json.JsonBuilder
-import groovy.json.JsonSlurper
+import groovy.json.JsonSlurperClassic
 
 import com.github.thomasvincent.jenkinsscripts.util.ValidationUtils
 import com.github.thomasvincent.jenkinsscripts.util.ErrorHandler
 
 import java.util.logging.Level
 import java.util.logging.Logger
-import java.text.SimpleDateFormat
-import java.text.ParseException
+import java.time.OffsetDateTime
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.time.DateTimeException
 
 /**
  * Manages archival and restoration of Jenkins jobs.
@@ -56,18 +58,11 @@ import java.text.ParseException
  */
 class JobArchivalManager {
     private static final Logger LOGGER = Logger.getLogger(JobArchivalManager.class.getName())
-    // Built per call: SimpleDateFormat is not thread-safe, and a ThreadLocal fed by a
-    // closure cannot be used from Pipeline, which rewrites closures in field initializers.
-    @NonCPS
-    private static SimpleDateFormat filenameDateFormat() {
-        return new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss")
-    }
-    // Built per call: SimpleDateFormat is not thread-safe, and a ThreadLocal fed by a
-    // closure cannot be used from Pipeline, which rewrites closures in field initializers.
-    @NonCPS
-    private static SimpleDateFormat metadataTimestampFormat() {
-        return new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ")
-    }
+    // DateTimeFormatter is immutable and thread-safe, so shared instances are fine. They are
+    // zone-less; callers format a ZonedDateTime in the JVM default zone, as SimpleDateFormat did.
+    private static final DateTimeFormatter FILENAME_TIMESTAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss")
+    // "xx" renders the offset as +0000, matching SimpleDateFormat's "Z" pattern letter.
+    private static final DateTimeFormatter METADATA_TIMESTAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssxx")
 
     private final Jenkins jenkins
     private final File archiveDir
@@ -129,7 +124,7 @@ class JobArchivalManager {
 
         return ErrorHandler.withErrorHandling("archiving job ${jobName}", {
             // Create archive file name
-            String fileTimestamp = filenameDateFormat().format(new Date())
+            String fileTimestamp = FILENAME_TIMESTAMP.format(ZonedDateTime.now())
             String safeJobName = jobName.replaceAll("[^a-zA-Z0-9.-]", "_")
             String archiveFileName = "${safeJobName}_${fileTimestamp}.zip"
             File archiveFile = new File(archiveDir, archiveFileName)
@@ -323,9 +318,7 @@ class JobArchivalManager {
     @NonCPS
     Map<String, Date> findInactiveJobs(int daysThreshold) {
         Map<String, Date> inactiveJobs = [:]
-        Calendar threshold = Calendar.instance
-        threshold.add(Calendar.DAY_OF_YEAR, -daysThreshold)
-        Date thresholdDate = threshold.time
+        Date thresholdDate = Date.from(ZonedDateTime.now().minusDays(daysThreshold).toInstant())
 
         jenkins.getAllItems(Job.class).each { job ->
             def lastBuild = job.getLastBuild()
@@ -446,7 +439,7 @@ class JobArchivalManager {
     private Map<String, Object> createArchiveMetadata(Job job, String reason, Map<String, String> metadata) {
         Map<String, Object> archiveMetadata = [
             jobName: job.fullName,
-            timestamp: metadataTimestampFormat().format(new Date()), // Use standardized format
+            timestamp: METADATA_TIMESTAMP.format(ZonedDateTime.now()), // Use standardized format
             reason: reason,
             jenkinsVersion: jenkins.version,
             lastBuild: job.getLastBuild()?.getNumber() ?: "None",
@@ -515,7 +508,7 @@ class JobArchivalManager {
                         baos.write(buffer, 0, bytesRead)
                     }
                     String metadataJson = baos.toString("UTF-8")
-                    metadata = new JsonSlurper().parseText(metadataJson)
+                    metadata = new JsonSlurperClassic().parseText(metadataJson)
                     if (metadataOnly) {
                         break
                     }
@@ -614,9 +607,8 @@ class JobArchivalManager {
         }
 
         try {
-            // Use the defined SimpleDateFormat to parse
-            return metadataTimestampFormat().parse(dateStr)
-        } catch (ParseException e) { // Be specific with exception for known format
+            return Date.from(OffsetDateTime.parse(dateStr, METADATA_TIMESTAMP).toInstant())
+        } catch (DateTimeException | IllegalArgumentException e) { // Unparseable or out-of-range timestamp
             LOGGER.log(Level.WARNING, "Error parsing date string '${dateStr}' with standard format: ${e.getMessage()}. Attempting fallback.", e)
             // Attempt fallback for old format (Date.toString()) - this is best-effort
             try {
@@ -625,9 +617,6 @@ class JobArchivalManager {
                 LOGGER.log(Level.WARNING, "Fallback parsing of date string '${dateStr}' also failed: ${iae.getMessage()}. Using current date.", iae)
                 return new Date()
             }
-        } catch (Exception e) { // Catch other unexpected exceptions during parsing
-            LOGGER.log(Level.WARNING, "Unexpected error parsing date string '${dateStr}': ${e.getMessage()}. Using current date as fallback.", e)
-            return new Date()
         }
     }
 }

@@ -19,6 +19,7 @@ import jenkins.model.Jenkins
 
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
+import java.util.logging.Level
 import java.util.logging.Logger
 
 /**
@@ -125,7 +126,10 @@ class PrometheusMetricsExporter {
         }
 
         lastBuildTimestamp.put(jobName, System.currentTimeMillis())
-        LOGGER.fine("Recorded build completion: ${jobName} - ${result} in ${durationMs}ms")
+        // Runs once per build, so skip building the message when FINE is off.
+        if (LOGGER.isLoggable(Level.FINE)) {
+            LOGGER.fine("Recorded build completion: ${jobName} - ${result} in ${durationMs}ms")
+        }
     }
 
     /**

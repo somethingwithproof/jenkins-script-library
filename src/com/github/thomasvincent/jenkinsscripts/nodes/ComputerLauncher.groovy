@@ -148,6 +148,8 @@ class ComputerLauncher {
                 Thread.currentThread().interrupt()
                 LOGGER.warning("Interrupted while waiting for computer ${computer.name} to start.")
             } catch (Exception e) {
+                // A failed or cancelled connect attempt (ExecutionException, CancellationException) or any
+                // other error is logged, and the remaining computers are still awaited.
                 ErrorHandler.handleError("starting computer ${computer.name}", e, LOGGER)
             }
         }

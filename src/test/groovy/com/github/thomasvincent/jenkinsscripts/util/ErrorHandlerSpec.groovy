@@ -119,6 +119,44 @@ class ErrorHandlerSpec extends Specification {
         logHandler.records[0].level == Level.SEVERE
     }
 
+    def "withErrorHandling 3-arg overload passes an interrupt through without logging it as a failure"() {
+        when:
+        ErrorHandler.withErrorHandling("Waiting", { throw new InterruptedException("aborted") }, testLogger)
+
+        then:
+        thrown(InterruptedException)
+        Thread.interrupted()  // flag restored; this also clears it for later tests
+        logHandler.records.isEmpty()
+    }
+
+    def "withErrorHandling 4-arg overload rethrows an interrupt instead of returning the default"() {
+        when:
+        ErrorHandler.withErrorHandling("Waiting", { throw new InterruptedException("aborted") }, testLogger, "default")
+
+        then:
+        thrown(InterruptedException)
+        Thread.interrupted()
+    }
+
+    def "utils.ErrorHandler keeps InterruptedException instead of wrapping it or returning the default"() {
+        given:
+        def handler = new com.github.thomasvincent.jenkinsscripts.utils.ErrorHandler(testLogger)
+
+        when: "withErrorHandling would otherwise wrap it in RuntimeException"
+        handler.withErrorHandling("Waiting") { throw new InterruptedException("aborted") }
+
+        then:
+        thrown(InterruptedException)
+        Thread.interrupted()
+
+        when: "withErrorRecovery would otherwise return the default"
+        handler.withErrorRecovery("Waiting", "default") { throw new InterruptedException("aborted") }
+
+        then:
+        thrown(InterruptedException)
+        Thread.interrupted()
+    }
+
     @Unroll
     def "formatErrorMessage handles #scenario correctly"() {
         when: "formatting error message"

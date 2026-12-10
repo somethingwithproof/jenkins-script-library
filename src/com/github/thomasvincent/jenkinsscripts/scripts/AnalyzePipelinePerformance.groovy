@@ -46,7 +46,9 @@ import org.jenkinsci.plugins.workflow.actions.ThreadNameAction
 import com.github.thomasvincent.jenkinsscripts.util.CliBuilder
 import groovy.json.JsonOutput
 
-import java.text.SimpleDateFormat
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.logging.Level
 import java.util.logging.Logger
 
@@ -268,7 +270,7 @@ def analyzeBuild(WorkflowRun build, int thresholdSeconds) {
 
         def buildData = [
             number: build.number,
-            timestamp: new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date(build.startTimeInMillis)),
+            timestamp: DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").format(Instant.ofEpochMilli(build.startTimeInMillis).atZone(ZoneId.systemDefault())),
             duration: build.duration,
             result: build.result?.toString() ?: "IN_PROGRESS",
             stages: []

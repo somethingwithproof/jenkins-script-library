@@ -47,7 +47,9 @@ import groovy.json.JsonOutput
 
 import java.util.logging.Level
 import java.util.logging.Logger
-import java.text.SimpleDateFormat
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 /**
  * Analyzes and optimizes Jenkins agent resource utilization.
@@ -327,7 +329,7 @@ def analyzeResourceUtilization(Jenkins jenkins) {
             items: queueItems.collect { [
                 id: it.id,
                 name: it.task.name,
-                inQueueSince: new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date(it.inQueueSince)),
+                inQueueSince: DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").format(Instant.ofEpochMilli(it.inQueueSince).atZone(ZoneId.systemDefault())),
                 waitTime: System.currentTimeMillis() - it.inQueueSince,
                 why: it.why ?: "Unknown"
             ]},

@@ -66,7 +66,7 @@ class JobCleaner {
      * Creates a JobCleaner with specified parameters.
      *
      * ```groovy
-     * def cleaner = new JobCleaner(Jenkins.instance, 'my-job', true)
+     * def cleaner = new JobCleaner(Jenkins.get(), 'my-job', true)
      * cleaner.clean()  // Cleans job and resets build number to 1
      * ```
      *
@@ -94,12 +94,12 @@ class JobCleaner {
      *
      * ```groovy
      * // Basic cleaning without build reset
-     * def basicCleaner = new JobCleaner(Jenkins.instance, 'deploy-job')
+     * def basicCleaner = new JobCleaner(Jenkins.get(), 'deploy-job')
      * basicCleaner.clean()
      *
      * // Clean with custom limits (first 50 builds, reset to build #1)
      * def advancedCleaner = new JobCleaner(
-     *     Jenkins.instance,
+     *     Jenkins.get(),
      *     'test-job',
      *     true,       // Reset build number
      *     10,         // Max 10 jobs in folder
@@ -198,7 +198,10 @@ class JobCleaner {
 
             if (deleted) {
                 deletedCount++
-                LOGGER.fine("Deleted build ${build.number} for job ${project.name}")
+                // Per-build, so skip building the message when FINE is off.
+                if (LOGGER.isLoggable(Level.FINE)) {
+                    LOGGER.fine("Deleted build ${build.number} for job ${project.name}")
+                }
             }
         }
 
