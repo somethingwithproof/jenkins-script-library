@@ -8,6 +8,18 @@ import spock.lang.Unroll
 
 class CostReportSpec extends Specification {
 
+    // Recommendation messages use String.format, so the decimal separator follows the default locale.
+    private Locale savedFormatLocale
+
+    def setup() {
+        savedFormatLocale = Locale.getDefault(Locale.Category.FORMAT)
+        Locale.setDefault(Locale.Category.FORMAT, Locale.US)
+    }
+
+    def cleanup() {
+        Locale.setDefault(Locale.Category.FORMAT, savedFormatLocale)
+    }
+
     @Unroll
     def "extractLabelValue reads '#key' from '#labels'"() {
         expect:
