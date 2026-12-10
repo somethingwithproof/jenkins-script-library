@@ -137,12 +137,14 @@ class SecurityScanFormatter {
      * @return Formatted duration string
      */
     static def formatDuration(long durationMs) {
-        def seconds = durationMs / 1000
-        def minutes = (int)(seconds / 60)
-        def hours = (int)(minutes / 60)
+        // Integer arithmetic: Groovy's "/" yields a BigDecimal, and "%" on a BigDecimal throws
+        // UnsupportedOperationException.
+        long totalSeconds = durationMs.intdiv(1000L)
+        int minutes = (int) (totalSeconds.intdiv(60L))
+        int hours = minutes.intdiv(60)
 
         minutes = minutes % 60
-        seconds = seconds % 60
+        BigDecimal seconds = new BigDecimal(durationMs % 60000L).movePointLeft(3)
 
         if (hours > 0) {
             return String.format("%dh %02dm %02ds", hours, minutes, (int)seconds)
