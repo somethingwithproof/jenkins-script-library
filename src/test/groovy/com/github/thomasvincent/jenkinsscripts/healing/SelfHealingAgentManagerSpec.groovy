@@ -10,7 +10,10 @@ import hudson.slaves.SlaveComputer
 import jenkins.model.Jenkins
 import spock.lang.Specification
 import spock.lang.Subject
+import spock.lang.Unroll
 
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.util.concurrent.CompletableFuture
 
 @Subject(SelfHealingAgentManager)
@@ -332,5 +335,42 @@ class SelfHealingAgentManagerSpec extends Specification {
 
         cleanup:
         manager.stop()
+    }
+
+    @Unroll
+    def "history stamps match Date.toString() in #zone"() {
+        given:
+        TimeZone previous = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone(zone))
+
+        when:
+        ZonedDateTime when = ZonedDateTime.ofInstant(java.time.Instant.ofEpochMilli(millis), ZoneId.systemDefault())
+
+        then:
+        SelfHealingAgentManager.AgentHealthState.stamp(when) == new Date(millis).toString()
+
+        cleanup:
+        TimeZone.setDefault(previous)
+
+        where:
+        zone                  | millis
+        'UTC'                 | 1767225600000L  // 2026-01-01, single-digit day
+        'America/Los_Angeles' | 1783000000000L  // DST
+        'America/Los_Angeles' | 1767225600000L  // standard time
+        'Europe/Berlin'       | 1772000000000L
+        'Asia/Kolkata'        | 1773000000000L
+    }
+
+    def "addWarning and addRecoveryEvent prefix entries with a bracketed timestamp"() {
+        given:
+        def state = new SelfHealingAgentManager.AgentHealthState('a')
+
+        when:
+        state.addWarning('low disk')
+        state.addRecoveryEvent('restarted')
+
+        then:
+        state.warnings[0] ==~ /\[\w{3} \w{3} \d{2} \d{2}:\d{2}:\d{2} \S+ \d{4}\] low disk/
+        state.recoveryHistory[0] ==~ /\[\w{3} \w{3} \d{2} \d{2}:\d{2}:\d{2} \S+ \d{4}\] restarted/
     }
 }

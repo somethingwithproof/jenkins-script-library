@@ -18,6 +18,9 @@ import hudson.slaves.OfflineCause
 import hudson.slaves.SlaveComputer
 import jenkins.model.Jenkins
 
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import java.util.concurrent.CancellationException
 import java.util.concurrent.CompletionStage
 import java.util.concurrent.ConcurrentHashMap
@@ -679,6 +682,17 @@ class SelfHealingAgentManager {
         final List<String> warnings = []
         final List<String> recoveryHistory = []
 
+        // Same layout and English names as Date.toString(). Kept as a static final field so no
+        // formatter is held in CPS-serialized state; the zone is taken per call from the default zone.
+        private static final DateTimeFormatter STAMP_FORMAT =
+            DateTimeFormatter.ofPattern('EEE MMM dd HH:mm:ss zzz yyyy', Locale.US)
+
+        /** Formats a timestamp exactly as {@code Date.toString()} would in the same zone. */
+        @NonCPS
+        static String stamp(ZonedDateTime when) {
+            return STAMP_FORMAT.format(when)
+        }
+
         AgentHealthState(String agentName) {
             this.agentName = agentName
         }
@@ -726,7 +740,7 @@ class SelfHealingAgentManager {
         @NonCPS
         void addWarning(String warning) {
             synchronized (warnings) {
-                warnings.add("[${new Date()}] ${warning}".toString())
+                warnings.add("[${stamp(ZonedDateTime.now())}] ${warning}".toString())
                 if (warnings.size() > 10) {
                     warnings.remove(0)
                 }
@@ -736,7 +750,7 @@ class SelfHealingAgentManager {
         @NonCPS
         void addRecoveryEvent(String event) {
             synchronized (recoveryHistory) {
-                recoveryHistory.add("[${new Date()}] ${event}".toString())
+                recoveryHistory.add("[${stamp(ZonedDateTime.now())}] ${event}".toString())
                 if (recoveryHistory.size() > 20) {
                     recoveryHistory.remove(0)
                 }
