@@ -69,9 +69,37 @@ class UpdateTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             updater.update('git:5.11.1\n# late comment\n', 'name', PLUGINS)
 
-    def test_version_key_reads_leading_numeric_components(self):
-        self.assertEqual(updater.version_key('4.5.14-269.vfa_2321039a_83'), (4, 5, 14, 269))
-        self.assertEqual(updater.version_key('1521.v1e4763284417'), (1521,))
+    def test_version_key_separates_upstream_release_from_build_number(self):
+        self.assertEqual(updater.version_key('4.5.14-269.vfa_2321039a_83'), ((4, 5, 14), (269,)))
+        self.assertEqual(updater.version_key('1521.v1e4763284417'), ((1521,), ()))
+
+    def test_extra_upstream_component_is_not_compared_with_a_build_number(self):
+        key = updater.version_key
+        self.assertLess(key('2.30.1.86-305.vabc'), key('2.30.1.86.2-310.vdef'))
+        self.assertLess(key('4.5.14-269.vfa'), key('4.5.14.1-100.vab'))
+        self.assertLess(key('2.30.1.86.2-310.v4655f6742752'), key('2.30.1.87-312.v7904f076cdfd'))
+
+    def test_reports_a_pin_newer_than_the_update_center(self):
+        new_text, changes = updater.update('git:6.0.0\n', 'name', PLUGINS)
+        self.assertEqual(new_text, 'git:6.0.0\nscm-api:704.v3ce5c542825a_\nstructs:362.va_b_695ef4fdf9\n')
+        self.assertIn("git: pinned 6.0.0 is newer than the update center's 5.11.1, left as is", changes)
+
+    def test_reports_a_required_dependency_missing_from_the_update_center(self):
+        plugins = dict(PLUGINS, solo={'version': '2.0', 'gav': 'org.example:solo:2.0',
+                                      'dependencies': [{'name': 'gone', 'optional': False}]})
+        new_text, changes = updater.update('solo:2.0\n', 'name', plugins)
+        self.assertEqual(new_text, 'solo:2.0\n')
+        self.assertIn('gone: required by solo but not in the update center, not added', changes)
+
+    def test_sort_order_follows_line_text(self):
+        plugins = dict(PLUGINS, **{
+            'credentials': {'version': '1522.v3', 'gav': 'x:credentials:1522.v3', 'dependencies': []},
+            'credentials-binding': {'version': '700.v1', 'gav': 'x:credentials-binding:700.v1',
+                                    'dependencies': [{'name': 'structs', 'optional': False}]}})
+        text = 'credentials-binding:700.v1\ncredentials:1522.v3\n'
+        new_text, _ = updater.update(text, 'name', plugins)
+        self.assertEqual(new_text.splitlines(), ['credentials-binding:700.v1', 'credentials:1522.v3',
+                                                 'structs:362.va_b_695ef4fdf9'])
 
 
 if __name__ == '__main__':

@@ -27,13 +27,22 @@ MANIFESTS = [
 
 
 def version_key(version):
-    """Leading numeric components, e.g. '4.5.14-269.vfa_2' -> (4, 5, 14, 269)."""
-    key = []
-    for token in re.split(r'[.-]', version):
-        if not token.isdigit():
-            break
-        key.append(int(token))
-    return tuple(key)
+    """Compare the upstream release first, then the Jenkins build number.
+
+    '4.5.14-269.vfa_2' -> ((4, 5, 14), (269,)) and '1521.v1e47' -> ((1521,), ()),
+    so an extra upstream component is never weighed against a build number.
+    """
+    upstream, _, build = version.partition('-')
+
+    def numbers(text):
+        key = []
+        for token in text.split('.'):
+            if not token.isdigit():
+                break
+            key.append(int(token))
+        return tuple(key)
+
+    return numbers(upstream), numbers(build)
 
 
 def core_version(path, pattern):
@@ -71,14 +80,14 @@ def parse(text, kind):
     return header, entries
 
 
+def entry_line(kind, name, entry):
+    if kind == 'gav':
+        return f"{entry['group']}:{name}:{entry['version']}"
+    return f"{name}:{entry['version']}"
+
+
 def render(header, entries, kind, order):
-    lines = list(header)
-    for name in order:
-        entry = entries[name]
-        if kind == 'gav':
-            lines.append(f"{entry['group']}:{name}:{entry['version']}")
-        else:
-            lines.append(f"{name}:{entry['version']}")
+    lines = list(header) + [entry_line(kind, name, entries[name]) for name in order]
     return '\n'.join(lines) + '\n'
 
 
@@ -86,7 +95,9 @@ def update(text, kind, plugins):
     """Return the updated manifest text and a list of human-readable changes."""
     header, entries = parse(text, kind)
     original_order = list(entries)
-    was_sorted = original_order == sorted(original_order)
+    # Manifests are sorted by line text ('credentials-binding:' before 'credentials:').
+    original_lines = [entry_line(kind, name, entries[name]) for name in original_order]
+    was_sorted = original_lines == sorted(original_lines)
     changes = []
 
     for name, entry in entries.items():
@@ -94,16 +105,24 @@ def update(text, kind, plugins):
         if latest is None:
             changes.append(f'{name}: not in the update center, left at {entry["version"]}')
             continue
-        if latest['version'] != entry['version'] and version_key(latest['version']) >= version_key(entry['version']):
-            changes.append(f'{name}: {entry["version"]} -> {latest["version"]}')
-            entry['version'] = latest['version']
+        if latest['version'] == entry['version']:
+            continue
+        if version_key(latest['version']) < version_key(entry['version']):
+            changes.append(f'{name}: pinned {entry["version"]} is newer than the update center\'s '
+                           f'{latest["version"]}, left as is')
+            continue
+        changes.append(f'{name}: {entry["version"]} -> {latest["version"]}')
+        entry['version'] = latest['version']
 
     pending = list(entries)
     while pending:
         name = pending.pop()
         for dependency in plugins.get(name, {}).get('dependencies', []):
             dep = dependency['name']
-            if dependency.get('optional') or dep in entries or dep not in plugins:
+            if dependency.get('optional') or dep in entries:
+                continue
+            if dep not in plugins:
+                changes.append(f'{dep}: required by {name} but not in the update center, not added')
                 continue
             group = plugins[dep]['gav'].split(':')[0]
             entries[dep] = {'group': group, 'version': plugins[dep]['version']}
@@ -111,7 +130,10 @@ def update(text, kind, plugins):
             pending.append(dep)
 
     added = [name for name in entries if name not in original_order]
-    order = sorted(entries) if was_sorted else original_order + added
+    if was_sorted:
+        order = sorted(entries, key=lambda name: entry_line(kind, name, entries[name]))
+    else:
+        order = original_order + added
     return render(header, entries, kind, order), changes
 
 

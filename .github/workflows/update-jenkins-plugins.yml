@@ -39,8 +39,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet -- config/controller-test-plugins.txt src/live-test/plugins.txt; then
+          manifests=(config/controller-test-plugins.txt src/live-test/plugins.txt)
+          number=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          if git diff --quiet -- "${manifests[@]}"; then
             echo 'Plugin manifests are up to date.'
+            if [ -n "$number" ]; then
+              gh pr close "$number" --delete-branch --comment 'main already has these plugin versions.'
+            fi
+            exit 0
+          fi
+          # Leave the branch, the pull request and its checks alone when the
+          # updates match what the open pull request already proposes.
+          if [ -n "$number" ] && git fetch --quiet origin "$BRANCH" &&
+             git diff --quiet FETCH_HEAD -- "${manifests[@]}"; then
+            echo "Pull request #$number already has these updates."
             exit 0
           fi
           {
@@ -52,10 +64,9 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git switch -C "$BRANCH"
-          git add config/controller-test-plugins.txt src/live-test/plugins.txt
+          git add "${manifests[@]}"
           git commit -s -m 'chore(deps): update pinned Jenkins plugins'
           git push --force origin "$BRANCH"
-          number=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
           if [ -n "$number" ]; then
             gh pr edit "$number" --body-file "$RUNNER_TEMP/body.md"
           else
