@@ -33,7 +33,7 @@ import hudson.model.Job
 import hudson.model.Run
 import hudson.model.Result
 import java.util.Date
-import java.text.SimpleDateFormat
+import java.time.ZonedDateTime
 
 import com.github.thomasvincent.jenkinsscripts.util.ValidationUtils
 import com.github.thomasvincent.jenkinsscripts.util.ErrorHandler
@@ -107,9 +107,7 @@ class JobHealthAnalyzer {
             JobHealthReport report = new JobHealthReport(job.fullName)
 
             // Calculate date cutoff
-            Calendar calendar = Calendar.instance
-            calendar.add(Calendar.DAY_OF_YEAR, -daysToAnalyze)
-            Date cutoffDate = calendar.time
+            Date cutoffDate = Date.from(ZonedDateTime.now().minusDays(daysToAnalyze).toInstant())
 
             // Get builds to analyze
             List<Run> builds = getBuildsForAnalysis(job, cutoffDate)

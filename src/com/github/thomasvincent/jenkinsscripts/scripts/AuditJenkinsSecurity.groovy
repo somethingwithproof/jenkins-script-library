@@ -216,7 +216,7 @@ String generateTextReport(List findings) {
 
     reportBuilder.append("Jenkins Security Audit Report\n")
     reportBuilder.append("============================\n")
-    reportBuilder.append("Generated on: ${new Date().format('yyyy-MM-dd HH:mm:ss')}\n\n")
+    reportBuilder.append("Generated on: ${java.time.format.DateTimeFormatter.ofPattern('yyyy-MM-dd HH:mm:ss').format(java.time.ZonedDateTime.now())}\n\n")
 
     // Summary
     reportBuilder.append("Summary:\n")
@@ -253,11 +253,11 @@ String generateTextReport(List findings) {
  * @return a JSON string containing the report
  */
 String generateJsonReport(List findings) {
-    def timestamps = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'")
-    timestamps.timeZone = TimeZone.getTimeZone("UTC")
+    def timestamps = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss'Z'")
+        .withZone(java.time.ZoneOffset.UTC)
     // A plain map: inside a JsonBuilder closure, "findings" names both the key and the list.
     def report = [
-        timestamp: timestamps.format(new Date()),
+        timestamp: timestamps.format(java.time.Instant.now()),
         summary: [
             total: findings.size(),
             byCategory: findings.groupBy { it.category }.collectEntries { k, v -> [(k.toString()): v.size()] },
@@ -269,7 +269,7 @@ String generateJsonReport(List findings) {
                 category: finding.category.toString(),
                 severity: finding.severity.toString(),
                 description: finding.description,
-                timestamp: timestamps.format(finding.timestamp)
+                timestamp: timestamps.format(finding.timestamp.toInstant())
             ]
         }
     ]

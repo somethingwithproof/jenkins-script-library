@@ -36,6 +36,8 @@ import hudson.security.AuthorizationStrategy
 import org.springframework.security.core.userdetails.UsernameNotFoundException
 //import hudson.plugins.warnings.PluginsUtils
 
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 import java.util.logging.Logger
 import java.io.IOException
 
@@ -54,6 +56,9 @@ class JenkinsSecurityAuditor {
 
     private final Jenkins jenkins
     private List<SecurityFinding> findings = []
+
+    // Immutable and thread-safe, unlike SimpleDateFormat; the zone is applied per call.
+    private static final DateTimeFormatter REPORT_TIMESTAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
 
     // Security finding categories
     enum FindingCategory {
@@ -542,7 +547,7 @@ class JenkinsSecurityAuditor {
             </head>
             <body>
                 <h1>Jenkins Security Audit Report</h1>
-                <p>Generated on ${new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date())}</p>
+                <p>Generated on ${REPORT_TIMESTAMP.format(ZonedDateTime.now())}</p>
 
                 <div class="summary">
                     <h2>Summary</h2>

@@ -36,7 +36,9 @@ import jenkins.model.Jenkins
 import com.github.thomasvincent.jenkinsscripts.util.ValidationUtils
 import com.github.thomasvincent.jenkinsscripts.util.ErrorHandler
 
-import java.text.SimpleDateFormat
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.logging.Level
 import java.util.logging.Logger
 
@@ -63,11 +65,13 @@ import java.util.logging.Logger
 class SlaveInfoManager {
 
     private static final Logger LOGGER = Logger.getLogger(SlaveInfoManager.class.getName())
-    // Built per call: SimpleDateFormat is not thread-safe, and a ThreadLocal fed by a
-    // closure cannot be used from Pipeline, which rewrites closures in field initializers.
+    // DateTimeFormatter is immutable and thread-safe, so one shared instance is fine. It is
+    // zone-less; formatTime() applies the JVM default zone per call, as SimpleDateFormat did.
+    private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+
     @NonCPS
-    private static SimpleDateFormat dateFormatter() {
-        return new SimpleDateFormat("yyyy-MM-dd HH:mm")
+    private static String formatTime(Instant instant) {
+        return TIME_FORMAT.format(instant.atZone(ZoneId.systemDefault()))
     }
 
     private final Jenkins jenkins
@@ -218,7 +222,7 @@ class SlaveInfoManager {
                     privateIp: instance.getPrivateIpAddress(),
                     publicIp: instance.getPublicIpAddress(),
                     amiId: instance.getImageId(),
-                    launchTime: instance.getLaunchTime() ? dateFormatter().format(instance.getLaunchTime()) : null,
+                    launchTime: instance.getLaunchTime() ? formatTime(instance.getLaunchTime().toInstant()) : null,
                     state: instance.getState()?.getName(),
                     tags: instance.getTags()?.collectEntries { [(it.key): it.value] }
                 ]
@@ -238,14 +242,14 @@ class SlaveInfoManager {
      * Uses Groovy's safe navigation operator for clean null handling.
      *
      * ```groovy
-     * // Connection time is formatted with dateFormatter() if available
+     * // Connection time is formatted with formatTime() if available
      * println "Node ${info.name} connected at ${info.connectionTime ?: 'unknown'}"
      * ```
      */
     @NonCPS
     private void addStandardComputerInfo(Map<String, Object> info, Computer computer) {
         info.hostName = computer.hostName
-        info.connectionTime = computer.connectTime > 0 ? dateFormatter().format(new Date(computer.connectTime)) : null
+        info.connectionTime = computer.connectTime > 0 ? formatTime(Instant.ofEpochMilli(computer.connectTime)) : null
         info.offlineCause = computer.offlineCause?.getShortDescription()
     }
 
