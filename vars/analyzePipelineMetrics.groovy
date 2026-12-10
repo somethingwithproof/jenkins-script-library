@@ -97,6 +97,10 @@ def call(Map args = [:]) {
         }
 
         return metrics
+    } catch (InterruptedException e) {
+        // A build abort (FlowInterruptedException) is an InterruptedException: let it through
+        // without reporting it as a failure of this step.
+        throw e
     } catch (Exception e) {
         echo "[analyzePipelineMetrics] ERROR: Failed to analyze pipeline metrics: ${e.message}"
         throw e

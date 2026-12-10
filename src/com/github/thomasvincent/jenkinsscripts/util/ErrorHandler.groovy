@@ -92,6 +92,10 @@ class ErrorHandler {
     static <T> T withErrorHandling(String operation, Closure<T> action, Logger logger) {
         try {
             return action()
+        } catch (InterruptedException e) {
+            // Includes FlowInterruptedException (build abort): never log it as a failure.
+            Thread.currentThread().interrupt()
+            throw e
         } catch (Exception e) { // NOSONAR - Generic error handler needs to catch all exceptions
             handleError(operation, e, logger)
             throw e
@@ -112,6 +116,10 @@ class ErrorHandler {
     static <T> T withErrorHandling(String operation, Closure<T> action, Logger logger, T defaultValue) {
         try {
             return action()
+        } catch (InterruptedException e) {
+            // An interrupt (or build abort) must not be turned into the default value.
+            Thread.currentThread().interrupt()
+            throw e
         } catch (Exception e) { // NOSONAR - Generic error handler needs to catch all exceptions
             return handleErrorWithDefault(operation, e, logger, defaultValue)
         }

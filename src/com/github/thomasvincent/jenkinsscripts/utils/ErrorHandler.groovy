@@ -62,6 +62,10 @@ class ErrorHandler {
     def <T> T withErrorHandling(String context, Closure<T> closure) {
         try {
             return closure.call()
+        } catch (InterruptedException e) {
+            // Keep the type: wrapping it in RuntimeException would hide a build abort.
+            Thread.currentThread().interrupt()
+            throw e
         } catch (SecurityException e) {
             logger.log(Level.SEVERE, "${context}: Security violation", e)
             throw new SecurityException("${context}: ${e.message}", e)
@@ -86,6 +90,10 @@ class ErrorHandler {
     def <T> T withErrorRecovery(String context, T defaultValue, Closure<T> closure) {
         try {
             return closure.call()
+        } catch (InterruptedException e) {
+            // An interrupt (or build abort) must not be turned into the default value.
+            Thread.currentThread().interrupt()
+            throw e
         } catch (Exception e) {
             logger.log(Level.WARNING, "${context}: Error occurred, using default value", e)
             return defaultValue

@@ -118,6 +118,9 @@ private Map runSinglePassNonCps(Map config) {
                 break
             }
             if (retryDelayMs > 0L) {
+                // Deliberately Thread.sleep and not the sleep step: the manager holds non-Serializable
+                // Jenkins state between passes, so the loop must stay inside this @NonCPS method.
+                // An abort interrupts the thread and is rethrown below.
                 try {
                     Thread.sleep(retryDelayMs)
                 } catch (InterruptedException ie) {
@@ -130,6 +133,9 @@ private Map runSinglePassNonCps(Map config) {
         List<Map<String, Object>> statuses = manager.getAgentStatuses()
         stats.put('agentStatuses', statuses)
         return stats
+    } catch (InterruptedException e) {
+        // An abort is not a health-check failure, so it is not logged as one.
+        throw e
     } catch (Exception e) {
         log.log(Level.WARNING, "Single-pass agent health check failed", e)
         throw e

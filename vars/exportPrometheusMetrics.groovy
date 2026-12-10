@@ -35,6 +35,10 @@ def call(Map params = [:]) {
         String subsystem = (params.subsystem ?: 'pipeline') as String
         int histogramBuckets = (params.histogramBuckets ?: 10) as int
         return exportWithOptionsNonCps(namespace, subsystem, histogramBuckets)
+    } catch (InterruptedException e) {
+        // A build abort (FlowInterruptedException) is an InterruptedException: let it through
+        // without reporting it as a failure of this step.
+        throw e
     } catch (Exception e) {
         LOGGER.log(Level.WARNING, 'Failed to export Prometheus metrics', e)
         throw e

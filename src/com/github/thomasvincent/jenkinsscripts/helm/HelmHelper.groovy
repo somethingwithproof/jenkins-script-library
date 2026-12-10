@@ -161,6 +161,9 @@ class HelmHelper implements Serializable {
 
             pipeline.echo "Using Helm ${normalizedVersion} installed at ${binDir}"
             return binDir
+        } catch (InterruptedException e) {
+            // A build abort (FlowInterruptedException) is an InterruptedException: not a Helm failure.
+            throw e
         } catch (Exception e) {
             getLog().log(Level.WARNING, "Failed to install Helm ${normalizedVersion}", e)
             throw e
@@ -179,6 +182,9 @@ class HelmHelper implements Serializable {
         String command = buildLintCommand(args, unix)
         try {
             executeCommand(command, unix)
+        } catch (InterruptedException e) {
+            // A build abort (FlowInterruptedException) is an InterruptedException: not a Helm failure.
+            throw e
         } catch (Exception e) {
             getLog().log(Level.WARNING, "Helm lint failed for chart ${chart}", e)
             throw e
@@ -206,6 +212,9 @@ class HelmHelper implements Serializable {
         String command = buildDeployCommand(args, unix)
         try {
             executeCommand(command, unix)
+        } catch (InterruptedException e) {
+            // A build abort (FlowInterruptedException) is an InterruptedException: not a Helm failure.
+            throw e
         } catch (Exception e) {
             getLog().log(Level.WARNING, "Helm deploy failed for release ${release}", e)
             throw e

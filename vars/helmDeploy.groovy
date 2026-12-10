@@ -62,6 +62,10 @@ def call(Map args = [:]) {
 
         result.put('linted', shouldLint)
         return result
+    } catch (InterruptedException e) {
+        // A build abort (FlowInterruptedException) is an InterruptedException: let it through
+        // without reporting it as a failure of this step.
+        throw e
     } catch (Exception e) {
         LOGGER.log(Level.WARNING, "helmDeploy failed for release ${release}", e)
         echo "[helmDeploy] ERROR: ${e.message}"

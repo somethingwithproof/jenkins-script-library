@@ -161,6 +161,10 @@ def call(Map args = [:]) {
                 error "Unknown cost action: ${action}. Valid actions: analyze, optimize, allocate, budget"
         }
 
+    } catch (InterruptedException e) {
+        // A build abort (FlowInterruptedException) is an InterruptedException: let it through
+        // without reporting it as a failure of this step.
+        throw e
     } catch (Exception e) {
         echo "[optimizeCloudCosts] ERROR: Cloud cost optimization failed: ${e.message}"
         throw e

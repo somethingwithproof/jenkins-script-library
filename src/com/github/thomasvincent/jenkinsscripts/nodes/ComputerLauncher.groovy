@@ -147,7 +147,8 @@ class ComputerLauncher {
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt()
                 LOGGER.warning("Interrupted while waiting for computer ${computer.name} to start.")
-            } catch (Exception e) {
+            } catch (java.util.concurrent.ExecutionException | java.util.concurrent.CancellationException e) {
+                // Future.get() reports a failed or cancelled connect attempt with these two types.
                 ErrorHandler.handleError("starting computer ${computer.name}", e, LOGGER)
             }
         }
