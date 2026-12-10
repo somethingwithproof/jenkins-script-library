@@ -132,6 +132,26 @@ class CloudCostOptimizerSpec extends Specification {
         result.estimatedMonthlySavings > 0
     }
 
+    def "an interrupt during a provider call aborts the apply instead of marking the action failed"() {
+        given:
+        Computer active = mockCloudComputer('worker', 'instance-type=m5.xlarge', false, 0, true)
+        Jenkins jenkins = Mock(Jenkins) {
+            getComputers() >> ([active] as Computer[])
+            getComputer('worker') >> active
+        }
+        def optimizer = new CloudCostOptimizer(jenkins, inventory)
+        optimizer.@providers['AWS'] = Spy(CloudCostOptimizer.AWSProvider) {
+            applyAction(_) >> { throw new InterruptedException('abort') }
+        }
+
+        when:
+        optimizer.optimizeResources(false)
+
+        then:
+        thrown(InterruptedException)
+        Thread.interrupted() // also clears the flag so later specs are unaffected
+    }
+
     def "analyzeCosts prunes removed computers from usageData"() {
         given:
         Computer ephemeral = mockCloudComputer("aws-ephemeral", "aws cloud instance-type=m5.xlarge", true, 45, false)

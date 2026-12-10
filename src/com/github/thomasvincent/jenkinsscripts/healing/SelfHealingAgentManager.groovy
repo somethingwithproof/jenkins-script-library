@@ -18,6 +18,7 @@ import hudson.slaves.OfflineCause
 import hudson.slaves.SlaveComputer
 import jenkins.model.Jenkins
 
+import java.time.ZonedDateTime
 import java.util.concurrent.CancellationException
 import java.util.concurrent.CompletionStage
 import java.util.concurrent.ConcurrentHashMap
@@ -679,6 +680,16 @@ class SelfHealingAgentManager {
         final List<String> warnings = []
         final List<String> recoveryHistory = []
 
+        /**
+         * Formats a timestamp as {@code Date.toString()} does, which these entries have always used.
+         * A java.time pattern cannot match it exactly: zone names differ for legacy IDs such as EST
+         * and for zones under permanent-DST rules.
+         */
+        @NonCPS
+        static String stamp(ZonedDateTime when) {
+            return new Date(when.toInstant().toEpochMilli()).toString()
+        }
+
         AgentHealthState(String agentName) {
             this.agentName = agentName
         }
@@ -726,7 +737,7 @@ class SelfHealingAgentManager {
         @NonCPS
         void addWarning(String warning) {
             synchronized (warnings) {
-                warnings.add("[${new Date()}] ${warning}".toString())
+                warnings.add("[${stamp(ZonedDateTime.now())}] ${warning}".toString())
                 if (warnings.size() > 10) {
                     warnings.remove(0)
                 }
@@ -736,7 +747,7 @@ class SelfHealingAgentManager {
         @NonCPS
         void addRecoveryEvent(String event) {
             synchronized (recoveryHistory) {
-                recoveryHistory.add("[${new Date()}] ${event}".toString())
+                recoveryHistory.add("[${stamp(ZonedDateTime.now())}] ${event}".toString())
                 if (recoveryHistory.size() > 20) {
                     recoveryHistory.remove(0)
                 }

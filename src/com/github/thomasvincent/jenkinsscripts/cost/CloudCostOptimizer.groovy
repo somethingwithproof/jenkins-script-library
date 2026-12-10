@@ -141,6 +141,10 @@ class CloudCostOptimizer {
                 try {
                     Boolean confirmed = providers[action.provider as String]?.applyAction(action)
                     status = confirmed == null ? 'unsupported' : (confirmed ? 'applied' : 'failed')
+                } catch (InterruptedException e) {
+                    // Provider calls are remote and blocking; never swallow an abort as a failed action.
+                    Thread.currentThread().interrupt()
+                    throw e
                 } catch (Exception failure) {
                     status = 'failed'
                     action.error = failure.class.simpleName

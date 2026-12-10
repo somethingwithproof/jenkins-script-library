@@ -219,7 +219,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
 
             Map<String, Object> usage = [:]
 
-            ACLContext ctx = ACL.as(ACL.SYSTEM)
+            ACLContext ctx = ACL.as2(ACL.SYSTEM2)
             try {
                 jenkins.allItems.each { Item item ->
                     if (item != null && item.hasPermission(Item.READ)) {
@@ -347,7 +347,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
     protected List<StandardCredentials> getAllCredentials() {
         List<StandardCredentials> allCredentials = []
 
-        ACLContext ctx = ACL.as(ACL.SYSTEM)
+        ACLContext ctx = ACL.as2(ACL.SYSTEM2)
         try {
             Iterable<CredentialsStore> stores = CredentialsProvider.lookupStores(jenkins)
             if (stores != null) {
@@ -431,7 +431,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
     private boolean performRotation(StandardCredentials credential) {
         try {
             // Use system ACL for credential updates
-            ACLContext ctx = ACL.as(ACL.SYSTEM)
+            ACLContext ctx = ACL.as2(ACL.SYSTEM2)
             try {
                 // Generate new credential value
                 def newValue = generateSecureCredential(credential)
@@ -540,7 +540,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
         @Override
         protected void doRun() throws Exception {
             try {
-                ACLContext ctx = ACL.as(ACL.SYSTEM)
+                ACLContext ctx = ACL.as2(ACL.SYSTEM2)
                 try {
                     def manager = new CredentialRotationManager()
 

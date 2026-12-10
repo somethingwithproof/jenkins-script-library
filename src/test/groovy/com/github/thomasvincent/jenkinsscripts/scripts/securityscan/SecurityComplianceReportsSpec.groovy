@@ -51,4 +51,58 @@ class SecurityComplianceReportsSpec extends Specification {
         SecurityComplianceReports.generateComplianceReport([finding('PERM-001')], ['pci']) == [:]
         SecurityComplianceReports.generateComplianceReport([finding('PERM-001')], ['owasp']).keySet() == ['owasp'] as Set
     }
+
+    def "CIS report with no findings is fully compliant instead of throwing"() {
+        when:
+        Map report = SecurityComplianceReports.generateCISComplianceReport([])
+
+        then:
+        report.framework == 'CIS Controls'
+        report.compliancePercentage == 100
+        report.compliantControls == report.totalControls
+        report.totalControls > 0
+        report.nonCompliantControls == []
+    }
+
+    def "CIS report counts distinct controls once when several finding ids share a control"() {
+        when:
+        Map report = SecurityComplianceReports.generateCISComplianceReport([
+            finding('PLUGIN-001'), finding('PLUGIN-002'), finding('UNMAPPED-1')
+        ])
+
+        then:
+        report.nonCompliantControls == [
+            [control: '1.2 - Ensure security patches are applied', findings: ['PLUGIN-001', 'PLUGIN-002']]
+        ]
+        report.compliantControls == report.totalControls - 1
+    }
+
+    def "NIST report with no findings is fully compliant instead of throwing"() {
+        when:
+        Map report = SecurityComplianceReports.generateNISTComplianceReport([])
+
+        then:
+        report.framework == 'NIST SP 800-53'
+        report.compliancePercentage == 100
+        report.compliantControls == report.totalControls
+        report.totalControls > 0
+        report.nonCompliantControls == []
+    }
+
+    def "NIST report counts distinct controls once when several finding ids share a control"() {
+        when:
+        Map report = SecurityComplianceReports.generateNISTComplianceReport([
+            finding('PLUGIN-001'), finding('JVM-001')
+        ])
+
+        then:
+        report.nonCompliantControls == [[control: 'SI-2', findingsCount: 2, findings: ['PLUGIN-001', 'JVM-001']]]
+        report.compliantControls == report.totalControls - 1
+    }
+
+    def "generateComplianceReport handles cis and nist together"() {
+        expect:
+        SecurityComplianceReports.generateComplianceReport([finding('PERM-001')], ['cis', 'owasp', 'nist']).keySet() ==
+            ['cis', 'owasp', 'nist'] as Set
+    }
 }
