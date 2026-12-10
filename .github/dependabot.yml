@@ -23,7 +23,7 @@ updates:
     open-pull-requests-limit: 10
     labels:
       - "dependencies"
-      - "github-actions"
+      - "github_actions"
       - "automated"
     commit-message:
       prefix: "chore(deps)"
