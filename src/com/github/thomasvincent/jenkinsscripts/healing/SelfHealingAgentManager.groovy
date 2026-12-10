@@ -561,27 +561,17 @@ class SelfHealingAgentManager {
         try {
             // Check disk space
             def monitorData = computer.getMonitorData()
-            def diskSpace = monitorData?.get('hudson.node_monitors.DiskSpaceMonitor')
-
-            if (diskSpace?.hasProperty('freeSize')) {
-                long freeBytes = (org.codehaus.groovy.runtime.InvokerHelper.getProperty(diskSpace, 'freeSize') as Number).longValue()
-                long freeMB = freeBytes.intdiv(1024L * 1024L).longValue()
-
-                if (freeMB < 1024) {  // Less than 1GB
-                    LOGGER.warning("Agent ${agentName} has low disk space: ${freeMB}MB")
-                    state.addWarning("Low disk space: ${freeMB}MB")
-                }
+            Long freeMB = AgentResourceThresholds.lowDiskSpaceMB(monitorData?.get(AgentResourceThresholds.DISK_SPACE_MONITOR))
+            if (freeMB != null) {
+                LOGGER.warning("Agent ${agentName} has low disk space: ${freeMB}MB")
+                state.addWarning("Low disk space: ${freeMB}MB")
             }
 
             // Check response time
-            def responseTime = monitorData?.get('hudson.node_monitors.ResponseTimeMonitor')
-            if (responseTime?.hasProperty('average')) {
-                long avgMs = (org.codehaus.groovy.runtime.InvokerHelper.getProperty(responseTime, 'average') as Number).longValue()
-
-                if (avgMs > 5000) {  // More than 5 seconds
-                    LOGGER.warning("Agent ${agentName} has slow response time: ${avgMs}ms")
-                    state.addWarning("Slow response: ${avgMs}ms")
-                }
+            Long avgMs = AgentResourceThresholds.slowResponseMs(monitorData?.get(AgentResourceThresholds.RESPONSE_TIME_MONITOR))
+            if (avgMs != null) {
+                LOGGER.warning("Agent ${agentName} has slow response time: ${avgMs}ms")
+                state.addWarning("Slow response: ${avgMs}ms")
             }
         } catch (Exception e) {
             LOGGER.log(Level.FINE, "Could not check resources for ${agentName}", e)
