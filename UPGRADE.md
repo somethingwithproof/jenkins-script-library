@@ -8,11 +8,7 @@ Version 1.0.0 is the first stable release of the Jenkins Script Library. This gu
 
 ### Groovy and Java Versions
 
-The library targets Groovy 4.0.x and Java 17+, which are both officially supported versions. It has been specifically tested with:
-
-- Groovy 4.0.14 (recommended)
-- Java 17 LTS
-- Jenkins 2.361.1 and newer
+The library is built and tested against one Jenkins LTS release, the `jenkinsLtsVersion` pinned in `build.gradle`, on Java 21 and Java 25. Jenkins loads `src/` and `vars/` as source with the Groovy it bundles (2.4), so that code stays Groovy 2.4 compatible. See [COMPATIBILITY_TESTING.md](COMPATIBILITY_TESTING.md).
 
 ### Dependency Changes
 
