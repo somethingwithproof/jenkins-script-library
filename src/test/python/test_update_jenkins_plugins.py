@@ -91,7 +91,17 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(new_text, 'solo:2.0\n')
         self.assertIn('gone: required by solo but not in the update center, not added', changes)
 
-    def test_sort_order_follows_line_text(self):
+    def test_gav_manifest_sorted_by_plugin_name_across_groups_stays_sorted(self):
+        plugins = dict(PLUGINS, **{
+            'apache-api': {'version': '2.0', 'gav': 'org.jenkins-ci.plugins:apache-api:2.0',
+                           'dependencies': [{'name': 'asm-api', 'optional': False}]}})
+        text = 'org.jenkins-ci.plugins:apache-api:2.0\norg.jenkins-ci.plugins:structs:362.va_b_695ef4fdf9\n'
+        new_text, _ = updater.update(text, 'gav', plugins)
+        self.assertEqual(new_text.splitlines(), ['org.jenkins-ci.plugins:apache-api:2.0',
+                                                 'io.jenkins.plugins:asm-api:9.9-1.v1',
+                                                 'org.jenkins-ci.plugins:structs:362.va_b_695ef4fdf9'])
+
+    def test_sort_order_follows_name_and_version_text(self):
         plugins = dict(PLUGINS, **{
             'credentials': {'version': '1522.v3', 'gav': 'x:credentials:1522.v3', 'dependencies': []},
             'credentials-binding': {'version': '700.v1', 'gav': 'x:credentials-binding:700.v1',

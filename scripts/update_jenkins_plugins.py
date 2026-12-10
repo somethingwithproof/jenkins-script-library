@@ -95,9 +95,11 @@ def update(text, kind, plugins):
     """Return the updated manifest text and a list of human-readable changes."""
     header, entries = parse(text, kind)
     original_order = list(entries)
-    # Manifests are sorted by line text ('credentials-binding:' before 'credentials:').
-    original_lines = [entry_line(kind, name, entries[name]) for name in original_order]
-    was_sorted = original_lines == sorted(original_lines)
+    # A manifest may be sorted by plugin name (the controller-test list puts
+    # 'credentials' before 'credentials-binding') or by 'name:version' text (the
+    # live-test list puts 'credentials-binding:' first). Keep whichever it uses.
+    sort_keys = [lambda name: name, lambda name: f"{name}:{entries[name]['version']}"]
+    sort_key = next((key for key in sort_keys if original_order == sorted(original_order, key=key)), None)
     changes = []
 
     for name, entry in entries.items():
@@ -130,10 +132,7 @@ def update(text, kind, plugins):
             pending.append(dep)
 
     added = [name for name in entries if name not in original_order]
-    if was_sorted:
-        order = sorted(entries, key=lambda name: entry_line(kind, name, entries[name]))
-    else:
-        order = original_order + added
+    order = sorted(entries, key=sort_key) if sort_key else original_order + added
     return render(header, entries, kind, order), changes
 
 
