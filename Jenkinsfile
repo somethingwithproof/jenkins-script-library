@@ -74,7 +74,7 @@ pipeline {
                         always {
                             publishHTML(
                                 target: [
-                                    reportDir: 'build/reports/dependency-check-report.html',
+                                    reportDir: 'build/reports/dependency-check',
                                     reportName: 'OWASP Dependency Check',
                                     reportFiles: 'dependency-check-report.html',
                                     keepAll: true,
