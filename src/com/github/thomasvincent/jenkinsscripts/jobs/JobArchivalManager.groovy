@@ -36,7 +36,7 @@ import java.util.zip.ZipOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import groovy.json.JsonBuilder
-import groovy.json.JsonSlurper
+import groovy.json.JsonSlurperClassic
 
 import com.github.thomasvincent.jenkinsscripts.util.ValidationUtils
 import com.github.thomasvincent.jenkinsscripts.util.ErrorHandler
@@ -515,7 +515,7 @@ class JobArchivalManager {
                         baos.write(buffer, 0, bytesRead)
                     }
                     String metadataJson = baos.toString("UTF-8")
-                    metadata = new JsonSlurper().parseText(metadataJson)
+                    metadata = new JsonSlurperClassic().parseText(metadataJson)
                     if (metadataOnly) {
                         break
                     }
