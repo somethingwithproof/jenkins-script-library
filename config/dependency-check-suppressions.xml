@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  OWASP Dependency-Check suppressions. Each entry is limited to one package
+  URL and the named CVEs, so a new CVE for the same package still fails the
+  scan. Remove an entry when the dependency changes or the reason no longer
+  holds.
+-->
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+  <suppress>
+    <notes><![CDATA[
+      False positive: CVE-2018-1000052 is in fmtlib (C++, cpe fmt:fmt). This is
+      the Jelly fmt tag library shipped with Jenkins core.
+    ]]></notes>
+    <packageUrl regex="true">^pkg:maven/org\.jenkins-ci/commons-jelly-tags-fmt@.*$</packageUrl>
+    <cve>CVE-2018-1000052</cve>
+  </suppress>
+  <suppress>
+    <notes><![CDATA[
+      False positive: both CVEs are in the JLine3 remote-telnet module, which
+      jline 2.x does not contain. jline 2.14.6 comes in through jenkins-core on
+      the test classpath and is the last 2.x release.
+    ]]></notes>
+    <packageUrl regex="true">^pkg:maven/jline/jline@2\..*$</packageUrl>
+    <cve>CVE-2026-56740</cve>
+    <cve>CVE-2026-56741</cve>
+  </suppress>
+  <suppress>
+    <notes><![CDATA[
+      False positive: CVE-2024-47805 is in the Credentials plugin (fixed after
+      1380.va_435002fa_924; this build uses 1521.v1e4763284417), matched here by
+      the "credentials" CPE. plain-credentials 199.v9f8e1f741799 is the latest
+      release.
+    ]]></notes>
+    <packageUrl regex="true">^pkg:maven/org\.jenkins-ci\.plugins/plain-credentials@.*$</packageUrl>
+    <cve>CVE-2024-47805</cve>
+  </suppress>
+  <suppress>
+    <notes><![CDATA[
+      False positive: CVE-2015-1809 and CVE-2015-1811 are XXE bugs in Jenkins
+      core before 1.600 / LTS 1.596.1, matched to constant-pool-scanner shaded
+      inside remoting by the "jenkins" CPE.
+    ]]></notes>
+    <packageUrl regex="true">^pkg:maven/org\.jenkins-ci/constant-pool-scanner@.*$</packageUrl>
+    <cve>CVE-2015-1809</cve>
+    <cve>CVE-2015-1811</cve>
+  </suppress>
+  <suppress>
+    <notes><![CDATA[
+      Not applicable: CVE-2020-7760 is a ReDoS in the CodeMirror JavaScript
+      bundled for the Jenkins web UI. stapler-adjunct-codemirror 1.3 (latest
+      release) is a compile/test-only dependency through jenkins-core; this
+      library does not package or serve it, and the controller supplies its own.
+    ]]></notes>
+    <packageUrl regex="true">^pkg:maven/org\.kohsuke\.stapler/stapler-adjunct-codemirror@.*$</packageUrl>
+    <cve>CVE-2020-7760</cve>
+  </suppress>
+</suppressions>

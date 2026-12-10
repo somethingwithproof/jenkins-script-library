@@ -18,6 +18,8 @@ class SecurityConventionPlugin implements Plugin<Project> {
         project.extensions.configure(DependencyCheckExtension) { extension ->
             extension.formats = ['HTML', 'XML', 'JSON']
             extension.failBuildOnCVSS = 7.0
+            // Each suppression names one package and CVE with its reason.
+            extension.suppressionFile = project.rootProject.file('config/dependency-check-suppressions.xml').path
             extension.nvd.datafeedUrl = 'https://nvd.nist.gov/feeds/json/cve/2.0/nvdcve-2.0-{0}.json.gz'
             extension.analyzers {
                 assemblyEnabled = false
