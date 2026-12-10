@@ -48,7 +48,6 @@ import org.kohsuke.stapler.DataBoundConstructor
 import groovy.transform.CompileStatic
 import java.time.Instant
 import java.time.temporal.ChronoUnit
-import java.security.SecureRandom
 import java.util.concurrent.TimeUnit
 import java.util.logging.Level
 import java.util.logging.Logger
@@ -73,16 +72,10 @@ import com.github.thomasvincent.jenkinsscripts.utils.ErrorHandler
 class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotationManager> {
 
     private static final Logger LOGGER = Logger.getLogger(CredentialRotationManager.class.name)
-    private static final SecureRandom SECURE_RANDOM = new SecureRandom()
 
     private final Jenkins jenkins
     private final Map<String, CredentialMetadata> credentialMetadata = [:]
     private final ErrorHandler errorHandler
-
-    // Default rotation policies (days)
-    private static final int DEFAULT_PASSWORD_ROTATION_DAYS = 90
-    private static final int DEFAULT_API_KEY_ROTATION_DAYS = 180
-    private static final int DEFAULT_SSH_KEY_ROTATION_DAYS = 365
 
     // Jenkins permissions
     private static final Permission ROTATE_PERMISSION = Jenkins.ADMINISTER
@@ -296,91 +289,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
      */
     @NonCPS
     private Map<String, Object> checkCompliance(List<Map<String, Object>> credentialAnalysis) {
-        Map<String, Object> sox = checkSOXCompliance(credentialAnalysis)
-        Map<String, Object> hipaa = checkHIPAACompliance(credentialAnalysis)
-        Map<String, Object> pciDss = checkPCIDSSCompliance(credentialAnalysis)
-
-        boolean allCompliant = (sox.compliant as boolean) && (hipaa.compliant as boolean) && (pciDss.compliant as boolean)
-        return [
-            sox: sox,
-            hipaa: hipaa,
-            pciDss: pciDss,
-            overall: allCompliant ? 'COMPLIANT' : 'NON_COMPLIANT'
-        ] as Map<String, Object>
-    }
-
-    /**
-     * Checks SOX compliance.
-     */
-    @NonCPS
-    private Map<String, Object> checkSOXCompliance(List<Map<String, Object>> credentialAnalysis) {
-        List<String> violations = []
-
-        credentialAnalysis.each { Map<String, Object> cred ->
-            long days = ((Number) cred.daysSinceRotation).longValue()
-            if (days > 180L) {
-                violations.add("Credential '${cred.id}' not rotated in ${days} days".toString())
-            }
-
-            Map<String, Object> credUsage = (Map<String, Object>) cred.usage
-            int totalUses = credUsage ? ((Number) (credUsage.totalUses ?: 0)).intValue() : 0
-            if (totalUses == 0) {
-                violations.add("Credential '${cred.id}' has no tracked usage".toString())
-            }
-        }
-
-        return [
-            compliant: violations.isEmpty(),
-            violations: violations
-        ] as Map<String, Object>
-    }
-
-    /**
-     * Checks HIPAA compliance.
-     */
-    @NonCPS
-    private Map<String, Object> checkHIPAACompliance(List<Map<String, Object>> credentialAnalysis) {
-        List<String> violations = []
-
-        credentialAnalysis.each { Map<String, Object> cred ->
-            long days = ((Number) cred.daysSinceRotation).longValue()
-            if (cred.type == 'PASSWORD' && days > 90L) {
-                violations.add("Password credential '${cred.id}' not rotated in ${days} days".toString())
-            }
-
-            if (cred.strength == 'WEAK') {
-                violations.add("Credential '${cred.id}' has weak security strength".toString())
-            }
-        }
-
-        return [
-            compliant: violations.isEmpty(),
-            violations: violations
-        ] as Map<String, Object>
-    }
-
-    /**
-     * Checks PCI-DSS compliance.
-     */
-    @NonCPS
-    private Map<String, Object> checkPCIDSSCompliance(List<Map<String, Object>> credentialAnalysis) {
-        List<String> violations = []
-
-        credentialAnalysis.each { Map<String, Object> cred ->
-            long days = ((Number) cred.daysSinceRotation).longValue()
-            if (cred.type == 'PASSWORD' && days > 90L) {
-                violations.add("Password credential '${cred.id}' exceeds 90-day rotation requirement".toString())
-            }
-
-            if (cred.strength in ['WEAK', 'DEFAULT']) {
-                violations.add("Credential '${cred.id}' does not meet PCI-DSS strength requirements".toString())
-            }
-        }
-
-        return [
-            compliant: violations.isEmpty(),
-            violations: violations
-        ] as Map<String, Object>
+        return CredentialComplianceReport.checkCompliance(credentialAnalysis)
     }
 
     /**
@@ -392,14 +301,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
         CredentialMetadata metadata = getCredentialMetadata(credential.id)
         Instant now = Instant.now()
 
-        long daysSinceRotation
-        if (metadata?.lastRotated) {
-            daysSinceRotation = ChronoUnit.DAYS.between(Instant.parse(metadata.lastRotated), now)
-        } else if (metadata?.created) {
-            daysSinceRotation = ChronoUnit.DAYS.between(Instant.parse(metadata.created), now)
-        } else {
-            daysSinceRotation = 999L
-        }
+        long daysSinceRotation = RotationPolicy.daysSinceRotation(metadata?.lastRotated, metadata?.created, now)
 
         Map<String, Object> analysis = [
             id: credential.id,
@@ -425,29 +327,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
      */
     @NonCPS
     private Map<String, Object> generateSummary(List<Map<String, Object>> credentialAnalysis) {
-        int total = credentialAnalysis.size()
-        int needRotation = credentialAnalysis.count { Map<String, Object> c ->
-            ((Number) c.daysSinceRotation).longValue() > 90L
-        }.intValue()
-        int unused = credentialAnalysis.count { Map<String, Object> c ->
-            Map<String, Object> u = (Map<String, Object>) c.usage
-            !u || ((Number) (u.totalUses ?: 0)).intValue() == 0
-        }.intValue()
-        int weak = credentialAnalysis.count { Map<String, Object> c -> c.strength == 'WEAK' }.intValue()
-
-        double ageSum = 0.0d
-        for (Map<String, Object> c : credentialAnalysis) {
-            ageSum += ((Number) c.daysSinceRotation).doubleValue()
-        }
-        double averageAge = total > 0 ? (ageSum / total) : 0.0d
-
-        return [
-            totalCredentials: total,
-            needingRotation: needRotation,
-            unusedCredentials: unused,
-            weakCredentials: weak,
-            averageAge: averageAge
-        ] as Map<String, Object>
+        return CredentialComplianceReport.summary(credentialAnalysis)
     }
 
     /**
@@ -456,53 +336,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
     @NonCPS
     private List<Map<String, Object>> generateRecommendations(List<Map<String, Object>> credentialAnalysis,
                                                               Map<String, Object> compliance) {
-        List<Map<String, Object>> recommendations = []
-
-        List<Map<String, Object>> oldCredentials = credentialAnalysis.findAll { Map<String, Object> c ->
-            ((Number) c.daysSinceRotation).longValue() > 180L
-        }
-        if (oldCredentials) {
-            recommendations.add([
-                type: 'ROTATION',
-                priority: 'HIGH',
-                message: "${oldCredentials.size()} credentials haven't been rotated in over 180 days",
-                credentialIds: oldCredentials.collect { Map<String, Object> c -> c.id }
-            ] as Map<String, Object>)
-        }
-
-        List<Map<String, Object>> unused = credentialAnalysis.findAll { Map<String, Object> c ->
-            Map<String, Object> u = (Map<String, Object>) c.usage
-            !u || ((Number) (u.totalUses ?: 0)).intValue() == 0
-        }
-        if (unused) {
-            recommendations.add([
-                type: 'CLEANUP',
-                priority: 'MEDIUM',
-                message: "${unused.size()} credentials appear to be unused and should be reviewed for removal",
-                credentialIds: unused.collect { Map<String, Object> c -> c.id }
-            ] as Map<String, Object>)
-        }
-
-        if (compliance.overall != 'COMPLIANT') {
-            recommendations.add([
-                type: 'COMPLIANCE',
-                priority: 'HIGH',
-                message: 'Credential management is not compliant with security standards',
-                details: compliance
-            ] as Map<String, Object>)
-        }
-
-        List<Map<String, Object>> weak = credentialAnalysis.findAll { Map<String, Object> c -> c.strength == 'WEAK' }
-        if (weak) {
-            recommendations.add([
-                type: 'SECURITY',
-                priority: 'HIGH',
-                message: "${weak.size()} credentials have weak security strength",
-                credentialIds: weak.collect { Map<String, Object> c -> c.id }
-            ] as Map<String, Object>)
-        }
-
-        return recommendations
+        return CredentialComplianceReport.recommendations(credentialAnalysis, compliance)
     }
 
     /**
@@ -577,16 +411,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
     private boolean shouldRotate(StandardCredentials credential, CredentialMetadata metadata, Map<String, Integer> policy) {
         if (!metadata) return true
 
-        def type = getCredentialType(credential)
-        def maxDays = policy[type] ?: 365
-
-        def lastRotated = metadata.lastRotated ?
-            Instant.parse(metadata.lastRotated) :
-            Instant.parse(metadata.created)
-
-        def daysSinceRotation = ChronoUnit.DAYS.between(lastRotated, Instant.now())
-
-        return daysSinceRotation >= maxDays
+        return RotationPolicy.isDue(getCredentialType(credential), metadata.lastRotated, metadata.created, policy, Instant.now())
     }
 
     /**
@@ -594,19 +419,8 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
      */
     @NonCPS
     private String getRotationReason(StandardCredentials credential, CredentialMetadata metadata, Map<String, Integer> policy) {
-        def type = getCredentialType(credential)
-        def maxDays = policy[type] ?: 365
-
-        def lastRotated = metadata?.lastRotated ?
-            Instant.parse(metadata.lastRotated) :
-            metadata?.created ? Instant.parse(metadata.created) : null
-
-        if (!lastRotated) {
-            return "No rotation history found"
-        }
-
-        def daysSinceRotation = ChronoUnit.DAYS.between(lastRotated, Instant.now())
-        return "Last rotated ${daysSinceRotation} days ago (policy: ${maxDays} days)"
+        return RotationPolicy.rotationReason(getCredentialType(credential), metadata?.lastRotated, metadata?.created,
+            policy, Instant.now())
     }
 
     /**
@@ -651,52 +465,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
      */
     @NonCPS
     private String generateSecureCredential(StandardCredentials credential) {
-        def type = getCredentialType(credential)
-
-        switch (type) {
-            case 'PASSWORD':
-                return generateSecurePassword()
-            case 'API_KEY':
-                return generateApiKey()
-            case 'SECRET':
-                return generateSecret()
-            default:
-                return generateSecret()
-        }
-    }
-
-    /**
-     * Generates a secure password.
-     */
-    @NonCPS
-    private String generateSecurePassword() {
-        def length = 32
-        def chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#\$%^&*()_+-="
-        def password = new StringBuilder()
-
-        length.times {
-            password.append(chars.charAt(SECURE_RANDOM.nextInt(chars.length())))
-        }
-
-        return password.toString()
-    }
-
-    /**
-     * Generates an API key.
-     */
-    @NonCPS
-    private String generateApiKey() {
-        def bytes = new byte[32]
-        SECURE_RANDOM.nextBytes(bytes)
-        return bytes.encodeBase64().toString().replaceAll("[^A-Za-z0-9]", "")
-    }
-
-    /**
-     * Generates a secret.
-     */
-    @NonCPS
-    private String generateSecret() {
-        return generateApiKey()
+        return SecureCredentialGenerator.forType(getCredentialType(credential))
     }
 
     /**
@@ -723,17 +492,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
     @NonCPS
     private String assessCredentialStrength(StandardCredentials credential) {
         // Simplified assessment - real implementation would check actual values
-        def type = getCredentialType(credential)
-
-        if (type == 'SSH_KEY') {
-            return 'STRONG' // SSH keys are generally strong
-        } else if (type == 'CERTIFICATE') {
-            return 'STRONG' // Certificates are strong
-        } else {
-            // For passwords/secrets, we'd need to check the actual value
-            // For now, return MEDIUM as we can't inspect the value
-            return 'MEDIUM'
-        }
+        return RotationPolicy.strengthForType(getCredentialType(credential))
     }
 
     /**
@@ -751,24 +510,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
      */
     @NonCPS
     private Map<String, Integer> mergeWithDefaultPolicy(Map<String, ?> customPolicy) {
-        Map<String, Integer> policy = [
-            'PASSWORD': DEFAULT_PASSWORD_ROTATION_DAYS,
-            'API_KEY': DEFAULT_API_KEY_ROTATION_DAYS,
-            'SSH_KEY': DEFAULT_SSH_KEY_ROTATION_DAYS,
-            'SECRET': DEFAULT_API_KEY_ROTATION_DAYS,
-            'CERTIFICATE': 365,
-            'OTHER': 180
-        ]
-
-        customPolicy?.each { String k, Object v ->
-            if (v instanceof Number) {
-                policy[k] = ((Number) v).intValue()
-            } else if (v != null) {
-                policy[k] = Integer.parseInt(v.toString())
-            }
-        }
-
-        return policy
+        return RotationPolicy.mergeWithDefaults(customPolicy)
     }
 
     /**
@@ -806,7 +548,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
                     Map<String, Object> analysis = manager.analyzeCredentials(false)
                     List<Map<String, Object>> creds = (List<Map<String, Object>>) analysis.credentials
                     List<Map<String, Object>> needsRotation = creds.findAll { Map<String, Object> c ->
-                        ((Number) c.daysSinceRotation).longValue() > DEFAULT_PASSWORD_ROTATION_DAYS
+                        ((Number) c.daysSinceRotation).longValue() > RotationPolicy.DEFAULT_PASSWORD_ROTATION_DAYS
                     }
 
                     if (needsRotation) {
