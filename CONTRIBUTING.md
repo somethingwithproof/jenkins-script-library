@@ -68,10 +68,10 @@ jenkins-script-library/
 
 ### Rules for code under `src/` and `vars/`
 
-Jenkins loads this code as source with the Groovy it bundles, so the build's own Groovy does not decide what works. `./gradlew liveTest` loads every source, script and step on a real controller and fails on any of these:
+Jenkins loads this code as source with the Groovy it bundles, so the build's own Groovy does not decide what works. `./gradlew liveTest` loads every source, script and step on a real controller. It enforces the Groovy 2.4, `@NonCPS` and console-script-layout rules below; reviewers enforce the rest.
 
 - **Groovy 2.4 only.** Do not use syntax or APIs that need a newer Groovy. The `compile` check compiles every file with the controller's Groovy.
-- **`@NonCPS`.** Pipeline rewrites library methods and closures it is not told to leave alone. Mark every method in a library class `@NonCPS` (the `cps-audit` check lists the ones that are not), and do not write closures in constructors or field initializers, where the annotation cannot reach them. Console scripts under `scripts/`, the `dsl/` builders, `PipelineUtils` and `HelmHelper` are exempt. A `@NonCPS` method must not call Pipeline steps. Keep non-serializable objects out of CPS locals in `vars/`.
+- **`@NonCPS`.** Pipeline rewrites library methods and closures it is not told to leave alone. Mark every method in a library class `@NonCPS` (the `cps-audit` check lists the ones that are not), and do not write closures in constructors or field initializers, where the annotation cannot reach them. Console scripts under `scripts/`, the `dsl/` builders, `groovydoc/`, `PipelineUtils` and `HelmHelper` are exempt. A `@NonCPS` method must not call Pipeline steps. Keep non-serializable objects out of CPS locals in `vars/`.
 - **`JsonSlurperClassic`.** In code a Pipeline can reach, parse JSON with `groovy.json.JsonSlurperClassic`. `JsonSlurper` returns lazy maps that are not serializable, which breaks when the build is suspended.
 - **`java.time`.** Use `java.time` instead of `Date`, `Calendar` and `SimpleDateFormat`.
 - **Never swallow `InterruptedException`.** A build abort arrives as `InterruptedException` (`FlowInterruptedException` extends it). Rethrow it before any `catch (Exception e)`, and restore the interrupt flag if you catch it where you cannot rethrow.

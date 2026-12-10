@@ -88,7 +88,7 @@ jenkins-script-library/
 ├── config/                               # CodeNarc rules, plugin manifests, dependency-check suppressions, and init.groovy.d examples
 ├── scripts/                              # Repository maintenance, release verification, and plugin update scripts
 ├── build-logic/                          # Included build with the Gradle convention plugins (JaCoCo gate, dependency scan)
-├── .github/workflows/                    # ci.yml, security-scan.yml, update-jenkins-plugins.yml, release, CodeQL, Scorecard, Docker
+├── .github/workflows/                    # ci.yml, security-scan.yml, update-jenkins-plugins.yml, dependabot-auto-merge.yml, release, CodeQL, Scorecard, Docker
 ├── build.gradle                          # Gradle build, test, CodeNarc, and distribution config
 ├── docker-compose.test.yml               # Java 21 and Java 25 Docker test services
 ├── Dockerfile*                           # Controller and test images (Dockerfile.java21, Dockerfile.test, Dockerfile.integration)
@@ -581,7 +581,7 @@ docker compose up -d
 
 ## Contributing
 
-Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request, and sign off commits with `git commit -s` for DCO verification. CONTRIBUTING.md also lists the Groovy and Pipeline rules that the live suite enforces.
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request, and sign off commits with `git commit -s` for DCO verification. CONTRIBUTING.md also lists the Groovy and Pipeline rules for library code, some of which the live suite enforces.
 
 ## Security
 
