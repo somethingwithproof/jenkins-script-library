@@ -66,6 +66,17 @@ jobs:
         path: build/reports/jacoco/
         if-no-files-found: ignore
 
+    - name: Upload Test and CodeNarc Reports
+      if: always()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      with:
+        name: test-and-codenarc-reports
+        path: |
+          build/reports/tests/
+          build/test-results/
+          build/reports/codenarc/
+        if-no-files-found: ignore
+
     - name: Check for Jenkins Best Practices
       run: |
         # Check for proper exception handling

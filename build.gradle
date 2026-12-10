@@ -48,7 +48,7 @@ tasks.register('verifyRelease', Exec) {
 }
 
 // Jenkins core line the library compiles and is tested against. Must be an LTS (X.Y.Z) release;
-// the Dockerfiles and README name the same version.
+// the Dockerfiles use the same version.
 def jenkinsLtsVersion = '2.580.3'
 
 repositories {

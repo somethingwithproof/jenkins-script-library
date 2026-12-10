@@ -6,7 +6,6 @@ groovy = "3.0.25"
 spock = "2.5-groovy-3.0"
 junit = "4.13.2"
 codenarc = "3.7.0-groovy-4.0"
-jacoco = "0.8.11"
 
 [libraries]
 groovy-core = { module = "org.codehaus.groovy:groovy", version.ref = "groovy" }
