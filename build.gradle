@@ -49,7 +49,7 @@ tasks.register('verifyRelease', Exec) {
 
 // Jenkins core line the library compiles and is tested against. Must be an LTS (X.Y.Z) release;
 // the Dockerfiles use the same version.
-def jenkinsLtsVersion = '2.580.3'
+def jenkinsLtsVersion = '2.594'
 
 repositories {
     mavenCentral()
@@ -79,7 +79,7 @@ dependencies {
     compileOnly('org.jenkins-ci.plugins:credentials:1521.v1e4763284417@jar')
     compileOnly('org.jenkins-ci.plugins:plain-credentials:199.v9f8e1f741799@jar')
     compileOnly('org.jenkins-ci.plugins:cloudbees-folder:6.1107.v31f8955765c8@jar')
-    compileOnly('org.jenkins-ci.plugins:git:5.11.0@jar')
+    compileOnly('org.jenkins-ci.plugins:git:5.11.1@jar')
     compileOnly('org.jenkins-ci.plugins:ssh-slaves:3.1097.v868116049892@jar')
     compileOnly('org.jenkins-ci.plugins:ec2:2068.vd80935072db_b_@jar')
     compileOnly('org.csanchez.jenkins.plugins:kubernetes:4560.vc25b_83890c34@jar')
@@ -98,7 +98,7 @@ dependencies {
     testImplementation('org.jenkins-ci.plugins:credentials:1521.v1e4763284417@jar')
     testImplementation('org.jenkins-ci.plugins:plain-credentials:199.v9f8e1f741799@jar')
     testImplementation('org.jenkins-ci.plugins:cloudbees-folder:6.1107.v31f8955765c8@jar')
-    testImplementation('org.jenkins-ci.plugins:git:5.11.0@jar')
+    testImplementation('org.jenkins-ci.plugins:git:5.11.1@jar')
     testImplementation('org.jenkins-ci.plugins:ec2:2068.vd80935072db_b_@jar')
     testImplementation('org.csanchez.jenkins.plugins:kubernetes:4560.vc25b_83890c34@jar')
     testImplementation 'org.spockframework:spock-core:2.5-groovy-3.0'
