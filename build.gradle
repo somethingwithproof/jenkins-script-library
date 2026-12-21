@@ -70,7 +70,7 @@ dependencies {
     compileOnly "org.jenkins-ci.main:jenkins-core:${jenkinsLtsVersion}"
     compileOnly 'jakarta.servlet:jakarta.servlet-api:6.1.0'
     compileOnly 'javax.servlet:javax.servlet-api:4.0.1'
-    compileOnly 'com.cloudbees:groovy-cps:4403.4405.va_b_cdb_b_d0b_89f'
+    compileOnly 'com.cloudbees:groovy-cps:4407.v05c0cb_8fb_827'
     compileOnly('org.jenkins-ci.plugins.workflow:workflow-api:1429.v7a_1b_efb_a_f7c5@jar')
     compileOnly('org.jenkins-ci.plugins.workflow:workflow-step-api:724.v538c2362b_dfb_@jar')
     compileOnly('org.jenkins-ci.plugins.workflow:workflow-job:1624.ve973eb_34e031@jar')
@@ -90,7 +90,7 @@ dependencies {
     testImplementation "org.jenkins-ci.main:jenkins-core:${jenkinsLtsVersion}"
     testImplementation 'jakarta.servlet:jakarta.servlet-api:6.1.0'
     testImplementation 'javax.servlet:javax.servlet-api:4.0.1'
-    testImplementation 'com.cloudbees:groovy-cps:4403.4405.va_b_cdb_b_d0b_89f'
+    testImplementation 'com.cloudbees:groovy-cps:4407.v05c0cb_8fb_827'
     testImplementation('org.jenkins-ci.plugins.workflow:workflow-api:1429.v7a_1b_efb_a_f7c5@jar')
     testImplementation('org.jenkins-ci.plugins.workflow:workflow-step-api:724.v538c2362b_dfb_@jar')
     testImplementation('org.jenkins-ci.plugins.workflow:workflow-job:1624.ve973eb_34e031@jar')
