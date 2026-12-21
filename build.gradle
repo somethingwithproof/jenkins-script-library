@@ -72,7 +72,7 @@ dependencies {
     compileOnly 'javax.servlet:javax.servlet-api:4.0.1'
     compileOnly 'com.cloudbees:groovy-cps:4403.4405.va_b_cdb_b_d0b_89f'
     compileOnly('org.jenkins-ci.plugins.workflow:workflow-api:1429.v7a_1b_efb_a_f7c5@jar')
-    compileOnly('org.jenkins-ci.plugins.workflow:workflow-step-api:724.v538c2362b_dfb_@jar')
+    compileOnly('org.jenkins-ci.plugins.workflow:workflow-step-api:730.vdc9cb_b_1ea_43a_@jar')
     compileOnly('org.jenkins-ci.plugins.workflow:workflow-job:1624.ve973eb_34e031@jar')
     compileOnly('org.jenkins-ci.plugins.workflow:workflow-cps:4403.4405.va_b_cdb_b_d0b_89f@jar')
     compileOnly('org.jenkins-ci.plugins.workflow:workflow-support:1035.v6a_23b_e298a_5d@jar')
@@ -92,7 +92,7 @@ dependencies {
     testImplementation 'javax.servlet:javax.servlet-api:4.0.1'
     testImplementation 'com.cloudbees:groovy-cps:4403.4405.va_b_cdb_b_d0b_89f'
     testImplementation('org.jenkins-ci.plugins.workflow:workflow-api:1429.v7a_1b_efb_a_f7c5@jar')
-    testImplementation('org.jenkins-ci.plugins.workflow:workflow-step-api:724.v538c2362b_dfb_@jar')
+    testImplementation('org.jenkins-ci.plugins.workflow:workflow-step-api:730.vdc9cb_b_1ea_43a_@jar')
     testImplementation('org.jenkins-ci.plugins.workflow:workflow-job:1624.ve973eb_34e031@jar')
     testImplementation('org.jenkins-ci.plugins.workflow:workflow-support:1035.v6a_23b_e298a_5d@jar')
     testImplementation('org.jenkins-ci.plugins:credentials:1521.v1e4763284417@jar')
