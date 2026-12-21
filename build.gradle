@@ -83,7 +83,7 @@ dependencies {
     compileOnly('org.jenkins-ci.plugins:ssh-slaves:3.1097.v868116049892@jar')
     compileOnly('org.jenkins-ci.plugins:ec2:2068.vd80935072db_b_@jar')
     compileOnly('org.csanchez.jenkins.plugins:kubernetes:4560.vc25b_83890c34@jar')
-    compileOnly('org.jenkins-ci.plugins:azure-vm-agents:1124.v89b_2f7a_76f35@jar')
+    compileOnly('org.jenkins-ci.plugins:azure-vm-agents:1127.vb_904a_b_d30a_12@jar')
     compileOnly('org.jenkins-ci.plugins:oracle-cloud-infrastructure-compute:1.0.21@jar')
     compileOnly('org.jenkins-ci.plugins:script-security:1436.1438.v3dc5ef7d16f2@jar')
 
