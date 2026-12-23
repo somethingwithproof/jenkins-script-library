@@ -24,7 +24,7 @@ class SecurityConventionPlugin implements Plugin<Project> {
             extension.analyzers {
                 assemblyEnabled = false
                 nugetconfEnabled = false
-                nodeEnabled = false
+                nodePackage.enabled = false
                 retirejs.enabled = true
                 ossIndex.enabled = true
                 experimentalEnabled = true

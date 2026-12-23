@@ -84,6 +84,12 @@ updates:
     commit-message:
       prefix: "chore(deps)"
       prefix-development: "chore(deps-dev)"
+    ignore:
+      # The core line must be an LTS (X.Y.Z), but weekly releases (X.Y) sort
+      # higher and Dependabot cannot tell them apart. Move it by hand together
+      # with the Dockerfiles.
+      - dependency-name: "org.jenkins-ci.main:jenkins-core"
+      - dependency-name: "org.jenkins-ci.main:jenkins-war"
     groups:
       gradle-minor-patch:
         patterns:
