@@ -1,5 +1,5 @@
 # Pinned Jenkins plugin archives for the Pipeline acceptance controller, including required dependencies.
-org.jenkins-ci.plugins:ansicolor:555.ve3080cb_b_7789
+org.jenkins-ci.plugins:ansicolor:562.v03df559b_e475
 org.jenkins-ci.plugins:antisamy-markup-formatter:173.v680e3a_b_69ff3
 org.jenkins-ci.plugins:apache-httpcomponents-client-4-api:4.5.14-269.vfa_2321039a_83
 io.jenkins.plugins:asm-api:9.11.1-226.vff833a_e4c58e
@@ -16,13 +16,13 @@ org.jenkins-ci.plugins:cloudbees-folder:6.1107.v31f8955765c8
 org.jenkins-ci.plugins:command-launcher:144.vb_6cb_566c6c04
 io.jenkins.plugins:commons-lang3-api:3.21.0-122.v6a_ea_4fd34049
 io.jenkins.plugins:commons-text-api:1.15.0-218.va_61573470393
-org.jenkins-ci.plugins:credentials:1525.va_cb_e1fa_4cc2a_
+org.jenkins-ci.plugins:credentials:1526.v40935b_b_7199d
 org.jenkins-ci.plugins:credentials-binding:728.v902a_273b_8947
 org.jenkins-ci.plugins:display-url-api:2.226.vff1391f4a_9c4
 org.jenkins-ci.plugins:docker-commons:477.v289085a_b_6896
-org.jenkins-ci.plugins:docker-workflow:653.v2f2c08eff0ec
+org.jenkins-ci.plugins:docker-workflow:711.v9a_769b_0e1007
 org.jenkins-ci.plugins:durable-task:693.v48cb_3a_dd448a_
-org.jenkins-ci.plugins:ec2:2068.vd80935072db_b_
+org.jenkins-ci.plugins:ec2:2071.v09e1d178b_f3d
 io.jenkins.plugins:eddsa-api:0.3.0.1-29.v67e9a_1c969b_b_
 org.jenkins-ci.plugins:git:5.11.1
 org.jenkins-ci.plugins:git-client:6.7.3
@@ -39,9 +39,9 @@ io.jenkins.plugins:jakarta-xml-bind-api:4.0.9-19.v2b_a_5b_44d9a_1c
 io.jenkins.plugins:javax-activation-api:1.2.0-8
 io.jenkins.plugins:jaxb:2.3.9-143.v5979df3304e6
 io.jenkins.plugins:joda-time-api:2.15.2-217.veb_c26565f52f
-org.jenkins-ci.plugins:jsch:2.28.3-111.v10294d67b_f72
+org.jenkins-ci.plugins:jsch:2.28.9-115.v900409b_63eb_8
 io.jenkins.plugins:json-api:20261213-235.v45ea_a_9ef118b_
-org.csanchez.jenkins.plugins:kubernetes:4565.v6759d0070e3d
+org.csanchez.jenkins.plugins:kubernetes:4568.v451eb_61b_83ea_
 org.jenkins-ci.plugins:kubernetes-client-api:7.3.1-256.v788a_0b_787114
 org.jenkinsci.plugins:kubernetes-credentials:207.v492f58828b_ed
 org.jenkins-ci.plugins:mailer:534.v1b_36f5864073
@@ -65,16 +65,16 @@ org.jenkins-ci.plugins:script-security:1436.1438.v3dc5ef7d16f2
 io.jenkins.plugins:snakeyaml-api:2.7-152.vc672728cf536
 org.jenkins-ci.plugins:ssh-credentials:372.va_250881b_08cd
 org.jenkins-ci.plugins:structs:362.va_b_695ef4fdf9
-org.jenkins-ci.plugins:timestamper:1.32
+org.jenkins-ci.plugins:timestamper:1042.v7996c05c9c96
 org.jenkins-ci.plugins:trilead-api:2.284.v1974ea_324382
 org.jenkins-ci.plugins:variant:70.va_d9f17f859e0
 io.jenkins.plugins:woodstox-core-api:7.3.0-16.v017f30ed004c
 org.jenkins-ci.plugins.workflow:workflow-api:1429.v7a_1b_efb_a_f7c5
-org.jenkins-ci.plugins.workflow:workflow-basic-steps:1129.v60e3c7e6654d
-org.jenkins-ci.plugins.workflow:workflow-cps:4407.v05c0cb_8fb_827
+org.jenkins-ci.plugins.workflow:workflow-basic-steps:1135.va_71e373564a_3
+org.jenkins-ci.plugins.workflow:workflow-cps:4408.vea_33348fc2a_f
 org.jenkins-ci.plugins.workflow:workflow-durable-task-step:1479.v56e587f413a_7
 org.jenkins-ci.plugins.workflow:workflow-job:1624.ve973eb_34e031
 org.jenkins-ci.plugins.workflow:workflow-multibranch:842.v3a_b_59b_57b_e6e
 org.jenkins-ci.plugins.workflow:workflow-scm-step:487.v41313a_96b_65d
-org.jenkins-ci.plugins.workflow:workflow-step-api:730.vdc9cb_b_1ea_43a_
+org.jenkins-ci.plugins.workflow:workflow-step-api:741.v5263d8b_93a_2b_
 org.jenkins-ci.plugins.workflow:workflow-support:1035.v6a_23b_e298a_5d
