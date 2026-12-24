@@ -74,7 +74,7 @@ dependencies {
     compileOnly('org.jenkins-ci.plugins.workflow:workflow-api:1429.v7a_1b_efb_a_f7c5@jar')
     compileOnly('org.jenkins-ci.plugins.workflow:workflow-step-api:730.vdc9cb_b_1ea_43a_@jar')
     compileOnly('org.jenkins-ci.plugins.workflow:workflow-job:1624.ve973eb_34e031@jar')
-    compileOnly('org.jenkins-ci.plugins.workflow:workflow-cps:4403.4405.va_b_cdb_b_d0b_89f@jar')
+    compileOnly('org.jenkins-ci.plugins.workflow:workflow-cps:4407.v05c0cb_8fb_827@jar')
     compileOnly('org.jenkins-ci.plugins.workflow:workflow-support:1035.v6a_23b_e298a_5d@jar')
     compileOnly('org.jenkins-ci.plugins:credentials:1521.v1e4763284417@jar')
     compileOnly('org.jenkins-ci.plugins:plain-credentials:199.v9f8e1f741799@jar')
