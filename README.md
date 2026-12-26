@@ -114,7 +114,7 @@ Jenkins loads callable steps and Pipeline Syntax help files from `vars/`, helper
 
 ### 2. Compiled JAR or Release Archive
 
-GitHub Releases attach verified `jenkins-script-library-<version>.zip`, `.tar.gz`, and `.jar` artifacts. To install the compiled JAR into your local Maven repository from a clone:
+The release workflow builds and verifies `jenkins-script-library-<version>.zip`, `.tar.gz`, and `.jar` artifacts and attaches them to the GitHub release. The `v1.0.0` release has no attached files, so build from a clone. To install the compiled JAR into your local Maven repository from a clone:
 
 ```bash
 ./gradlew publishToMavenLocal
@@ -569,7 +569,7 @@ docker compose -f docker-compose.test.yml run --rm java21
 
 A `java17` service remains under the `legacy` Compose profile only as an alias of `java25` for older invocations; it does not run Java 17.
 
-To start a local Jenkins controller with the library mounted read-only (exposed at `http://localhost:8080/jenkins` and agent port `50000`) using [docker-compose.yml](docker-compose.yml):
+To start a local Jenkins controller (exposed at `http://localhost:8080/jenkins` and agent port `50000`) using [docker-compose.yml](docker-compose.yml). The compose file mounts `./jenkins_library`, which is not in the repository, over the library copy in the image, so that controller does not have the library:
 
 ```bash
 docker compose up -d
