@@ -80,7 +80,7 @@ dependencies {
     compileOnly('org.jenkins-ci.plugins:cloudbees-folder:6.1107.v31f8955765c8@jar')
     compileOnly('org.jenkins-ci.plugins:git:5.11.1@jar')
     compileOnly('org.jenkins-ci.plugins:ssh-slaves:3.1097.v868116049892@jar')
-    compileOnly('org.jenkins-ci.plugins:ec2:2068.vd80935072db_b_@jar')
+    compileOnly('org.jenkins-ci.plugins:ec2:2071.v09e1d178b_f3d@jar')
     compileOnly('org.csanchez.jenkins.plugins:kubernetes:4568.v451eb_61b_83ea_@jar')
     compileOnly('org.jenkins-ci.plugins:azure-vm-agents:1128.v95106d30ccd2@jar')
     compileOnly('org.jenkins-ci.plugins:oracle-cloud-infrastructure-compute:1.0.21@jar')
@@ -98,7 +98,7 @@ dependencies {
     testImplementation('org.jenkins-ci.plugins:plain-credentials:199.v9f8e1f741799@jar')
     testImplementation('org.jenkins-ci.plugins:cloudbees-folder:6.1107.v31f8955765c8@jar')
     testImplementation('org.jenkins-ci.plugins:git:5.11.1@jar')
-    testImplementation('org.jenkins-ci.plugins:ec2:2068.vd80935072db_b_@jar')
+    testImplementation('org.jenkins-ci.plugins:ec2:2071.v09e1d178b_f3d@jar')
     testImplementation('org.csanchez.jenkins.plugins:kubernetes:4568.v451eb_61b_83ea_@jar')
     testImplementation 'org.spockframework:spock-core:2.5-groovy-3.0'
     testImplementation('com.lesfurets:jenkins-pipeline-unit:1.32') {
