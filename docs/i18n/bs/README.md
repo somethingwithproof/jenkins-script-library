@@ -50,8 +50,7 @@ jenkins-script-library/
 │   │       ├── scripts/        # Command-line script entry points
 │   │       ├── security/       # Security utilities
 │   │       └── util/           # Common utilities
-│   ├── test/groovy/            # Unit tests
-│   └── integration-test/groovy/ # Integration tests
+│   └── test/groovy/            # Unit tests
 ├── build.gradle                # Gradle build configuration
 ├── config/                     # Configuration files
 │   └── codenarc/               # CodeNarc rules for code quality
@@ -328,7 +327,7 @@ Oba Compose servisa pokreću Gradle testove na Javi 21 i 24.
 
 [`java25`](../../../Dockerfile.test) → `eclipse-temurin:25-jdk`
 
-[`java21`](../../../Dockerfile.java21) → `eclipse-temurin:21-jdk`
+[`java21`](../../../Dockerfile.test) → `eclipse-temurin:21-jdk`
 
 ```sh
 docker compose -f docker-compose.test.yml run --rm java25

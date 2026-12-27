@@ -6,7 +6,7 @@ This directory contains global variables that can be used in Jenkins pipelines w
 
 ## Usage
 
-A trusted Pipeline can compare installed plugins with a manifest checked into the workspace.
+A trusted Pipeline can compare installed plugins with a manifest in its workspace. Here `config/plugins.txt` is a file in your own repository.
 
 ```groovy
 @Library('jenkins-script-library') _
@@ -51,6 +51,10 @@ Call `auditPlugins()` from a trusted Jenkinsfile to return the installed plugins
 Pass manifest text with `auditPlugins(expected: readFile('config/plugins.txt'))`
 to compare versions. The step returns plain lists and maps for use after a
 Pipeline suspension. The caller decides whether drift fails the build.
+
+`auditJavaRuntimes()`, `controllerSbom()` and `buildProvenance()` report on Java support,
+the controller's plugins and the archived artifacts of a build. See
+[docs/supply-chain.md](../docs/supply-chain.md).
 
 Use `destination` for the exact controller-side ZIP filename or new uncompressed
 directory. Use `destinationDir` to create a uniquely named backup inside a parent

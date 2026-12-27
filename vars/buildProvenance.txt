@@ -1,0 +1,8 @@
+Write SLSA v1 build provenance for artifacts that this build has already archived, as an in-toto statement.
+The controller hashes its archived copies. Sensitive build parameters are listed by name only.
+Parameters: includes (default: every archived artifact) and excludes (Ant patterns), file
+(default: provenance.intoto.json), archive (default: true), sourceUri and sourceCommit
+(default: GIT_URL and GIT_COMMIT from the environment).
+Returns a plain serializable map with file and subjects (name and sha256).
+The statement is not signed. Sign it in a later step, for example with cosign attest-blob --statement.
+Requires a trusted shared library, a workspace and a configured Jenkins URL.

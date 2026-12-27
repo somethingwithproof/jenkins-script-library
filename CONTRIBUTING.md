@@ -47,7 +47,8 @@ jenkins-script-library/
 │   ├── test/                 # Spock and JenkinsPipelineUnit specs, Python tests
 │   ├── controller-test/      # integrationTest: jenkins-test-harness acceptance tests
 │   └── live-test/            # liveTest: Testcontainers specs, console checks, controller image
-├── config/                   # CodeNarc rules, plugin manifests, dependency-check suppressions
+├── docs/                     # Guides
+├── config/                   # CodeNarc rules, test plugin manifest, dependency-check suppressions
 ├── build-logic/              # Gradle convention plugins (JaCoCo gate, dependency scan)
 ├── scripts/                  # Maintenance, release verification and plugin update scripts
 └── build.gradle              # Build, test and distribution configuration
@@ -93,6 +94,8 @@ Run tests using Gradle:
 ./gradlew check
 ```
 
+CodeNarc fails `check` on any priority 1 violation, and when the library code has more violations than the limits in `build.gradle`. Lower the limits when you fix violations.
+
 `check` does not run `integrationTest` or `liveTest`; CI runs `integrationTest` in the `test` job and `liveTest` in the `live` job.
 
 ## Creating Pull Requests
@@ -110,7 +113,7 @@ Run tests using Gradle:
 - Include a clear description of the changes
 - Link any related issues
 - Ensure all tests pass
-- Update documentation if needed
+- Update documentation if needed, and add user-visible changes to `CHANGELOG.md`
 - Verify that your code works with Java 21 and 25 and the Groovy that the pinned Jenkins LTS bundles
 
 ## Commit Guidelines

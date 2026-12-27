@@ -1,0 +1,6 @@
+Compare the Java version of the controller and every agent with the Jenkins Java support policy.
+Parameters: warnDays (default: 365; days before the end of support that count as expiring) and
+asOf (optional ISO date to evaluate instead of today).
+Returns a plain serializable map with runtimes, counts per status and actionRequired. The status is
+supported, expiring, unsupported, untested (no Jenkins policy for that release) or unknown (offline agent).
+Requires a trusted shared library because it reads controller and agent state.

@@ -1,0 +1,7 @@
+@Library('jenkins-script-library') _
+def report = auditJavaRuntimes(warnDays: 0, asOf: '2026-12-27')
+sleep 1
+assert report.runtimes[0].controller
+assert report.runtimes[0].major == 25
+assert report.runtimes[0].status == 'supported'
+assert auditJavaRuntimes(asOf: '2029-10-01').counts.unsupported >= 1

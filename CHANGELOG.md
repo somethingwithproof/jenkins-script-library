@@ -1,0 +1,30 @@
+# Changelog
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). See [docs/upgrading.md](docs/upgrading.md) for changes that need action.
+
+## Unreleased
+
+### Added
+
+- `auditJavaRuntimes` step and `AuditJavaRuntimes` script: compare controller and agent Java versions with the Jenkins support policy.
+- `controllerSbom` step and `GenerateControllerSbom` script: CycloneDX bill of materials for the controller, with published security warnings.
+- `buildProvenance` step: SLSA v1 provenance for archived artifacts.
+- Checksums and signed provenance for release files.
+- CodeQL analysis of the workflows and Python helpers.
+
+### Changed
+
+- The controller and live-test images run Java 25. Java 21 is still tested.
+- Helm 4 is the default Helm version. Dry runs pass `--dry-run=client`.
+- `SecurityVulnerabilityScan` reports advisories from the Jenkins update sites and judges Java versions by the Jenkins support policy.
+- CodeNarc fails the build on new violations in the library code.
+- Guides moved to `docs/`.
+
+### Fixed
+
+- Four console scripts no longer stop the Jenkins controller when their arguments are wrong.
+
+### Removed
+
+- The advice to enable the Java Security Manager, which Java 24 permanently disabled.
+- Test sources, Compose services, scripts, Gradle plugins and documents that nothing used.

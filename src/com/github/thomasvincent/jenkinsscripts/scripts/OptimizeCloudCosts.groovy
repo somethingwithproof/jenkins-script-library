@@ -100,9 +100,8 @@ ErrorHandler.withErrorHandling('optimize cloud costs', {
             break
 
         default:
-            logger.severe("Unknown command: ${command}")
             showHelp(logger)
-            System.exit(1)
+            throw new hudson.AbortException("Unknown command: ${command}")
     }
 }, logger)
 

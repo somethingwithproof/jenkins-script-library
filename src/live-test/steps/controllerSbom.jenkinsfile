@@ -1,0 +1,8 @@
+@Library('jenkins-script-library') _
+node {
+  def result = controllerSbom(file: 'controller.cdx.json')
+  sleep 1
+  assert result.components > 50
+  assert result.vulnerabilities instanceof List
+  assert readFile('controller.cdx.json').contains('pkg:maven/org.jenkins-ci.main/jenkins-war@')
+}

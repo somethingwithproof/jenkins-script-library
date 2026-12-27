@@ -76,7 +76,7 @@ def call(Map args = [:]) {
 /**
  * Installs a specific Helm version into the current build agent's temporary tools directory.
  */
-def setup(String version = '3.17.0') {
+def setup(String version = HelmHelper.DEFAULT_VERSION) {
     return new HelmHelper(this).use(version)
 }
 

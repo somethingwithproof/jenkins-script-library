@@ -259,7 +259,7 @@ class HelmHelperSpec extends Specification {
         command.contains("--set-string 'image.tag=42'")
         command.contains("--set 'replicas=2'")
         command.contains("--set 'debug=true'")
-        command.contains('--dry-run --hide-secret')
+        command.contains('--dry-run=client --hide-secret')
         !helper.buildDeployCommand(release: 'web', chart: './chart').contains('--hide-secret')
     }
 

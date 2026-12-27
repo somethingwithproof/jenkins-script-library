@@ -110,8 +110,7 @@ try {
         throw new IllegalArgumentException("Invalid output format: ${outputFormat}")
     }
 } catch (IllegalArgumentException e) {
-    logger.severe("Invalid input: ${e.message}")
-    System.exit(1)
+    throw new hudson.AbortException("Invalid input: ${e.message}")
 }
 
 // Main execution

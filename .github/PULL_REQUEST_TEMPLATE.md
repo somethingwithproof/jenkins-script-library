@@ -30,7 +30,7 @@ Brief description of the changes in this PR.
 - [ ] My code follows the project's code style (4 spaces, no tabs)
 - [ ] I have performed a self-review of my own code
 - [ ] I have added Spock tests for new functionality
-- [ ] I have updated the documentation (if needed)
+- [ ] I have updated the documentation and `CHANGELOG.md` (if needed)
 - [ ] My changes generate no new CodeNarc warnings
 - [ ] I have added/updated Groovydoc comments for public methods
 - [ ] This PR has a descriptive title and description

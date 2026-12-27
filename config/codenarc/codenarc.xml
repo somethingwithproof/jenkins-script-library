@@ -17,6 +17,8 @@
 
     <!-- Convention rules - exclude some overly strict rules -->
     <ruleset-ref path='rulesets/convention.xml'>
+        <!-- Library code calls Jenkins and plugin types dynamically. -->
+        <exclude name='CompileStatic'/>
         <exclude name='NoDef'/>
         <exclude name='VariableTypeRequired'/>
         <exclude name='MethodReturnTypeRequired'/>

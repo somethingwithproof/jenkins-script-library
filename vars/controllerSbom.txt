@@ -1,0 +1,7 @@
+Write a CycloneDX JSON bill of materials for the controller: Jenkins core, installed plugins, their
+dependencies and the security warnings that the update sites publish for the installed versions.
+Parameters: file (default: jenkins-controller.cdx.json), archive (default: true) and
+specVersion (default: 1.7; 1.6 is also accepted).
+Returns a plain serializable map with file, components (count), vulnerabilities (advisory IDs) and
+warningsAvailable. When warningsAvailable is false, an empty vulnerabilities list proves nothing.
+Requires a trusted shared library and a workspace.

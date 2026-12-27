@@ -13,4 +13,5 @@ branch shares, so in parallel branches pass version, toolName or helmBin to each
 
 Helm waits whenever atomic is on, so set both atomic and wait to false to deploy without waiting.
 A dry run passes --hide-secret so that Secret data stays out of the build log; this needs Helm 3.15
-or later. On Windows agents an argument that contains a double quote is refused: use a values file.
+or later. helmDeploy.setup() installs Helm 4 by default; Helm 3 gets no releases after 10 February 2027.
+On Windows agents an argument that contains a double quote is refused: use a values file.

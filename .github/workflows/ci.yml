@@ -77,24 +77,8 @@ jobs:
           build/reports/codenarc/
         if-no-files-found: ignore
 
-    - name: Check for Jenkins Best Practices
-      run: |
-        # Check for proper exception handling
-        if grep -r --include="*.groovy" -L "try.*catch" . | grep -v "README\|LICENSE\|.git"; then
-          echo "Warning: Some files may be missing exception handling"
-        else
-          echo "Exception handling check passed"
-        fi
-
-        # Check for proper logging
-        if grep -r --include="*.groovy" -L "log\." . | grep -v "README\|LICENSE\|.git"; then
-          echo "Warning: Some files may be missing proper logging"
-        else
-          echo "Logging check passed"
-        fi
-
   java25:
-    # The library's tests on the newest JDK; the test job covers Java 21.
+    # The library's tests on the newest supported JDK; the test job covers Java 21.
     name: Unit tests (Java 25)
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -133,7 +117,7 @@ jobs:
       run: docker compose -f docker-compose.test.yml down -v --remove-orphans
 
   live:
-    # Loads the library on a real Jenkins controller in Docker, with real cloud plugins.
+    # Loads the library on a real Java 25 Jenkins controller in Docker, with real cloud plugins.
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
