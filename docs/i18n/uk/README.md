@@ -22,339 +22,84 @@
 [![License](https://img.shields.io/badge/license-MIT-blue)](../../../LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/somethingwithproof/jenkins-script-library/badge)](https://scorecard.dev/viewer/?uri=github.com/somethingwithproof/jenkins-script-library)
 
-Набір утиліт і скриптів на Groovy, призначених для автоматизації та спрощення різноманітних операцій у середовищах Jenkins. Бібліотека дотримується практик, сумісних із Jenkins, і містить модульні та інтеграційні тести. Підтримує автоматизацію Jenkins для сучасних середовищ.
+**Керуйте Jenkins як продуктом, а не купою фрагментів для Script Console.** Проводьте аудит свого controller, фіксуйте, що саме ви зібрали, робіть резервні копії його основної конфігурації та залучайте spot-потужності до роботи, прямо з `Jenkinsfile`.
 
-## Можливості
+`jenkins-script-library` дає адміністраторам Jenkins та платформним інженерам 18 готових до виклику кроків Pipeline і понад 25 консольних скриптів для AWS, Azure, Google Cloud, Kubernetes та Oracle Cloud. Компілювати нічого не потрібно: спрямуйте актуальний Jenkins LTS на цей репозиторій і викликайте кроки.
 
-- **Керування завданнями**: увімкнення/вимкнення, очищення, міграція та шаблонізація завдань Jenkins
-- **Хмарна інтеграція**: керування агентами Jenkins в AWS, Azure і Kubernetes
-- **Безпека**: аудит і посилення захисту інстансів Jenkins
-- **Оптимізація продуктивності**: моніторинг і підвищення продуктивності Jenkins
-- **Керування конфігурацією**: резервне копіювання та відновлення конфігурацій Jenkins
-- **Генерація конвеєрів**: створення конвеєрів Jenkins із багаторазових шаблонів
+## Готовність до 2027 року
 
-## Структура проєкту
+Jenkins [припиняє підтримку Java 21 у вересні 2027 року](https://www.jenkins.io/doc/book/platform-information/support-policy-java/), а [Helm 3 не отримає жодних релізів після 10 лютого 2027 року](https://helm.sh/blog/helm-v3-end-of-life). Випередьте обидві події:
 
-Проєкт дотримується стандартної структури проєкту Groovy:
+- **Знайдіть застарілу Java, перш ніж вона зламає оновлення.** `auditJavaRuntimes` перевіряє controller і кожен підключений агент на відповідність політиці підтримки Jenkins.
+- **Точно знайте, що працює на вашому controller.** `controllerSbom` записує інвентар CycloneDX ядра Jenkins і кожного плагіна разом із бюлетенями безпеки, опублікованими для цих версій.
+- **Покажіть, звідки взялися ваші артефакти.** `buildProvenance` обчислює на controller хеші заархівованих артефактів і записує непідписане підтвердження походження SLSA v1, готове для вашого підпису.
+- **Переходьте на Helm 4.** `helmDeploy.setup()` встановлює його на агенті збірки, а під час міграції ви все ще можете вказати версію 3.x.
 
-```text
-jenkins-script-library/
-├── src/
-│   ├── main/groovy/            # Main source code
-│   │   └── com/github/thomasvincent/jenkinsscripts/
-│   │       ├── cloud/          # Cloud provider integrations
-│   │       ├── config/         # Configuration management
-│   │       ├── helm/           # Helm management
-│   │       ├── jobs/           # Job management
-│   │       ├── nodes/          # Node management
-│   │       ├── scripts/        # Command-line script entry points
-│   │       ├── security/       # Security utilities
-│   │       └── util/           # Common utilities
-│   └── test/groovy/            # Unit tests
-├── build.gradle                # Gradle build configuration
-├── config/                     # Configuration files
-│   └── codenarc/               # CodeNarc rules for code quality
-├── gradle/wrapper/            # Gradle wrapper files
-├── gradlew                     # Gradle wrapper script
-├── LICENSE                     # MIT License
-├── README.md                   # This file
-└── SECURITY.md                 # Security policy
-```
+## Швидкий старт
 
-## Встановлення
-
-Цю бібліотеку можна використовувати двома способами:
-
-1. **Як залежність у вашому проєкті Gradle/Maven**:
-
-   ```groovy
-   // In your build.gradle
-   dependencies {
-       implementation 'com.github.thomasvincent:jenkins-script-library:1.0.0'
-   }
-   ```
-
-2. **Як окремі скрипти для безпосереднього запуску в Jenkins**:
-
-   Скрипти в каталозі `src/com/github/thomasvincent/jenkinsscripts/scripts/` можна виконувати безпосередньо в Jenkins Script Console або через Jenkins CLI.
-
-## Використання
-
-### Скрипти командного рядка
-
-Усі скрипти командного рядка підтримують параметр `--help` для виведення довідки щодо використання.
-
-#### Керування завданнями
-
-##### Очищення завдань
-
-```bash
-# Clean build history for a job with limit of 50 builds and reset build number
-groovy CleanBuildHistory.groovy --limit 50 --reset my-jenkins-job
-```
-
-##### Увімкнення/вимкнення завдань
-
-```bash
-# Disable a specific job
-groovy DisableJobs.groovy my-jenkins-job
-
-# Disable all buildable jobs
-groovy DisableJobs.groovy --all
-
-# Enable a specific job
-groovy EnableJobs.groovy my-jenkins-job
-```
-
-##### Міграція завдань
-
-Перенесення на віддалений контролер недоступне.
-
-##### Шаблонізація завдань
-
-```bash
-# Create a job from a template
-groovy CreateJobFromTemplate.groovy --template-job template-job --target-job new-job --params-file params.json
-```
-
-##### Генерація конвеєрів
+1. У **Manage Jenkins > System > Global Trusted Pipeline Libraries** додайте бібліотеку з назвою `jenkins-script-library`, Git URL `https://github.com/somethingwithproof/jenkins-script-library.git` і версією за замовчуванням `main`.
+2. Запустіть цей Pipeline. Він дасть вам перший звіт про стан і не змінить жодних налаштувань controller.
 
 ```groovy
-// Generate a Jenkinsfile from template
-generatePipeline(
-    template: 'templates/basic-pipeline.jenkinsfile',
-    parameters: [project: 'my-app'],
-    destination: 'Jenkinsfile'
-)
+@Library('jenkins-script-library') _
+
+pipeline {
+    agent any
+    stages {
+        stage('Controller health') {
+            steps {
+                script {
+                    def java = auditJavaRuntimes(warnDays: 180)
+                    java.runtimes.each { echo "${it.node}: Java ${it.version} is ${it.status}" }
+
+                    def sbom = controllerSbom()
+                    echo "${sbom.components} plugins, published advisories: ${sbom.vulnerabilities}"
+                    if (!sbom.warningsAvailable) {
+                        echo 'No update site data yet, so advisories may be missing'
+                    }
+                }
+            }
+        }
+    }
+}
 ```
 
-##### Аналіз завдань
+Збірка архівує повний інвентар як `jenkins-controller.cdx.json`.
 
-```bash
-# Analyze job health
-groovy AnalyzeJobHealth.groovy --job my-jenkins-job
+> [!IMPORTANT]
+> Поки що використовуйте `main` або SHA коміту. Тег `v1.0.0` містить лише 7 із 18 кроків і жодної з функцій 2027 року.
 
-# Analyze pipeline performance
-groovy AnalyzePipelinePerformance.groovy --job my-pipeline-job --builds 10
+## Що ви можете робити
 
-# Audit job configurations
-groovy AuditJobConfigurations.groovy --pattern "*.xml" --output audit-report.json
-```
+- **Захистіть controller**: аудити безпеки, перевірки відхилень плагінів від маніфесту та сканування вразливостей на основі власних бюлетенів Jenkins.
+- **Відновлюйтеся впевнено**: резервні копії основних налаштувань, облікових даних, користувачів, завдань, вузлів і плагінів, вибіркове відновлення з попереднім переглядом та копії кожного файлу, який замінює відновлення.
+- **Скоротіть витрати на хмару**: оцінки вартості, бюджети й розподіл витрат, а також `provisionSpot` для запиту переривчастих потужностей і `withSpotAgent` для запуску збірок лише на агентах, перевірених як переривчасті.
+- **Приборкайте розростання завдань**: створюйте завдання із шаблонів, копіюйте, архівуйте, перевіряйте та вимикайте їх і знаходьте циклічні залежності.
+- **Пришвидшіть конвеєри**: тривалість етапів, вузькі місця, тенденції та аномалії, а також вивід для Prometheus за записаними вами замірами.
+- **Доставляйте з Helm**: перевіряйте (lint) і розгортайте чарти з валідованими та екранованими для shell аргументами.
+- **Повертайте агентів до роботи**: однопрохідні перевірки стану, здатні перепідключати офлайн-агентів, без фонових потоків.
 
-#### Керування вузлами
+### Відомі обмеження
 
-##### Список вузлів
+- **Облікові дані**: відстеження віку, виявлення використання та ротацію ще не реалізовано. `unused` перелічує всі облікові дані, які бачить, тому ніколи не видаляйте облікові дані на його підставі та не покладайтеся на результати перевірки відповідності SOX, HIPAA чи PCI-DSS.
+- **Витрати**: цифри є приблизними оцінками на основі вбудованих цін для AWS, Azure, Google Cloud та Kubernetes. Оптимізатор планує зміни, але не застосовує їх.
+- **Резервні копії**: історія збірок і глобальні налаштування більшості плагінів не включаються.
+- **Helm**: передавайте чутливі значення у файлі values. `setValues` з’являються в журналі збірки як частина команди.
 
-```bash
-# List all slave nodes
-groovy ListSlaveNodes.groovy --all
+## Перевірено на справжньому Jenkins
 
-# List a specific slave node with detailed information
-groovy ListSlaveNodes.groovy my-slave-node
+Jenkins виконує спільні бібліотеки власним Groovy 2.4, тож код, який компілюється під час збірки, все одно може впасти на controller. Тому кожен pull request до `main` проганяється на живому Jenkins controller з Java 25, а модульні тести виконуються на Java 21 і 25.
 
-# List cloud-based nodes
-groovy ListCloudNodes.groovy --cloud-type aws
-```
+## Документація
 
-##### Операції з вузлами
+Детальна документація доступна англійською мовою.
 
-```bash
-# Start all offline slave nodes
-groovy StartOfflineSlaveNodes.groovy --all
-
-# Start a specific offline slave node
-groovy StartOfflineSlaveNodes.groovy my-slave-node
-```
-
-#### Керування хмарними провайдерами
-
-##### Керування AWS
-
-```bash
-# List EC2 instances used as Jenkins agents
-groovy ManageEC2Agents.groovy --list
-
-# Provision a new EC2 instance from template
-groovy ManageEC2Agents.groovy --provision --template "my-ec2-template"
-
-# Terminate an EC2 instance
-groovy ManageEC2Agents.groovy --terminate --instance-id i-1234567890abcdef0
-```
-
-##### Керування Azure
-
-```bash
-# List Azure VMs used as Jenkins agents
-groovy ManageAzureVMAgents.groovy --list
-
-# Provision a new Azure VM from template
-groovy ManageAzureVMAgents.groovy --provision --template "my-azure-template"
-
-# Clean up an Azure VM
-groovy ManageAzureVMAgents.groovy --cleanup --node-name azure-agent-01
-```
-
-##### Керування Kubernetes
-
-```bash
-# List Kubernetes pods used as Jenkins agents
-groovy ManageKubernetesAgents.groovy --list
-
-# Provision a new Kubernetes pod from template
-groovy ManageKubernetesAgents.groovy --provision --template "my-k8s-template"
-
-# Delete a Kubernetes pod
-groovy ManageKubernetesAgents.groovy --delete --pod-name k8s-agent-xyz123
-```
-
-#### Керування інстансом Jenkins
-
-##### Стан і безпека
-
-```bash
-# Perform a Jenkins instance health check
-groovy JenkinsInstanceHealthCheck.groovy
-
-# Audit Jenkins security settings
-groovy AuditJenkinsSecurity.groovy --detailed
-
-# Scan for security vulnerabilities
-groovy SecurityVulnerabilityScan.groovy --critical-only
-```
-
-##### Керування конфігурацією
-
-```bash
-# Backup Jenkins configuration
-groovy BackupJenkinsConfig.groovy --output jenkins-backup.tar.gz
-
-# Optimize agent resources
-groovy OptimizeAgentResources.groovy --reclaim-idle
-
-# Optimize job scheduling
-groovy OptimizeJobScheduling.groovy --balance-load
-```
-
-### Програмний API
-
-Бібліотека також надає програмний API для використання у власних скриптах Groovy:
-
-#### Керування завданнями
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.jobs.JobCleaner
-import com.github.thomasvincent.jenkinsscripts.jobs.JobTemplate
-import jenkins.model.Jenkins
-
-// Clean build history for a job
-def jenkins = Jenkins.get()
-def cleaner = new JobCleaner(jenkins, "my-job", true, 100)
-cleaner.clean()
-
-// Create a job from a template
-def template = new JobTemplate(
-    jenkins: jenkins,
-    templateJobName: "template-job",
-    parameters: [
-        'PROJECT_NAME': 'frontend-app',
-        'GIT_URL': 'https://github.com/myorg/frontend-app.git'
-    ]
-)
-template.applyTemplate("new-job")
-```
-
-#### Керування хмарними ресурсами
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.cloud.AWSNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.AzureNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.KubernetesNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.OracleCloudNodeManager
-import jenkins.model.Jenkins
-
-// Manage EC2 instances
-def awsManager = new AWSNodeManager(Jenkins.get())
-def templates = awsManager.getEC2Templates()
-def nodes = awsManager.getEC2Nodes()
-awsManager.provisionNewInstance("my-ec2-template")
-
-// Manage Azure VMs
-def azureManager = new AzureNodeManager(Jenkins.get())
-def azureNodes = azureManager.getAzureNodesInfo()
-azureManager.provisionNewVM("my-azure-template")
-
-// Manage Kubernetes agents
-def k8sManager = new KubernetesNodeManager(Jenkins.get())
-def k8sNodes = k8sManager.getKubernetesNodes()
-k8sManager.provisionNewPod("my-k8s-template")
-
-// Manage Oracle Cloud instances
-def ociManager = new OracleCloudNodeManager(Jenkins.get())
-def ociNodes = ociManager.getOCIComputeInstances()
-ociManager.provisionNewInstance("my-oci-template")
-
-```
-
-## Розробка
-
-### Збірка проєкту
-
-```bash
-./gradlew build
-```
-
-### Запуск тестів
-
-```bash
-# Run unit tests
-./gradlew test
-
-# Run all tests
-./gradlew check
-```
-
-> **Примітка**: існує відома проблема з нативною залежністю JFFI (jffi-1.2.17-native.jar), яка може спричиняти збої тестів. Якщо ви зіткнетеся з нею, ви можете пропустити тести командою:
->
-> ```bash
-> ./gradlew build -x test
-> ```
->
-> Тести GitHub Actions наразі налаштовано на пропуск проблемних тестів.
-
-#### Тестове середовище Docker
-
-[`java25`](../../../Dockerfile.test) → `eclipse-temurin:25-jdk`
-
-[`java21`](../../../Dockerfile.test) → `eclipse-temurin:21-jdk`
-
-```sh
-docker compose -f docker-compose.test.yml run --rm java25
-docker compose -f docker-compose.test.yml run --rm java21
-```
-
-### Якість коду
-
-Цей проєкт використовує CodeNarc для перевірки якості коду Groovy:
-
-```bash
-./gradlew codenarcMain codenarcTest
-```
-
-## Доступні хмарні інтеграції
-
-Бібліотека підтримує таких хмарних провайдерів:
-
-- **AWS EC2**: керування інстансами EC2 як агентами Jenkins
-- **Azure VMs**: керування віртуальними машинами Azure як агентами Jenkins
-- **Kubernetes**: керування подами Kubernetes як агентами Jenkins
-- **Oracle Cloud**: керування інстансами Oracle Cloud Infrastructure (OCI) як агентами Jenkins
-
-## Заплановані можливості
-
-- **Інтеграція з Google Cloud**: керування агентами Jenkins у Google Cloud Platform
-- **Підтримка AWS ECS/Fargate**: підтримка контейнерних агентів в AWS
-- **Керування кількома інстансами Jenkins**: розширені інструменти для керування кількома інстансами Jenkins
-- **Міжхмарна міграція**: інструменти для міграції агентів між хмарними провайдерами
+- [Усі кроки Pipeline](../../../README.md#shared-library-pipeline-steps-vars)
+- [Консольні скрипти](../../../docs/scripts.md)
+- [Посібник із ланцюга постачання](../../../docs/supply-chain.md)
+- [Збірка та тестування](../../../docs/testing.md)
+- [Посібник з оновлення](../../../docs/upgrading.md)
+- [Журнал змін](../../../CHANGELOG.md)
 
 ## Участь у розробці
 

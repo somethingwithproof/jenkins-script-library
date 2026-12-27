@@ -22,339 +22,84 @@ The English [README](../../../README.md) is the authoritative version.
 [![License](https://img.shields.io/badge/license-MIT-blue)](../../../LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/somethingwithproof/jenkins-script-library/badge)](https://scorecard.dev/viewer/?uri=github.com/somethingwithproof/jenkins-script-library)
 
-Mkusanyiko wa zana na hati za Groovy zilizoundwa kuotomatisha na kurahisisha shughuli mbalimbali katika mazingira ya Jenkins. Maktaba hii hufuata mbinu zinazolingana na Jenkins na inajumuisha majaribio ya vitengo na ujumuishaji. Inasaidia uotomatishaji wa Jenkins kwa mazingira ya kisasa.
+**Endesha Jenkins kama bidhaa, si kama rundo la vipande vya Script Console.** Kagua controller yako, rekodi ulichojenga, hifadhi nakala rudufu ya usanidi wake mkuu, na utumie uwezo wa spot, yote moja kwa moja kutoka `Jenkinsfile`.
 
-## Vipengele
+`jenkins-script-library` inawapa wasimamizi wa Jenkins na wahandisi wa majukwaa hatua 18 za Pipeline zilizo tayari kuitwa na zaidi ya script 25 za console, kwa AWS, Azure, Google Cloud, Kubernetes na Oracle Cloud. Hakuna cha kukompaili: elekeza Jenkins LTS ya sasa kwenye hazina hii na uanze kuita hatua.
 
-- **Usimamizi wa Kazi (Jobs)**: Wezesha/zima, safisha, hamisha, na unda violezo vya kazi za Jenkins
-- **Muunganisho wa Wingu**: Simamia mawakala (agents) wa Jenkins kwenye AWS, Azure, na Kubernetes
-- **Usalama**: Kagua na linda mifumo ya Jenkins
-- **Uboreshaji wa Utendaji**: Fuatilia na boresha utendaji wa Jenkins
-- **Usimamizi wa Usanidi**: Hifadhi nakala rudufu na rejesha usanidi wa Jenkins
-- **Uundaji wa Pipeline**: Unda pipeline za Jenkins kutoka violezo vinavyoweza kutumika tena
+## Tayari kwa 2027
 
-## Muundo wa Mradi
+Jenkins [itakomesha usaidizi wa Java 21 mnamo Septemba 2027](https://www.jenkins.io/doc/book/platform-information/support-policy-java/), na [Helm 3 haitapata matoleo mapya baada ya 10 Februari 2027](https://helm.sh/blog/helm-v3-end-of-life). Jiandae mapema kwa yote mawili:
 
-Mradi unafuata muundo wa kawaida wa mradi wa Groovy:
+- **Tafuta Java iliyopitwa na wakati kabla haijavuruga uboreshaji.** `auditJavaRuntimes` hukagua controller na kila agent iliyounganishwa dhidi ya sera ya usaidizi ya Jenkins.
+- **Jua hasa kile controller yako inaendesha.** `controllerSbom` huandika orodha ya CycloneDX ya Jenkins core na kila plugin, pamoja na matangazo ya usalama yaliyochapishwa kwa matoleo hayo.
+- **Onyesha artifacts zako zilitoka wapi.** `buildProvenance` hukokotoa hash za artifacts zilizohifadhiwa kwenye controller na kuandika SLSA v1 provenance isiyotiwa sahihi, tayari kwa wewe kuitia sahihi.
+- **Hamia Helm 4.** `helmDeploy.setup()` huisakinisha kwenye build agent, na bado unaweza kutaja toleo la 3.x wakati unahama.
 
-```text
-jenkins-script-library/
-├── src/
-│   ├── main/groovy/            # Main source code
-│   │   └── com/github/thomasvincent/jenkinsscripts/
-│   │       ├── cloud/          # Cloud provider integrations
-│   │       ├── config/         # Configuration management
-│   │       ├── helm/           # Helm management
-│   │       ├── jobs/           # Job management
-│   │       ├── nodes/          # Node management
-│   │       ├── scripts/        # Command-line script entry points
-│   │       ├── security/       # Security utilities
-│   │       └── util/           # Common utilities
-│   └── test/groovy/            # Unit tests
-├── build.gradle                # Gradle build configuration
-├── config/                     # Configuration files
-│   └── codenarc/               # CodeNarc rules for code quality
-├── gradle/wrapper/            # Gradle wrapper files
-├── gradlew                     # Gradle wrapper script
-├── LICENSE                     # MIT License
-├── README.md                   # This file
-└── SECURITY.md                 # Security policy
-```
+## Anza haraka
 
-## Usakinishaji
-
-Maktaba hii inaweza kutumika kwa njia mbili:
-
-1. **Kama kitegemezi katika mradi wako wa Gradle/Maven**:
-
-   ```groovy
-   // In your build.gradle
-   dependencies {
-       implementation 'com.github.thomasvincent:jenkins-script-library:1.0.0'
-   }
-   ```
-
-2. **Kama hati za binafsi za kuendesha moja kwa moja katika Jenkins**:
-
-   Hati zilizo katika `src/com/github/thomasvincent/jenkinsscripts/scripts/` zinaweza kuendeshwa moja kwa moja kwenye Jenkins Script Console au kupitia Jenkins CLI.
-
-## Matumizi
-
-### Hati za Mstari wa Amri
-
-Hati zote za mstari wa amri zinakubali chaguo la `--help` kuonyesha maelezo ya matumizi.
-
-#### Usimamizi wa Kazi
-
-##### Usafishaji wa Kazi
-
-```bash
-# Clean build history for a job with limit of 50 builds and reset build number
-groovy CleanBuildHistory.groovy --limit 50 --reset my-jenkins-job
-```
-
-##### Kuwezesha/Kuzima Kazi
-
-```bash
-# Disable a specific job
-groovy DisableJobs.groovy my-jenkins-job
-
-# Disable all buildable jobs
-groovy DisableJobs.groovy --all
-
-# Enable a specific job
-groovy EnableJobs.groovy my-jenkins-job
-```
-
-##### Uhamishaji wa Kazi
-
-Uhamishaji kwenda kwenye kidhibiti cha mbali haupatikani.
-
-##### Uundaji wa Violezo vya Kazi
-
-```bash
-# Create a job from a template
-groovy CreateJobFromTemplate.groovy --template-job template-job --target-job new-job --params-file params.json
-```
-
-##### Uundaji wa Pipeline
+1. Katika **Manage Jenkins > System > Global Trusted Pipeline Libraries**, ongeza maktaba inayoitwa `jenkins-script-library` yenye URL ya Git `https://github.com/somethingwithproof/jenkins-script-library.git` na toleo chaguomsingi `main`.
+2. Endesha Pipeline hii. Inakupa ripoti ya kwanza ya afya na haibadilishi mipangilio yoyote ya controller.
 
 ```groovy
-// Generate a Jenkinsfile from template
-generatePipeline(
-    template: 'templates/basic-pipeline.jenkinsfile',
-    parameters: [project: 'my-app'],
-    destination: 'Jenkinsfile'
-)
+@Library('jenkins-script-library') _
+
+pipeline {
+    agent any
+    stages {
+        stage('Controller health') {
+            steps {
+                script {
+                    def java = auditJavaRuntimes(warnDays: 180)
+                    java.runtimes.each { echo "${it.node}: Java ${it.version} is ${it.status}" }
+
+                    def sbom = controllerSbom()
+                    echo "${sbom.components} plugins, published advisories: ${sbom.vulnerabilities}"
+                    if (!sbom.warningsAvailable) {
+                        echo 'No update site data yet, so advisories may be missing'
+                    }
+                }
+            }
+        }
+    }
+}
 ```
 
-##### Uchambuzi wa Kazi
+Build huhifadhi orodha kamili kama `jenkins-controller.cdx.json`.
 
-```bash
-# Analyze job health
-groovy AnalyzeJobHealth.groovy --job my-jenkins-job
+> [!IMPORTANT]
+> Tumia `main` au SHA ya commit kwa sasa. Tag ya `v1.0.0` ina hatua 7 tu kati ya 18 na haina kipengele chochote cha 2027.
 
-# Analyze pipeline performance
-groovy AnalyzePipelinePerformance.groovy --job my-pipeline-job --builds 10
+## Unachoweza kufanya
 
-# Audit job configurations
-groovy AuditJobConfigurations.groovy --pattern "*.xml" --output audit-report.json
-```
+- **Linda controller**: ukaguzi wa usalama, ukaguzi wa tofauti za plugin dhidi ya manifest, na uchanganuzi wa udhaifu unaotegemea matangazo ya usalama ya Jenkins yenyewe.
+- **Rejesha kwa uhakika**: nakala rudufu za mipangilio mikuu, credentials, watumiaji, jobs, nodes na plugins, urejeshaji wa vitu vilivyochaguliwa wenye onyesho la awali, na nakala za kila faili ambayo urejeshaji unaibadilisha.
+- **Punguza gharama za cloud**: makadirio ya gharama, bajeti na migao, pamoja na `provisionSpot` ya kuomba uwezo unaoweza kukatizwa na `withSpotAgent` ya kuendesha build kwenye agents zilizothibitishwa kuwa zinaweza kukatizwa pekee.
+- **Dhibiti wingi wa jobs**: unda jobs kutoka kwa violezo, zinakili, ziweke kwenye kumbukumbu, zikague na uzizime, na utafute utegemezi wa mzunguko.
+- **Ongeza kasi ya pipeline**: muda wa kila hatua, vikwazo, mielekeo na mambo yasiyo ya kawaida, na matokeo ya Prometheus kwa muda unaorekodi.
+- **Sambaza kwa Helm**: fanya lint na usambaze chati kwa arguments zilizothibitishwa na kufanyiwa escape kwa ajili ya shell.
+- **Rudisha agents**: ukaguzi wa afya wa mzunguko mmoja unaoweza kuunganisha tena agents zilizo nje ya mtandao, bila threads za chinichini.
 
-#### Usimamizi wa Nodi
+### Mapungufu yanayojulikana
 
-##### Kuorodhesha Nodi
+- **Credentials**: ufuatiliaji wa umri, utambuzi wa matumizi na ubadilishaji (rotation) bado haujatekelezwa. `unused` huorodhesha kila credential inayoweza kuiona, kwa hivyo usifute kamwe credentials kwa kuitegemea, na usitegemee matokeo ya utiifu wa SOX, HIPAA au PCI-DSS.
+- **Gharama**: takwimu ni makadirio ya takriban tu kutoka bei zilizojengwa ndani za AWS, Azure, Google Cloud na Kubernetes. Optimizer hupanga mabadiliko lakini haiyatekelezi.
+- **Nakala rudufu**: historia ya build na mipangilio ya jumla ya sehemu kubwa ya plugin haijumuishwi.
+- **Helm**: pitisha thamani nyeti katika faili ya values. `setValues` huonekana kwenye log ya build kama sehemu ya amri.
 
-```bash
-# List all slave nodes
-groovy ListSlaveNodes.groovy --all
+## Imejaribiwa kwenye Jenkins halisi
 
-# List a specific slave node with detailed information
-groovy ListSlaveNodes.groovy my-slave-node
+Jenkins huendesha maktaba za pamoja kwa Groovy 2.4 yake yenyewe, kwa hivyo msimbo unaokompaili kwenye build bado unaweza kushindwa kwenye controller. Kwa hiyo kila pull request kwenda `main` hujaribiwa dhidi ya controller halisi ya Jenkins inayoendeshwa kwenye Java 25, pamoja na majaribio ya vitengo kwenye Java 21 na 25.
 
-# List cloud-based nodes
-groovy ListCloudNodes.groovy --cloud-type aws
-```
+## Nyaraka
 
-##### Shughuli za Nodi
+Nyaraka za kina ziko kwa Kiingereza.
 
-```bash
-# Start all offline slave nodes
-groovy StartOfflineSlaveNodes.groovy --all
-
-# Start a specific offline slave node
-groovy StartOfflineSlaveNodes.groovy my-slave-node
-```
-
-#### Usimamizi wa Watoa Huduma za Wingu
-
-##### Usimamizi wa AWS
-
-```bash
-# List EC2 instances used as Jenkins agents
-groovy ManageEC2Agents.groovy --list
-
-# Provision a new EC2 instance from template
-groovy ManageEC2Agents.groovy --provision --template "my-ec2-template"
-
-# Terminate an EC2 instance
-groovy ManageEC2Agents.groovy --terminate --instance-id i-1234567890abcdef0
-```
-
-##### Usimamizi wa Azure
-
-```bash
-# List Azure VMs used as Jenkins agents
-groovy ManageAzureVMAgents.groovy --list
-
-# Provision a new Azure VM from template
-groovy ManageAzureVMAgents.groovy --provision --template "my-azure-template"
-
-# Clean up an Azure VM
-groovy ManageAzureVMAgents.groovy --cleanup --node-name azure-agent-01
-```
-
-##### Usimamizi wa Kubernetes
-
-```bash
-# List Kubernetes pods used as Jenkins agents
-groovy ManageKubernetesAgents.groovy --list
-
-# Provision a new Kubernetes pod from template
-groovy ManageKubernetesAgents.groovy --provision --template "my-k8s-template"
-
-# Delete a Kubernetes pod
-groovy ManageKubernetesAgents.groovy --delete --pod-name k8s-agent-xyz123
-```
-
-#### Usimamizi wa Mifumo ya Jenkins
-
-##### Afya na Usalama
-
-```bash
-# Perform a Jenkins instance health check
-groovy JenkinsInstanceHealthCheck.groovy
-
-# Audit Jenkins security settings
-groovy AuditJenkinsSecurity.groovy --detailed
-
-# Scan for security vulnerabilities
-groovy SecurityVulnerabilityScan.groovy --critical-only
-```
-
-##### Usimamizi wa Usanidi
-
-```bash
-# Backup Jenkins configuration
-groovy BackupJenkinsConfig.groovy --output jenkins-backup.tar.gz
-
-# Optimize agent resources
-groovy OptimizeAgentResources.groovy --reclaim-idle
-
-# Optimize job scheduling
-groovy OptimizeJobScheduling.groovy --balance-load
-```
-
-### API ya Kiprogramu
-
-Maktaba pia hutoa API ya kiprogramu kwa matumizi katika hati zako za Groovy:
-
-#### Usimamizi wa Kazi
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.jobs.JobCleaner
-import com.github.thomasvincent.jenkinsscripts.jobs.JobTemplate
-import jenkins.model.Jenkins
-
-// Clean build history for a job
-def jenkins = Jenkins.get()
-def cleaner = new JobCleaner(jenkins, "my-job", true, 100)
-cleaner.clean()
-
-// Create a job from a template
-def template = new JobTemplate(
-    jenkins: jenkins,
-    templateJobName: "template-job",
-    parameters: [
-        'PROJECT_NAME': 'frontend-app',
-        'GIT_URL': 'https://github.com/myorg/frontend-app.git'
-    ]
-)
-template.applyTemplate("new-job")
-```
-
-#### Usimamizi wa Wingu
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.cloud.AWSNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.AzureNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.KubernetesNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.OracleCloudNodeManager
-import jenkins.model.Jenkins
-
-// Manage EC2 instances
-def awsManager = new AWSNodeManager(Jenkins.get())
-def templates = awsManager.getEC2Templates()
-def nodes = awsManager.getEC2Nodes()
-awsManager.provisionNewInstance("my-ec2-template")
-
-// Manage Azure VMs
-def azureManager = new AzureNodeManager(Jenkins.get())
-def azureNodes = azureManager.getAzureNodesInfo()
-azureManager.provisionNewVM("my-azure-template")
-
-// Manage Kubernetes agents
-def k8sManager = new KubernetesNodeManager(Jenkins.get())
-def k8sNodes = k8sManager.getKubernetesNodes()
-k8sManager.provisionNewPod("my-k8s-template")
-
-// Manage Oracle Cloud instances
-def ociManager = new OracleCloudNodeManager(Jenkins.get())
-def ociNodes = ociManager.getOCIComputeInstances()
-ociManager.provisionNewInstance("my-oci-template")
-
-```
-
-## Uendelezaji
-
-### Kujenga Mradi
-
-```bash
-./gradlew build
-```
-
-### Kuendesha Majaribio
-
-```bash
-# Run unit tests
-./gradlew test
-
-# Run all tests
-./gradlew check
-```
-
-> **Kumbuka**: Kuna tatizo linalojulikana na kitegemezi asili cha JFFI (jffi-1.2.17-native.jar) ambacho kinaweza kusababisha majaribio kushindwa. Ukikutana na hili, unaweza kuruka majaribio kwa:
->
-> ```bash
-> ./gradlew build -x test
-> ```
->
-> Majaribio ya GitHub Actions kwa sasa yamesanidiwa kuruka majaribio yenye matatizo.
-
-#### Mazingira ya Majaribio ya Docker
-
-[`java25`](../../../Dockerfile.test) → `eclipse-temurin:25-jdk`
-
-[`java21`](../../../Dockerfile.test) → `eclipse-temurin:21-jdk`
-
-```sh
-docker compose -f docker-compose.test.yml run --rm java25
-docker compose -f docker-compose.test.yml run --rm java21
-```
-
-### Ubora wa Msimbo
-
-Mradi huu hutumia CodeNarc kwa ukaguzi wa ubora wa msimbo wa Groovy:
-
-```bash
-./gradlew codenarcMain codenarcTest
-```
-
-## Miunganisho ya Wingu Inayopatikana
-
-Maktaba inasaidia watoa huduma wa wingu wafuatao:
-
-- **AWS EC2**: Simamia mifumo ya EC2 kama mawakala wa Jenkins
-- **Azure VMs**: Simamia mashine pepe za Azure kama mawakala wa Jenkins
-- **Kubernetes**: Simamia podi za Kubernetes kama mawakala wa Jenkins
-- **Oracle Cloud**: Simamia mifumo ya Oracle Cloud Infrastructure (OCI) kama mawakala wa Jenkins
-
-## Vipengele Vijavyo
-
-- **Muunganisho wa Google Cloud**: Simamia mawakala wa Jenkins kwenye Google Cloud Platform
-- **Usaidizi wa AWS ECS/Fargate**: Usaidizi wa mawakala wanaotegemea kontena katika AWS
-- **Usimamizi wa Jenkins Nyingi**: Zana zilizoboreshwa za kusimamia mifumo mingi ya Jenkins
-- **Uhamishaji Kati ya Mawingu**: Zana za kuhamisha mawakala kati ya watoa huduma wa wingu
+- [Hatua zote za Pipeline](../../../README.md#shared-library-pipeline-steps-vars)
+- [Script za console](../../../docs/scripts.md)
+- [Mwongozo wa mnyororo wa ugavi](../../../docs/supply-chain.md)
+- [Kujenga na kujaribu](../../../docs/testing.md)
+- [Mwongozo wa kuboresha](../../../docs/upgrading.md)
+- [Kumbukumbu ya mabadiliko](../../../CHANGELOG.md)
 
 ## Kuchangia
 

@@ -22,339 +22,84 @@ The English [README](../../../README.md) is the authoritative version.
 [![License](https://img.shields.io/badge/license-MIT-blue)](../../../LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/somethingwithproof/jenkins-script-library/badge)](https://scorecard.dev/viewer/?uri=github.com/somethingwithproof/jenkins-script-library)
 
-Àkójọpọ̀ àwọn irinṣẹ́ àti ìwé-àṣẹ Groovy tí a ṣe láti sọ onírúurú iṣẹ́ di aládàáṣe àti láti mú wọn rọrùn nínú àwọn àyíká Jenkins. Àkójọpọ̀ yìí tẹ̀lé àwọn ìṣe tí ó bá Jenkins mu, ó sì ní àwọn ìdánwò ẹyọkan àti ìdánwò ìsopọ̀ nínú. Ó ń ṣètìlẹ́yìn fún ìṣiṣẹ́ aládàáṣe Jenkins fún àwọn àyíká òde òní.
+**Ṣàkóso Jenkins bí ọjà kan, kì í ṣe bí òkìtì àwọn ègé Script Console.** Ṣàyẹ̀wò controller rẹ, ṣàkọsílẹ̀ ohun tí o kọ́, ṣe backup ìṣètò pàtàkì rẹ̀, kí o sì lo agbára spot, gbogbo rẹ̀ tààrà láti inú `Jenkinsfile`.
 
-## Àwọn ẹ̀yà-iṣẹ́
+`jenkins-script-library` ń fún àwọn alábòójútó Jenkins àti àwọn onímọ̀-ẹ̀rọ platform ní ìgbésẹ̀ Pipeline 18 tí ó ṣetán láti pè àti script console tí ó ju 25 lọ, fún AWS, Azure, Google Cloud, Kubernetes àti Oracle Cloud. Kò sí ohun tí o nílò láti compile: tọ́ka Jenkins LTS ti lọ́wọ́lọ́wọ́ sí ibi ìpamọ́ koodu yìí kí o sì bẹ̀rẹ̀ sí pe àwọn ìgbésẹ̀.
 
-- **Ìṣàkóso Iṣẹ́**: Tan/pa, fọ̀ mọ́, ṣe ìṣíkiri, kí o sì ṣẹ̀dá àwòkọ́ṣe fún àwọn iṣẹ́ Jenkins
-- **Ìsopọ̀ Àwọsánmà**: Ṣàkóso àwọn aṣojú Jenkins lórí AWS, Azure, àti Kubernetes
-- **Ààbò**: Ṣe àyẹ̀wò àti dáàbò bo àwọn àpẹẹrẹ Jenkins
-- **Ìmúdára Iṣẹ́-ṣíṣe**: Ṣe àbójútó kí o sì mú iṣẹ́-ṣíṣe Jenkins sunwọ̀n sí i
-- **Ìṣàkóso Ìṣètò**: Ṣe àdàkọ ààbò kí o sì dá àwọn ìṣètò Jenkins padà
-- **Ìṣẹ̀dá Ọ̀nà-ìṣiṣẹ́**: Ṣẹ̀dá àwọn ọ̀nà-ìṣiṣẹ́ Jenkins láti inú àwọn àwòkọ́ṣe tí a lè tún lò
+## Ó ṣetán fún 2027
 
-## Ìtòlẹ́sẹẹsẹ Iṣẹ́ Àkànṣe
+Jenkins [yóò dáwọ́ àtìlẹ́yìn Java 21 dúró ní Oṣù Kẹsàn-án 2027](https://www.jenkins.io/doc/book/platform-information/support-policy-java/), àti pé [Helm 3 kò ní gba ẹ̀dà tuntun lẹ́yìn 10 Oṣù Kejì 2027](https://helm.sh/blog/helm-v3-end-of-life). Múra sílẹ̀ fún méjèèjì ṣáájú:
 
-Iṣẹ́ àkànṣe náà tẹ̀lé ìtòlẹ́sẹẹsẹ iṣẹ́ àkànṣe Groovy tí ó wọ́pọ̀:
+- **Wá Java tí ó ti pẹ́ kí ó tó ba ìgbéga jẹ́.** `auditJavaRuntimes` ń ṣàyẹ̀wò controller àti gbogbo agent tí ó so mọ́ ọn ní ìbámu pẹ̀lú ìlànà àtìlẹ́yìn Jenkins.
+- **Mọ ohun tí ó ń ṣiṣẹ́ lórí controller rẹ gan-an.** `controllerSbom` ń kọ àkójọ CycloneDX ti Jenkins core àti gbogbo plugin, pẹ̀lú àwọn ìkìlọ̀ ààbò tí a tẹ̀jáde fún àwọn ẹ̀dà wọ̀nyẹn.
+- **Fi ibi tí àwọn artifact rẹ ti wá hàn.** `buildProvenance` ń ṣírò hash àwọn artifact tí a fipamọ́ lórí controller, ó sì ń kọ SLSA v1 provenance tí a kò fọwọ́ sí, tí ó ṣetán fún ọ láti fọwọ́ sí.
+- **Kó lọ sí Helm 4.** `helmDeploy.setup()` ń fi í sórí build agent, o sì tún lè dárúkọ ẹ̀dà 3.x nígbà tí o bá ń kó lọ.
 
-```text
-jenkins-script-library/
-├── src/
-│   ├── main/groovy/            # Main source code
-│   │   └── com/github/thomasvincent/jenkinsscripts/
-│   │       ├── cloud/          # Cloud provider integrations
-│   │       ├── config/         # Configuration management
-│   │       ├── helm/           # Helm management
-│   │       ├── jobs/           # Job management
-│   │       ├── nodes/          # Node management
-│   │       ├── scripts/        # Command-line script entry points
-│   │       ├── security/       # Security utilities
-│   │       └── util/           # Common utilities
-│   └── test/groovy/            # Unit tests
-├── build.gradle                # Gradle build configuration
-├── config/                     # Configuration files
-│   └── codenarc/               # CodeNarc rules for code quality
-├── gradle/wrapper/            # Gradle wrapper files
-├── gradlew                     # Gradle wrapper script
-├── LICENSE                     # MIT License
-├── README.md                   # This file
-└── SECURITY.md                 # Security policy
-```
+## Ìbẹ̀rẹ̀ kíákíá
 
-## Ìfisílẹ̀
-
-A lè lo àkójọpọ̀ yìí ní ọ̀nà méjì:
-
-1. **Gẹ́gẹ́ bí ìgbẹ́kẹ̀lé nínú iṣẹ́ àkànṣe Gradle/Maven rẹ**:
-
-   ```groovy
-   // In your build.gradle
-   dependencies {
-       implementation 'com.github.thomasvincent:jenkins-script-library:1.0.0'
-   }
-   ```
-
-2. **Gẹ́gẹ́ bí àwọn ìwé-àṣẹ kọ̀ọ̀kan láti ṣiṣẹ́ tààrà nínú Jenkins**:
-
-   A lè ṣiṣẹ́ àwọn ìwé-àṣẹ tí ó wà nínú `src/com/github/thomasvincent/jenkinsscripts/scripts/` tààrà nínú Jenkins Script Console tàbí nípasẹ̀ Jenkins CLI.
-
-## Ìlò
-
-### Àwọn Ìwé-àṣẹ Ìlà-àṣẹ
-
-Gbogbo àwọn ìwé-àṣẹ ìlà-àṣẹ ń ṣètìlẹ́yìn fún àṣàyàn `--help` láti fi ìsọfúnni ìlò hàn.
-
-#### Ìṣàkóso Iṣẹ́
-
-##### Ìwẹ̀nùmọ́ Iṣẹ́
-
-```bash
-# Clean build history for a job with limit of 50 builds and reset build number
-groovy CleanBuildHistory.groovy --limit 50 --reset my-jenkins-job
-```
-
-##### Títan/Pípa Iṣẹ́
-
-```bash
-# Disable a specific job
-groovy DisableJobs.groovy my-jenkins-job
-
-# Disable all buildable jobs
-groovy DisableJobs.groovy --all
-
-# Enable a specific job
-groovy EnableJobs.groovy my-jenkins-job
-```
-
-##### Ìṣíkiri Iṣẹ́
-
-Kò ṣeé gbé iṣẹ́ lọ sí olùdarí Jenkins tó jìnnà.
-
-##### Ìṣẹ̀dá Àwòkọ́ṣe Iṣẹ́
-
-```bash
-# Create a job from a template
-groovy CreateJobFromTemplate.groovy --template-job template-job --target-job new-job --params-file params.json
-```
-
-##### Ìṣẹ̀dá Ọ̀nà-ìṣiṣẹ́
+1. Nínú **Manage Jenkins > System > Global Trusted Pipeline Libraries**, fi ibi-ìkówèésí koodu kan tí a pè ní `jenkins-script-library` kún un, pẹ̀lú URL Git `https://github.com/somethingwithproof/jenkins-script-library.git` àti ẹ̀dà àìyípadà `main`.
+2. Mú Pipeline yìí ṣiṣẹ́. Ó fún ọ ní ìròyìn ìlera àkọ́kọ́, kò sì yí ètò controller kankan padà.
 
 ```groovy
-// Generate a Jenkinsfile from template
-generatePipeline(
-    template: 'templates/basic-pipeline.jenkinsfile',
-    parameters: [project: 'my-app'],
-    destination: 'Jenkinsfile'
-)
+@Library('jenkins-script-library') _
+
+pipeline {
+    agent any
+    stages {
+        stage('Controller health') {
+            steps {
+                script {
+                    def java = auditJavaRuntimes(warnDays: 180)
+                    java.runtimes.each { echo "${it.node}: Java ${it.version} is ${it.status}" }
+
+                    def sbom = controllerSbom()
+                    echo "${sbom.components} plugins, published advisories: ${sbom.vulnerabilities}"
+                    if (!sbom.warningsAvailable) {
+                        echo 'No update site data yet, so advisories may be missing'
+                    }
+                }
+            }
+        }
+    }
+}
 ```
 
-##### Ìtúpalẹ̀ Iṣẹ́
+Build náà ń fi àkójọ kíkún pamọ́ gẹ́gẹ́ bí `jenkins-controller.cdx.json`.
 
-```bash
-# Analyze job health
-groovy AnalyzeJobHealth.groovy --job my-jenkins-job
+> [!IMPORTANT]
+> Lo `main` tàbí commit SHA fún ìsinsìnyí. Tag `v1.0.0` ní ìgbésẹ̀ 7 péré nínú 18, kò sì ní ìkankan nínú àwọn ẹ̀yà-iṣẹ́ 2027.
 
-# Analyze pipeline performance
-groovy AnalyzePipelinePerformance.groovy --job my-pipeline-job --builds 10
+## Ohun tí o lè ṣe
 
-# Audit job configurations
-groovy AuditJobConfigurations.groovy --pattern "*.xml" --output audit-report.json
-```
+- **Dáàbò bo controller**: àwọn àyẹ̀wò ààbò, ṣíṣàyẹ̀wò bóyá àwọn plugin yàtọ̀ sí manifest, àti wíwá àìlera ààbò tí ó dá lórí àwọn ìkìlọ̀ ààbò ti Jenkins fúnra rẹ̀.
+- **Dá padà pẹ̀lú ìgboyà**: backup àwọn ètò pàtàkì, credential, àwọn olùmúlò, job, node àti plugin, ìdápadà àwọn ohun tí a yàn pẹ̀lú àkọ́wò, àti ẹ̀dà gbogbo fáìlì tí ìdápadà bá rọ́pò.
+- **Dín ìnáwó cloud kù**: àfojúdíwọ̀n iye owó, ètò ìṣúná àti ìpín, pẹ̀lú `provisionSpot` láti béèrè agbára tí a lè dá dúró àti `withSpotAgent` láti mú build ṣiṣẹ́ lórí àwọn agent tí a ti fìdí rẹ̀ múlẹ̀ pé a lè dá wọn dúró nìkan.
+- **Ṣàkóso ọ̀pọ̀ job**: ṣẹ̀dá job láti inú àwọn template, ṣe ẹ̀dà wọn, fi wọ́n pamọ́, ṣàyẹ̀wò wọn kí o sì ṣe disable wọn, kí o sì wá àwọn ìgbẹ́kẹ̀lé tí ó ń yípo.
+- **Mú pipeline yára**: àkókò ìpele kọ̀ọ̀kan, àwọn ibi ìdíwọ́, ìtẹ̀sí àti àwọn ohun tí kò wọ́pọ̀, àti àbájáde Prometheus fún àwọn àkókò tí o ṣàkọsílẹ̀.
+- **Gbé iṣẹ́ jáde pẹ̀lú Helm**: ṣe lint kí o sì gbé àwọn chart jáde pẹ̀lú àwọn argument tí a ti ṣàyẹ̀wò tí a sì ṣe escape fún shell.
+- **Dá àwọn agent padà**: àyẹ̀wò ìlera lẹ́ẹ̀kan ṣoṣo tí ó lè tún so àwọn agent tí kò sí lórí ayélujára pọ̀, láìsí thread abẹ́lẹ̀ kankan.
 
-#### Ìṣàkóso Nódù
+### Àwọn ààlà tí a mọ̀
 
-##### Kíkọ Àkójọ Àwọn Nódù
+- **Credential**: títọpinpin ọjọ́ orí, ṣíṣàwárí ìlò àti pípàrọ̀ wọn (rotation) kò tíì sí. `unused` ń ṣe àtòjọ gbogbo credential tí ó lè rí, nítorí náà má ṣe pa credential rẹ́ láé nítorí àtòjọ yìí, má sì gbẹ́kẹ̀lé àwọn àbájáde ìbámu SOX, HIPAA tàbí PCI-DSS.
+- **Ìnáwó**: àwọn iye náà jẹ́ àfojúdíwọ̀n lásán láti inú àwọn owó tí a kọ́ sínú rẹ̀ fún AWS, Azure, Google Cloud àti Kubernetes. Optimizer ń ṣètò àwọn àyípadà ṣùgbọ́n kì í fi wọ́n sílò.
+- **Backup**: ìtàn build àti ètò gbogbogbò ti ọ̀pọ̀ jùlọ nínú àwọn plugin kò sí nínú rẹ̀.
+- **Helm**: fi àwọn iye aláṣìírí sínú fáìlì values. `setValues` máa ń hàn nínú log build gẹ́gẹ́ bí apá kan àṣẹ náà.
 
-```bash
-# List all slave nodes
-groovy ListSlaveNodes.groovy --all
+## A ti dán an wò lórí Jenkins gidi
 
-# List a specific slave node with detailed information
-groovy ListSlaveNodes.groovy my-slave-node
+Jenkins ń fi Groovy 2.4 tirẹ̀ mú àwọn shared library ṣiṣẹ́, nítorí náà koodu tí ó compile nínú build ṣì lè kùnà lórí controller. Nítorí náà, gbogbo pull request sí `main` ni a ń dán wò lórí controller Jenkins gidi tí ó ń ṣiṣẹ́ lórí Java 25, pẹ̀lú unit test lórí Java 21 àti 25.
 
-# List cloud-based nodes
-groovy ListCloudNodes.groovy --cloud-type aws
-```
+## Àwọn ìwé àlàyé
 
-##### Àwọn Ìṣiṣẹ́ Nódù
+Àwọn ìwé àlàyé kíkún wà ní èdè Gẹ̀ẹ́sì.
 
-```bash
-# Start all offline slave nodes
-groovy StartOfflineSlaveNodes.groovy --all
-
-# Start a specific offline slave node
-groovy StartOfflineSlaveNodes.groovy my-slave-node
-```
-
-#### Ìṣàkóso Olùpèsè Àwọsánmà
-
-##### Ìṣàkóso AWS
-
-```bash
-# List EC2 instances used as Jenkins agents
-groovy ManageEC2Agents.groovy --list
-
-# Provision a new EC2 instance from template
-groovy ManageEC2Agents.groovy --provision --template "my-ec2-template"
-
-# Terminate an EC2 instance
-groovy ManageEC2Agents.groovy --terminate --instance-id i-1234567890abcdef0
-```
-
-##### Ìṣàkóso Azure
-
-```bash
-# List Azure VMs used as Jenkins agents
-groovy ManageAzureVMAgents.groovy --list
-
-# Provision a new Azure VM from template
-groovy ManageAzureVMAgents.groovy --provision --template "my-azure-template"
-
-# Clean up an Azure VM
-groovy ManageAzureVMAgents.groovy --cleanup --node-name azure-agent-01
-```
-
-##### Ìṣàkóso Kubernetes
-
-```bash
-# List Kubernetes pods used as Jenkins agents
-groovy ManageKubernetesAgents.groovy --list
-
-# Provision a new Kubernetes pod from template
-groovy ManageKubernetesAgents.groovy --provision --template "my-k8s-template"
-
-# Delete a Kubernetes pod
-groovy ManageKubernetesAgents.groovy --delete --pod-name k8s-agent-xyz123
-```
-
-#### Ìṣàkóso Àpẹẹrẹ Jenkins
-
-##### Ìlera àti Ààbò
-
-```bash
-# Perform a Jenkins instance health check
-groovy JenkinsInstanceHealthCheck.groovy
-
-# Audit Jenkins security settings
-groovy AuditJenkinsSecurity.groovy --detailed
-
-# Scan for security vulnerabilities
-groovy SecurityVulnerabilityScan.groovy --critical-only
-```
-
-##### Ìṣàkóso Ìṣètò
-
-```bash
-# Backup Jenkins configuration
-groovy BackupJenkinsConfig.groovy --output jenkins-backup.tar.gz
-
-# Optimize agent resources
-groovy OptimizeAgentResources.groovy --reclaim-idle
-
-# Optimize job scheduling
-groovy OptimizeJobScheduling.groovy --balance-load
-```
-
-### API Ìṣètò-èdè
-
-Àkójọpọ̀ náà tún ń pèsè API ìṣètò-èdè fún ìlò nínú àwọn ìwé-àṣẹ Groovy tìrẹ fúnra rẹ:
-
-#### Ìṣàkóso Iṣẹ́
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.jobs.JobCleaner
-import com.github.thomasvincent.jenkinsscripts.jobs.JobTemplate
-import jenkins.model.Jenkins
-
-// Clean build history for a job
-def jenkins = Jenkins.get()
-def cleaner = new JobCleaner(jenkins, "my-job", true, 100)
-cleaner.clean()
-
-// Create a job from a template
-def template = new JobTemplate(
-    jenkins: jenkins,
-    templateJobName: "template-job",
-    parameters: [
-        'PROJECT_NAME': 'frontend-app',
-        'GIT_URL': 'https://github.com/myorg/frontend-app.git'
-    ]
-)
-template.applyTemplate("new-job")
-```
-
-#### Ìṣàkóso Àwọsánmà
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.cloud.AWSNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.AzureNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.KubernetesNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.OracleCloudNodeManager
-import jenkins.model.Jenkins
-
-// Manage EC2 instances
-def awsManager = new AWSNodeManager(Jenkins.get())
-def templates = awsManager.getEC2Templates()
-def nodes = awsManager.getEC2Nodes()
-awsManager.provisionNewInstance("my-ec2-template")
-
-// Manage Azure VMs
-def azureManager = new AzureNodeManager(Jenkins.get())
-def azureNodes = azureManager.getAzureNodesInfo()
-azureManager.provisionNewVM("my-azure-template")
-
-// Manage Kubernetes agents
-def k8sManager = new KubernetesNodeManager(Jenkins.get())
-def k8sNodes = k8sManager.getKubernetesNodes()
-k8sManager.provisionNewPod("my-k8s-template")
-
-// Manage Oracle Cloud instances
-def ociManager = new OracleCloudNodeManager(Jenkins.get())
-def ociNodes = ociManager.getOCIComputeInstances()
-ociManager.provisionNewInstance("my-oci-template")
-
-```
-
-## Ìdàgbàsókè
-
-### Kíkọ Iṣẹ́ Àkànṣe
-
-```bash
-./gradlew build
-```
-
-### Ṣíṣiṣẹ́ Àwọn Ìdánwò
-
-```bash
-# Run unit tests
-./gradlew test
-
-# Run all tests
-./gradlew check
-```
-
-> **Àkíyèsí**: Ìṣòro tí a mọ̀ wà pẹ̀lú ìgbẹ́kẹ̀lé abínibí JFFI (jffi-1.2.17-native.jar) tí ó lè fa ìkùnà ìdánwò. Tí o bá pàdé èyí, o lè fo àwọn ìdánwò náà pẹ̀lú:
->
-> ```bash
-> ./gradlew build -x test
-> ```
->
-> Àwọn ìdánwò GitHub Actions wà ní ìṣètò lọ́wọ́lọ́wọ́ láti fo àwọn ìdánwò tí ó ní ìṣòro.
-
-#### Àyíká Ìdánwò Docker
-
-[`java25`](../../../Dockerfile.test) → `eclipse-temurin:25-jdk`
-
-[`java21`](../../../Dockerfile.test) → `eclipse-temurin:21-jdk`
-
-```sh
-docker compose -f docker-compose.test.yml run --rm java25
-docker compose -f docker-compose.test.yml run --rm java21
-```
-
-### Dídára Kóòdù
-
-Iṣẹ́ àkànṣe yìí ń lo CodeNarc fún àwọn ìṣàyẹ̀wò dídára kóòdù Groovy:
-
-```bash
-./gradlew codenarcMain codenarcTest
-```
-
-## Àwọn Ìsopọ̀ Àwọsánmà Tí Ó Wà
-
-Àkójọpọ̀ náà ń ṣètìlẹ́yìn fún àwọn olùpèsè àwọsánmà wọ̀nyí:
-
-- **AWS EC2**: Ṣàkóso àwọn àpẹẹrẹ EC2 gẹ́gẹ́ bí àwọn aṣojú Jenkins
-- **Azure VMs**: Ṣàkóso àwọn ẹ̀rọ àfọwọ́ṣe Azure gẹ́gẹ́ bí àwọn aṣojú Jenkins
-- **Kubernetes**: Ṣàkóso àwọn pọ́ọ̀dù Kubernetes gẹ́gẹ́ bí àwọn aṣojú Jenkins
-- **Oracle Cloud**: Ṣàkóso àwọn àpẹẹrẹ Oracle Cloud Infrastructure (OCI) gẹ́gẹ́ bí àwọn aṣojú Jenkins
-
-## Àwọn Ẹ̀yà-iṣẹ́ Tí Ń Bọ̀
-
-- **Ìsopọ̀ Google Cloud**: Ṣàkóso àwọn aṣojú Jenkins lórí Google Cloud Platform
-- **Àtìlẹ́yìn AWS ECS/Fargate**: Àtìlẹ́yìn fún àwọn aṣojú tí ó dá lórí àpótí-ẹ̀rọ nínú AWS
-- **Ìṣàkóso Ọ̀pọ̀-Jenkins**: Àwọn irinṣẹ́ tí a mú sunwọ̀n sí i fún ṣíṣàkóso ọ̀pọ̀lọpọ̀ àpẹẹrẹ Jenkins
-- **Ìṣíkiri Láàárín Àwọsánmà**: Àwọn irinṣẹ́ fún ṣíṣe ìṣíkiri àwọn aṣojú láàárín àwọn olùpèsè àwọsánmà
+- [Gbogbo ìgbésẹ̀ Pipeline](../../../README.md#shared-library-pipeline-steps-vars)
+- [Àwọn script console](../../../docs/scripts.md)
+- [Ìtọ́sọ́nà ẹ̀wọ̀n ìpèsè](../../../docs/supply-chain.md)
+- [Kíkọ́ àti ìdánwò](../../../docs/testing.md)
+- [Ìtọ́sọ́nà ìgbéga](../../../docs/upgrading.md)
+- [Àkọsílẹ̀ àyípadà](../../../CHANGELOG.md)
 
 ## Ìkópa
 

@@ -22,339 +22,84 @@
 [![License](https://img.shields.io/badge/license-MIT-blue)](../../../LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/somethingwithproof/jenkins-script-library/badge)](https://scorecard.dev/viewer/?uri=github.com/somethingwithproof/jenkins-script-library)
 
-一系列 Groovy 工具與腳本集合，旨在自動化並簡化 Jenkins 環境中的各項維運作業。本程式庫遵循與 Jenkins 相容的最佳實務，並包含單元測試與整合測試，支援現代環境的 Jenkins 自動化需求。
+**把 Jenkins 當成產品來經營，而不是一堆 Script Console 程式碼片段。** 稽核控制器、記錄您建置的成果、備份核心設定，並讓 Spot 容量派上用場，全部直接從 `Jenkinsfile` 完成。
 
-## 功能特色
+`jenkins-script-library` 為 Jenkins 管理員與平台工程師提供 18 個隨呼即用的 Pipeline 步驟，以及超過 25 個主控台指令碼，涵蓋 AWS、Azure、Google Cloud、Kubernetes 與 Oracle Cloud。完全不需要編譯：讓目前的 Jenkins LTS 指向這個儲存庫，就能開始呼叫步驟。
 
-- **作業管理**：啟用／停用、清理、遷移與範本化 Jenkins 作業
-- **雲端整合**：管理位於 AWS、Azure 與 Kubernetes 上的 Jenkins 代理程式（agents）
-- **安全性**：稽核並強化 Jenkins 執行個體的安全性
-- **效能最佳化**：監控並改善 Jenkins 效能
-- **設定管理**：備份與還原 Jenkins 設定
-- **Pipeline 產生**：透過可重複使用的範本建立 Jenkins pipeline
+## 為 2027 做好準備
 
-## 專案結構
+Jenkins 將[於 2027 年 9 月終止支援 Java 21](https://www.jenkins.io/doc/book/platform-information/support-policy-java/)，而 [Helm 3 在 2027 年 2 月 10 日之後不再發布任何版本](https://helm.sh/blog/helm-v3-end-of-life)。兩件事都要搶先一步：
 
-本專案遵循標準的 Groovy 專案結構：
+- **在過時的 Java 弄壞升級之前把它找出來。** `auditJavaRuntimes` 會依據 Jenkins 支援政策，檢查控制器與每一個已連線的代理程式。
+- **精確掌握控制器上執行的內容。** `controllerSbom` 會產出 Jenkins 核心與所有外掛程式的 CycloneDX 清冊，並附上針對這些版本發布的安全性公告。
+- **交代建置成品的來源。** `buildProvenance` 會在控制器上為已封存的成品計算雜湊值，並產出未簽署的 SLSA v1 來源證明（provenance），等您簽署。
+- **升級到 Helm 4。** `helmDeploy.setup()` 會在建置代理程式上安裝它，遷移期間您仍可指定 3.x 版本。
 
-```text
-jenkins-script-library/
-├── src/
-│   ├── main/groovy/            # Main source code
-│   │   └── com/github/thomasvincent/jenkinsscripts/
-│   │       ├── cloud/          # Cloud provider integrations
-│   │       ├── config/         # Configuration management
-│   │       ├── helm/           # Helm management
-│   │       ├── jobs/           # Job management
-│   │       ├── nodes/          # Node management
-│   │       ├── scripts/        # Command-line script entry points
-│   │       ├── security/       # Security utilities
-│   │       └── util/           # Common utilities
-│   └── test/groovy/            # Unit tests
-├── build.gradle                # Gradle build configuration
-├── config/                     # Configuration files
-│   └── codenarc/               # CodeNarc rules for code quality
-├── gradle/wrapper/            # Gradle wrapper files
-├── gradlew                     # Gradle wrapper script
-├── LICENSE                     # MIT License
-├── README.md                   # This file
-└── SECURITY.md                 # Security policy
-```
+## 快速開始
 
-## 安裝
-
-本程式庫可透過兩種方式使用：
-
-1. **作為 Gradle／Maven 專案的相依套件**：
-
-   ```groovy
-   // In your build.gradle
-   dependencies {
-       implementation 'com.github.thomasvincent:jenkins-script-library:1.0.0'
-   }
-   ```
-
-2. **作為獨立腳本直接在 Jenkins 中執行**：
-
-   位於 `src/com/github/thomasvincent/jenkinsscripts/scripts/` 的腳本可直接在 Jenkins Script Console 或透過 Jenkins CLI 執行。
-
-## 使用方式
-
-### 命令列腳本
-
-所有命令列腳本皆支援 `--help` 選項以顯示使用資訊。
-
-#### 作業管理
-
-##### 清理作業
-
-```bash
-# Clean build history for a job with limit of 50 builds and reset build number
-groovy CleanBuildHistory.groovy --limit 50 --reset my-jenkins-job
-```
-
-##### 啟用／停用作業
-
-```bash
-# Disable a specific job
-groovy DisableJobs.groovy my-jenkins-job
-
-# Disable all buildable jobs
-groovy DisableJobs.groovy --all
-
-# Enable a specific job
-groovy EnableJobs.groovy my-jenkins-job
-```
-
-##### 作業遷移
-
-目前無法遷移至遠端控制器。
-
-##### 作業範本化
-
-```bash
-# Create a job from a template
-groovy CreateJobFromTemplate.groovy --template-job template-job --target-job new-job --params-file params.json
-```
-
-##### Pipeline 產生
+1. 在 **Manage Jenkins > System > Global Trusted Pipeline Libraries** 中新增名為 `jenkins-script-library` 的程式庫，Git URL 填入 `https://github.com/somethingwithproof/jenkins-script-library.git`，預設版本填 `main`。
+2. 執行下面這個 Pipeline。它會給您第一份健康狀態報告，而且不會變更任何控制器設定。
 
 ```groovy
-// Generate a Jenkinsfile from template
-generatePipeline(
-    template: 'templates/basic-pipeline.jenkinsfile',
-    parameters: [project: 'my-app'],
-    destination: 'Jenkinsfile'
-)
+@Library('jenkins-script-library') _
+
+pipeline {
+    agent any
+    stages {
+        stage('Controller health') {
+            steps {
+                script {
+                    def java = auditJavaRuntimes(warnDays: 180)
+                    java.runtimes.each { echo "${it.node}: Java ${it.version} is ${it.status}" }
+
+                    def sbom = controllerSbom()
+                    echo "${sbom.components} plugins, published advisories: ${sbom.vulnerabilities}"
+                    if (!sbom.warningsAvailable) {
+                        echo 'No update site data yet, so advisories may be missing'
+                    }
+                }
+            }
+        }
+    }
+}
 ```
 
-##### 作業分析
+此建置會將完整清冊封存為 `jenkins-controller.cdx.json`。
 
-```bash
-# Analyze job health
-groovy AnalyzeJobHealth.groovy --job my-jenkins-job
+> [!IMPORTANT]
+> 目前請使用 `main` 或某個 commit SHA。`v1.0.0` 標籤只有 18 個步驟中的 7 個，而且沒有任何 2027 功能。
 
-# Analyze pipeline performance
-groovy AnalyzePipelinePerformance.groovy --job my-pipeline-job --builds 10
+## 您可以做什麼
 
-# Audit job configurations
-groovy AuditJobConfigurations.groovy --pattern "*.xml" --output audit-report.json
-```
+- **鎖緊控制器**：安全性稽核、比對資訊清單的外掛程式偏移檢查，以及依據 Jenkins 官方安全性公告的弱點掃描。
+- **安心復原**：備份核心設定、憑證、使用者、作業、節點與外掛程式，支援可預覽的選擇性還原，並為還原時被取代的每個檔案保留副本。
+- **削減雲端支出**：成本估算、預算與分攤，再加上用來申請可中斷容量的 `provisionSpot`，以及只在經驗證為可中斷的代理程式上執行建置的 `withSpotAgent`。
+- **收服暴增的作業**：從範本建立作業，複製、封存、稽核與停用作業，並找出循環相依。
+- **加速 pipeline**：階段耗時、瓶頸、趨勢與異常，並可將您記錄的時間資料輸出為 Prometheus 格式。
+- **用 Helm 出貨**：以經過驗證並完成 shell 跳脫的引數，對 chart 進行 lint 檢查與部署。
+- **讓代理程式歸隊**：單次執行的健康檢查，可重新連線離線的代理程式，不使用背景執行緒。
 
-#### 節點管理
+### 已知限制
 
-##### 列出節點
+- **憑證**：憑證存在時間追蹤、使用情形偵測與輪替尚未實作。`unused` 會列出它看得到的所有憑證，因此絕對不要據此刪除憑證，也不要依賴 SOX、HIPAA 或 PCI-DSS 的法遵結果。
+- **成本**：數字是依內建的 AWS、Azure、Google Cloud 與 Kubernetes 價格所做的粗略估算。最佳化工具只會規劃變更，不會套用變更。
+- **備份**：不包含建置歷程記錄，以及大多數外掛程式的全域設定。
+- **Helm**：敏感值請透過 values 檔案傳入。`setValues` 會作為指令的一部分出現在建置記錄中。
 
-```bash
-# List all slave nodes
-groovy ListSlaveNodes.groovy --all
+## 在真實的 Jenkins 上測試
 
-# List a specific slave node with detailed information
-groovy ListSlaveNodes.groovy my-slave-node
+Jenkins 以自身的 Groovy 2.4 執行共用程式庫，因此在建置時能編譯的程式碼，到了控制器上仍可能失敗。所以每個送往 `main` 的 pull request 都會在以 Java 25 運作的真實 Jenkins 控制器上執行驗證，單元測試則在 Java 21 與 25 上執行。
 
-# List cloud-based nodes
-groovy ListCloudNodes.groovy --cloud-type aws
-```
+## 說明文件
 
-##### 節點操作
+詳細的說明文件以英文撰寫。
 
-```bash
-# Start all offline slave nodes
-groovy StartOfflineSlaveNodes.groovy --all
-
-# Start a specific offline slave node
-groovy StartOfflineSlaveNodes.groovy my-slave-node
-```
-
-#### 雲端供應商管理
-
-##### AWS 管理
-
-```bash
-# List EC2 instances used as Jenkins agents
-groovy ManageEC2Agents.groovy --list
-
-# Provision a new EC2 instance from template
-groovy ManageEC2Agents.groovy --provision --template "my-ec2-template"
-
-# Terminate an EC2 instance
-groovy ManageEC2Agents.groovy --terminate --instance-id i-1234567890abcdef0
-```
-
-##### Azure 管理
-
-```bash
-# List Azure VMs used as Jenkins agents
-groovy ManageAzureVMAgents.groovy --list
-
-# Provision a new Azure VM from template
-groovy ManageAzureVMAgents.groovy --provision --template "my-azure-template"
-
-# Clean up an Azure VM
-groovy ManageAzureVMAgents.groovy --cleanup --node-name azure-agent-01
-```
-
-##### Kubernetes 管理
-
-```bash
-# List Kubernetes pods used as Jenkins agents
-groovy ManageKubernetesAgents.groovy --list
-
-# Provision a new Kubernetes pod from template
-groovy ManageKubernetesAgents.groovy --provision --template "my-k8s-template"
-
-# Delete a Kubernetes pod
-groovy ManageKubernetesAgents.groovy --delete --pod-name k8s-agent-xyz123
-```
-
-#### Jenkins 執行個體管理
-
-##### 健康狀態與安全性
-
-```bash
-# Perform a Jenkins instance health check
-groovy JenkinsInstanceHealthCheck.groovy
-
-# Audit Jenkins security settings
-groovy AuditJenkinsSecurity.groovy --detailed
-
-# Scan for security vulnerabilities
-groovy SecurityVulnerabilityScan.groovy --critical-only
-```
-
-##### 設定管理
-
-```bash
-# Backup Jenkins configuration
-groovy BackupJenkinsConfig.groovy --output jenkins-backup.tar.gz
-
-# Optimize agent resources
-groovy OptimizeAgentResources.groovy --reclaim-idle
-
-# Optimize job scheduling
-groovy OptimizeJobScheduling.groovy --balance-load
-```
-
-### 程式化 API
-
-本程式庫亦提供程式化 API，供您在自己的 Groovy 腳本中使用：
-
-#### 作業管理
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.jobs.JobCleaner
-import com.github.thomasvincent.jenkinsscripts.jobs.JobTemplate
-import jenkins.model.Jenkins
-
-// Clean build history for a job
-def jenkins = Jenkins.get()
-def cleaner = new JobCleaner(jenkins, "my-job", true, 100)
-cleaner.clean()
-
-// Create a job from a template
-def template = new JobTemplate(
-    jenkins: jenkins,
-    templateJobName: "template-job",
-    parameters: [
-        'PROJECT_NAME': 'frontend-app',
-        'GIT_URL': 'https://github.com/myorg/frontend-app.git'
-    ]
-)
-template.applyTemplate("new-job")
-```
-
-#### 雲端管理
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.cloud.AWSNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.AzureNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.KubernetesNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.OracleCloudNodeManager
-import jenkins.model.Jenkins
-
-// Manage EC2 instances
-def awsManager = new AWSNodeManager(Jenkins.get())
-def templates = awsManager.getEC2Templates()
-def nodes = awsManager.getEC2Nodes()
-awsManager.provisionNewInstance("my-ec2-template")
-
-// Manage Azure VMs
-def azureManager = new AzureNodeManager(Jenkins.get())
-def azureNodes = azureManager.getAzureNodesInfo()
-azureManager.provisionNewVM("my-azure-template")
-
-// Manage Kubernetes agents
-def k8sManager = new KubernetesNodeManager(Jenkins.get())
-def k8sNodes = k8sManager.getKubernetesNodes()
-k8sManager.provisionNewPod("my-k8s-template")
-
-// Manage Oracle Cloud instances
-def ociManager = new OracleCloudNodeManager(Jenkins.get())
-def ociNodes = ociManager.getOCIComputeInstances()
-ociManager.provisionNewInstance("my-oci-template")
-
-```
-
-## 開發
-
-### 建置專案
-
-```bash
-./gradlew build
-```
-
-### 執行測試
-
-```bash
-# Run unit tests
-./gradlew test
-
-# Run all tests
-./gradlew check
-```
-
-> **注意**：JFFI 原生相依套件（jffi-1.2.17-native.jar）存在已知問題，可能會導致測試失敗。若遇到此問題，您可以使用以下指令跳過測試：
->
-> ```bash
-> ./gradlew build -x test
-> ```
->
-> GitHub Actions 測試目前已設定為跳過有問題的測試項目。
-
-#### Docker 測試環境
-
-[`java25`](../../../Dockerfile.test) → `eclipse-temurin:25-jdk`
-
-[`java21`](../../../Dockerfile.test) → `eclipse-temurin:21-jdk`
-
-```sh
-docker compose -f docker-compose.test.yml run --rm java25
-docker compose -f docker-compose.test.yml run --rm java21
-```
-
-### 程式碼品質
-
-本專案使用 CodeNarc 進行 Groovy 程式碼品質檢查：
-
-```bash
-./gradlew codenarcMain codenarcTest
-```
-
-## 可用的雲端整合
-
-本程式庫支援以下雲端供應商：
-
-- **AWS EC2**：將 EC2 執行個體管理為 Jenkins 代理程式
-- **Azure VMs**：將 Azure 虛擬機器管理為 Jenkins 代理程式
-- **Kubernetes**：將 Kubernetes pod 管理為 Jenkins 代理程式
-- **Oracle Cloud**：將 Oracle Cloud Infrastructure (OCI) 執行個體管理為 Jenkins 代理程式
-
-## 即將推出的功能
-
-- **Google Cloud 整合**：在 Google Cloud Platform 上管理 Jenkins 代理程式
-- **AWS ECS／Fargate 支援**：支援 AWS 中基於容器的代理程式
-- **多 Jenkins 管理**：用於管理多個 Jenkins 執行個體的強化工具
-- **跨雲端遷移**：用於在不同雲端供應商之間遷移代理程式的工具
+- [所有 Pipeline 步驟](../../../README.md#shared-library-pipeline-steps-vars)
+- [主控台指令碼](../../../docs/scripts.md)
+- [供應鏈指南](../../../docs/supply-chain.md)
+- [建置與測試](../../../docs/testing.md)
+- [升級指南](../../../docs/upgrading.md)
+- [變更記錄](../../../CHANGELOG.md)
 
 ## 貢獻
 

@@ -22,339 +22,84 @@ The English [README](../../../README.md) is the authoritative version.
 [![License](https://img.shields.io/badge/license-MIT-blue)](../../../LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/somethingwithproof/jenkins-script-library/badge)](https://scorecard.dev/viewer/?uri=github.com/somethingwithproof/jenkins-script-library)
 
-Tarin kayan aikin Groovy da rubutun umarni da aka tsara don sarrafa ayyuka ta atomatik da sauƙaƙa ayyuka daban-daban a cikin muhallin Jenkins. Wannan laburare yana bin kyawawan dabi'u masu dacewa da Jenkins kuma ya ƙunshi gwaje-gwajen sashe (unit tests) da gwaje-gwajen haɗin kai (integration tests). Yana goyon bayan sarrafa Jenkins ta atomatik don muhallin zamani.
+**Tafiyar da Jenkins kamar cikakken samfuri, ba tarin guntayen rubutun Script Console ba.** Binciki controller ɗinka, rubuta abin da ka gina, yi backup na muhimman saitunansa, kuma yi amfani da ƙarfin spot, duka kai tsaye daga `Jenkinsfile`.
 
-## Fasaloli
+`jenkins-script-library` yana ba masu gudanar da Jenkins da injiniyoyin dandali matakan Pipeline 18 da aka shirya don kira da scripts na console fiye da 25, don AWS, Azure, Google Cloud, Kubernetes da Oracle Cloud. Babu abin da za a harhaɗa (compile): nuna wa Jenkins LTS na yanzu wannan ma'ajiya sannan ka fara kiran matakai.
 
-- **Sarrafa Ayyuka (Job Management)**: Kunna/kashewa, tsaftacewa, ƙaura, da ƙirƙirar samfurin ayyukan Jenkins
-- **Haɗin Kai da Girgije (Cloud Integration)**: Sarrafa wakilan Jenkins a kan AWS, Azure, da Kubernetes
-- **Tsaro**: Bincike da tsare samfuran Jenkins
-- **Inganta Aiki**: Sa ido da haɓaka ƙarfin aikin Jenkins
-- **Sarrafa Saiti**: Ajiyar baya da dawo da saitunan Jenkins
-- **Samar da Pipeline**: Ƙirƙirar pipelines na Jenkins daga samfura masu sake amfani
+## A shirye don 2027
 
-## Tsarin Aiki
+Jenkins [zai daina goyon bayan Java 21 a Satumba 2027](https://www.jenkins.io/doc/book/platform-information/support-policy-java/), kuma [Helm 3 ba zai sake samun sabbin sigogi ba bayan 10 Fabrairu 2027](https://helm.sh/blog/helm-v3-end-of-life). Ka shirya wa duka biyun tun da wuri:
 
-Aikin yana bin daidaitaccen tsarin aikin Groovy:
+- **Nemo tsohuwar Java kafin ta lalata haɓakawa.** `auditJavaRuntimes` yana duba controller da kowane agent da aka haɗa bisa ga manufar goyon baya ta Jenkins.
+- **San ainihin abin da controller ɗinka ke gudanarwa.** `controllerSbom` yana rubuta jerin CycloneDX na Jenkins core da kowane plugin, tare da sanarwar tsaro da aka wallafa game da waɗannan sigogi.
+- **Nuna inda artifacts ɗinka suka fito.** `buildProvenance` yana ƙididdige hash na artifacts da aka adana a kan controller kuma yana rubuta SLSA v1 provenance da ba a sa wa hannu ba, a shirye don ka sa hannu.
+- **Koma Helm 4.** `helmDeploy.setup()` yana girka shi a kan build agent, kuma har yanzu za ka iya ambaton sigar 3.x yayin da kake ƙaura.
 
-```text
-jenkins-script-library/
-├── src/
-│   ├── main/groovy/            # Main source code
-│   │   └── com/github/thomasvincent/jenkinsscripts/
-│   │       ├── cloud/          # Cloud provider integrations
-│   │       ├── config/         # Configuration management
-│   │       ├── helm/           # Helm management
-│   │       ├── jobs/           # Job management
-│   │       ├── nodes/          # Node management
-│   │       ├── scripts/        # Command-line script entry points
-│   │       ├── security/       # Security utilities
-│   │       └── util/           # Common utilities
-│   └── test/groovy/            # Unit tests
-├── build.gradle                # Gradle build configuration
-├── config/                     # Configuration files
-│   └── codenarc/               # CodeNarc rules for code quality
-├── gradle/wrapper/            # Gradle wrapper files
-├── gradlew                     # Gradle wrapper script
-├── LICENSE                     # MIT License
-├── README.md                   # This file
-└── SECURITY.md                 # Security policy
-```
+## Fara da sauri
 
-## Girkawa
-
-Ana iya amfani da wannan laburare ta hanyoyi biyu:
-
-1. **A matsayin abin dogaro a cikin aikin Gradle/Maven naka**:
-
-   ```groovy
-   // In your build.gradle
-   dependencies {
-       implementation 'com.github.thomasvincent:jenkins-script-library:1.0.0'
-   }
-   ```
-
-2. **A matsayin rubutun umarni guda-guda da za a gudanar kai tsaye a cikin Jenkins**:
-
-   Ana iya gudanar da rubutun da ke cikin `src/com/github/thomasvincent/jenkinsscripts/scripts/` kai tsaye a cikin Jenkins Script Console ko ta hanyar Jenkins CLI.
-
-## Amfani
-
-### Rubutun Layin Umarni
-
-Duk rubutun layin umarni suna goyon bayan zaɓin `--help` don nuna bayanin amfani.
-
-#### Sarrafa Ayyuka
-
-##### Tsaftace Ayyuka
-
-```bash
-# Clean build history for a job with limit of 50 builds and reset build number
-groovy CleanBuildHistory.groovy --limit 50 --reset my-jenkins-job
-```
-
-##### Kunna/Kashe Ayyuka
-
-```bash
-# Disable a specific job
-groovy DisableJobs.groovy my-jenkins-job
-
-# Disable all buildable jobs
-groovy DisableJobs.groovy --all
-
-# Enable a specific job
-groovy EnableJobs.groovy my-jenkins-job
-```
-
-##### Ƙaurar Ayyuka
-
-Ba a iya ƙaura zuwa wata na’urar sarrafa Jenkins mai nisa.
-
-##### Samfurin Ayyuka
-
-```bash
-# Create a job from a template
-groovy CreateJobFromTemplate.groovy --template-job template-job --target-job new-job --params-file params.json
-```
-
-##### Samar da Pipeline
+1. A cikin **Manage Jenkins > System > Global Trusted Pipeline Libraries**, ƙara laburare mai suna `jenkins-script-library` tare da URL na Git `https://github.com/somethingwithproof/jenkins-script-library.git` da sigar asali `main`.
+2. Gudanar da wannan Pipeline. Zai ba ka rahoton lafiya na farko kuma ba ya canza wani saitin controller.
 
 ```groovy
-// Generate a Jenkinsfile from template
-generatePipeline(
-    template: 'templates/basic-pipeline.jenkinsfile',
-    parameters: [project: 'my-app'],
-    destination: 'Jenkinsfile'
-)
+@Library('jenkins-script-library') _
+
+pipeline {
+    agent any
+    stages {
+        stage('Controller health') {
+            steps {
+                script {
+                    def java = auditJavaRuntimes(warnDays: 180)
+                    java.runtimes.each { echo "${it.node}: Java ${it.version} is ${it.status}" }
+
+                    def sbom = controllerSbom()
+                    echo "${sbom.components} plugins, published advisories: ${sbom.vulnerabilities}"
+                    if (!sbom.warningsAvailable) {
+                        echo 'No update site data yet, so advisories may be missing'
+                    }
+                }
+            }
+        }
+    }
+}
 ```
 
-##### Nazarin Ayyuka
+Build ɗin yana adana cikakken jerin a matsayin `jenkins-controller.cdx.json`.
 
-```bash
-# Analyze job health
-groovy AnalyzeJobHealth.groovy --job my-jenkins-job
+> [!IMPORTANT]
+> Yi amfani da `main` ko SHA na commit a yanzu. Tag ɗin `v1.0.0` yana da matakai 7 kacal daga cikin 18, kuma babu ko ɗaya daga cikin fasalolin 2027.
 
-# Analyze pipeline performance
-groovy AnalyzePipelinePerformance.groovy --job my-pipeline-job --builds 10
+## Abin da za ka iya yi
 
-# Audit job configurations
-groovy AuditJobConfigurations.groovy --pattern "*.xml" --output audit-report.json
-```
+- **Kare controller**: binciken tsaro, duba bambancin plugin idan aka kwatanta da manifest, da binciken raunin tsaro bisa sanarwar tsaro ta Jenkins kanta.
+- **Dawo da bayanai da tabbaci**: backup na muhimman saituna, credentials, masu amfani, jobs, nodes da plugins, dawo da zaɓaɓɓu tare da samfoti, da kwafin kowane fayil da dawowar ta maye gurbinsa.
+- **Rage kuɗin cloud**: ƙiyasin kuɗi, kasafi da rabo, da kuma `provisionSpot` don neman ƙarfin da ake iya katsewa, da `withSpotAgent` don gudanar da builds kawai a kan agents da aka tabbatar cewa ana iya katse su.
+- **Shawo kan yawaitar jobs**: ƙirƙiri jobs daga samfura, kwafe su, adana su, bincike su kuma kashe su, sannan nemo dogaro mai zagayawa.
+- **Hanzarta pipelines**: tsawon lokacin kowane mataki, wuraren cunkoso, trends da abubuwan da ba a saba gani ba, da fitarwar Prometheus don lokutan da ka rubuta.
+- **Tura aiki da Helm**: yi lint kuma tura charts tare da arguments da aka tantance kuma aka yi musu escape don shell.
+- **Dawo da agents**: binciken lafiya a zagaye ɗaya wanda zai iya sake haɗa agents da ba sa kan layi, ba tare da threads na bayan fage ba.
 
-#### Sarrafa Node
+### Iyakokin da aka sani
 
-##### Jera Nodes
+- **Credentials**: bin diddigin shekarunsu, gano inda ake amfani da su, da sauya su (rotation) ba a aiwatar da su ba tukuna. `unused` yana jera kowane credential da zai iya gani, don haka kada ka taɓa goge credentials bisa wannan jerin, kuma kada ka dogara da sakamakon bin ƙa'idar SOX, HIPAA ko PCI-DSS.
+- **Kuɗi**: alkaluman ƙiyasi ne kawai daga farashin da aka gina a ciki don AWS, Azure, Google Cloud da Kubernetes. Optimizer yana tsara canje-canje amma ba ya aiwatar da su.
+- **Backup**: ba a haɗa tarihin build da saitunan global na yawancin plugins ba.
+- **Helm**: ka sa ƙimomi masu sirri a cikin fayil na values. `setValues` suna bayyana a log na build a matsayin ɓangaren umarnin.
 
-```bash
-# List all slave nodes
-groovy ListSlaveNodes.groovy --all
+## An gwada a kan Jenkins na gaske
 
-# List a specific slave node with detailed information
-groovy ListSlaveNodes.groovy my-slave-node
+Jenkins yana gudanar da shared libraries da Groovy 2.4 nasa, don haka code da ya yi compile a build zai iya kasawa duk da haka a kan controller. Saboda haka kowane pull request zuwa `main` ana gwada shi a kan controller na Jenkins mai aiki a kan Java 25, tare da unit tests a kan Java 21 da 25.
 
-# List cloud-based nodes
-groovy ListCloudNodes.groovy --cloud-type aws
-```
+## Takardun bayani
 
-##### Ayyukan Node
+Cikakkun takardun bayani suna cikin Turanci.
 
-```bash
-# Start all offline slave nodes
-groovy StartOfflineSlaveNodes.groovy --all
-
-# Start a specific offline slave node
-groovy StartOfflineSlaveNodes.groovy my-slave-node
-```
-
-#### Sarrafa Masu Bayar da Sabis na Girgije
-
-##### Sarrafa AWS
-
-```bash
-# List EC2 instances used as Jenkins agents
-groovy ManageEC2Agents.groovy --list
-
-# Provision a new EC2 instance from template
-groovy ManageEC2Agents.groovy --provision --template "my-ec2-template"
-
-# Terminate an EC2 instance
-groovy ManageEC2Agents.groovy --terminate --instance-id i-1234567890abcdef0
-```
-
-##### Sarrafa Azure
-
-```bash
-# List Azure VMs used as Jenkins agents
-groovy ManageAzureVMAgents.groovy --list
-
-# Provision a new Azure VM from template
-groovy ManageAzureVMAgents.groovy --provision --template "my-azure-template"
-
-# Clean up an Azure VM
-groovy ManageAzureVMAgents.groovy --cleanup --node-name azure-agent-01
-```
-
-##### Sarrafa Kubernetes
-
-```bash
-# List Kubernetes pods used as Jenkins agents
-groovy ManageKubernetesAgents.groovy --list
-
-# Provision a new Kubernetes pod from template
-groovy ManageKubernetesAgents.groovy --provision --template "my-k8s-template"
-
-# Delete a Kubernetes pod
-groovy ManageKubernetesAgents.groovy --delete --pod-name k8s-agent-xyz123
-```
-
-#### Sarrafa Samfurin Jenkins
-
-##### Lafiya da Tsaro
-
-```bash
-# Perform a Jenkins instance health check
-groovy JenkinsInstanceHealthCheck.groovy
-
-# Audit Jenkins security settings
-groovy AuditJenkinsSecurity.groovy --detailed
-
-# Scan for security vulnerabilities
-groovy SecurityVulnerabilityScan.groovy --critical-only
-```
-
-##### Sarrafa Saiti
-
-```bash
-# Backup Jenkins configuration
-groovy BackupJenkinsConfig.groovy --output jenkins-backup.tar.gz
-
-# Optimize agent resources
-groovy OptimizeAgentResources.groovy --reclaim-idle
-
-# Optimize job scheduling
-groovy OptimizeJobScheduling.groovy --balance-load
-```
-
-### API na Shirye-shirye
-
-Laburaren yana kuma samar da API na shirye-shirye don amfani a cikin naka rubutun Groovy:
-
-#### Sarrafa Ayyuka
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.jobs.JobCleaner
-import com.github.thomasvincent.jenkinsscripts.jobs.JobTemplate
-import jenkins.model.Jenkins
-
-// Clean build history for a job
-def jenkins = Jenkins.get()
-def cleaner = new JobCleaner(jenkins, "my-job", true, 100)
-cleaner.clean()
-
-// Create a job from a template
-def template = new JobTemplate(
-    jenkins: jenkins,
-    templateJobName: "template-job",
-    parameters: [
-        'PROJECT_NAME': 'frontend-app',
-        'GIT_URL': 'https://github.com/myorg/frontend-app.git'
-    ]
-)
-template.applyTemplate("new-job")
-```
-
-#### Sarrafa Girgije
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.cloud.AWSNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.AzureNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.KubernetesNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.OracleCloudNodeManager
-import jenkins.model.Jenkins
-
-// Manage EC2 instances
-def awsManager = new AWSNodeManager(Jenkins.get())
-def templates = awsManager.getEC2Templates()
-def nodes = awsManager.getEC2Nodes()
-awsManager.provisionNewInstance("my-ec2-template")
-
-// Manage Azure VMs
-def azureManager = new AzureNodeManager(Jenkins.get())
-def azureNodes = azureManager.getAzureNodesInfo()
-azureManager.provisionNewVM("my-azure-template")
-
-// Manage Kubernetes agents
-def k8sManager = new KubernetesNodeManager(Jenkins.get())
-def k8sNodes = k8sManager.getKubernetesNodes()
-k8sManager.provisionNewPod("my-k8s-template")
-
-// Manage Oracle Cloud instances
-def ociManager = new OracleCloudNodeManager(Jenkins.get())
-def ociNodes = ociManager.getOCIComputeInstances()
-ociManager.provisionNewInstance("my-oci-template")
-
-```
-
-## Haɓakawa
-
-### Gina Aikin
-
-```bash
-./gradlew build
-```
-
-### Gudanar da Gwaje-gwaje
-
-```bash
-# Run unit tests
-./gradlew test
-
-# Run all tests
-./gradlew check
-```
-
-> **Lura**: Akwai sananniyar matsala tare da abin dogaro na asali na JFFI (jffi-1.2.17-native.jar) wanda zai iya haifar da gazawar gwaji. Idan ka ci karo da wannan, za ka iya tsallake gwaje-gwaje da:
->
-> ```bash
-> ./gradlew build -x test
-> ```
->
-> A halin yanzu an saita gwaje-gwajen GitHub Actions don tsallake gwaje-gwajen da ke da matsala.
-
-#### Muhallin Gwajin Docker
-
-[`java25`](../../../Dockerfile.test) → `eclipse-temurin:25-jdk`
-
-[`java21`](../../../Dockerfile.test) → `eclipse-temurin:21-jdk`
-
-```sh
-docker compose -f docker-compose.test.yml run --rm java25
-docker compose -f docker-compose.test.yml run --rm java21
-```
-
-### Ingancin Lamba
-
-Wannan aikin yana amfani da CodeNarc don binciken ingancin lambar Groovy:
-
-```bash
-./gradlew codenarcMain codenarcTest
-```
-
-## Haɗin Kan Girgije da Ke Akwai
-
-Laburaren yana goyon bayan masu bayar da sabis na girgije masu zuwa:
-
-- **AWS EC2**: Sarrafa samfuran EC2 a matsayin wakilan Jenkins
-- **Azure VMs**: Sarrafa na'urorin kama-da-wane (virtual machines) na Azure a matsayin wakilan Jenkins
-- **Kubernetes**: Sarrafa pods na Kubernetes a matsayin wakilan Jenkins
-- **Oracle Cloud**: Sarrafa samfuran Oracle Cloud Infrastructure (OCI) a matsayin wakilan Jenkins
-
-## Fasalolin da Ke Tafe
-
-- **Haɗin Kai da Google Cloud**: Sarrafa wakilan Jenkins a kan Google Cloud Platform
-- **Goyon Bayan AWS ECS/Fargate**: Goyon baya ga wakilai masu amfani da kwantena a cikin AWS
-- **Sarrafa Jenkins Da Yawa**: Kayan aiki masu ƙarfi don sarrafa samfuran Jenkins da yawa
-- **Ƙaura Tsakanin Girgije**: Kayan aiki don ƙaura da wakilai tsakanin masu bayar da sabis na girgije
+- [Duk matakan Pipeline](../../../README.md#shared-library-pipeline-steps-vars)
+- [Scripts na console](../../../docs/scripts.md)
+- [Jagorar sarkar samarwa](../../../docs/supply-chain.md)
+- [Ginawa da gwaji](../../../docs/testing.md)
+- [Jagorar haɓakawa](../../../docs/upgrading.md)
+- [Rajistar canje-canje](../../../CHANGELOG.md)
 
 ## Ba da Gudummawa
 

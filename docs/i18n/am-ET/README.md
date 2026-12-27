@@ -22,339 +22,84 @@ The English [README](../../../README.md) is the authoritative version.
 [![License](https://img.shields.io/badge/license-MIT-blue)](../../../LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/somethingwithproof/jenkins-script-library/badge)](https://scorecard.dev/viewer/?uri=github.com/somethingwithproof/jenkins-script-library)
 
-በJenkins አካባቢዎች ውስጥ የተለያዩ ክንውኖችን በራስ-ሰር ለማከናወን እና ለማቀላጠፍ የተነደፉ የGroovy መገልገያዎች እና ስክሪፕቶች ስብስብ። ይህ ቤተ-መጻሕፍት ከJenkins ጋር የሚጣጣሙ ልምዶችን ይከተላል እንዲሁም የአሃድ እና የውህደት ሙከራዎችን ያካትታል። ለዘመናዊ አካባቢዎች የJenkins አውቶሜሽንን ይደግፋል።
+**Jenkinsን እንደ Script Console ቁርጥራጮች ክምር ሳይሆን እንደ ምርት ያሂዱ።** controllerዎን ኦዲት ያድርጉ፣ የገነቡትን ይመዝግቡ፣ ዋና ውቅሩን backup ያድርጉ እና spot አቅምን ይጠቀሙ፤ ሁሉንም በቀጥታ ከ`Jenkinsfile`።
 
-## ባህሪያት
+`jenkins-script-library` ለJenkins አስተዳዳሪዎች እና ለፕላትፎርም መሐንዲሶች ለመጥራት የተዘጋጁ 18 የPipeline ደረጃዎችን እና ከ25 በላይ የኮንሶል ስክሪፕቶችን ይሰጣል፤ AWS፣ Azure፣ Google Cloud፣ Kubernetes እና Oracle Cloudን ይሸፍናል። ኮምፓይል የሚደረግ ምንም ነገር የለም፦ የአሁኑን Jenkins LTS ወደዚህ ማከማቻ ያመልክቱ እና ደረጃዎችን መጥራት ይጀምሩ።
 
-- **የሥራ አስተዳደር**፦ የJenkins ሥራዎችን ማንቃት/ማሰናከል፣ ማጽዳት፣ ማዛወር እና ወደ አብነት መቀየር
-- **የደመና ውህደት**፦ በAWS፣ Azure እና Kubernetes ላይ የJenkins ወኪሎችን ማስተዳደር
-- **ደህንነት**፦ የJenkins አሃዶችን ኦዲት ማድረግ እና ደህንነታቸውን መጠበቅ
-- **የአፈጻጸም ማሻሻያ**፦ የJenkins አፈጻጸምን መከታተል እና ማሻሻል
-- **የውቅር አስተዳደር**፦ የJenkins ውቅሮችን መጠባበቂያ ቅጂ መያዝ እና ወደ ቀድሞው መመለስ
-- **የፓይፕላይን ማመንጨት**፦ እንደገና ጥቅም ላይ ሊውሉ ከሚችሉ አብነቶች የJenkins ፓይፕላይኖችን መፍጠር
+## ለ2027 ዝግጁ
 
-## የፕሮጀክት መዋቅር
+Jenkins [የJava 21 ድጋፍን በሴፕቴምበር 2027 ያቆማል](https://www.jenkins.io/doc/book/platform-information/support-policy-java/)፣ እንዲሁም [Helm 3 ከ10 ፌብሩዋሪ 2027 በኋላ አዲስ ልቀቶች አያገኝም](https://helm.sh/blog/helm-v3-end-of-life)። ለሁለቱም አስቀድመው ይዘጋጁ፦
 
-ፕሮጀክቱ መደበኛውን የGroovy ፕሮጀክት መዋቅር ይከተላል፦
+- **ጊዜው ያለፈበት Java ማሻሻያን ከማበላሸቱ በፊት ያግኙት።** `auditJavaRuntimes` controllerን እና እያንዳንዱን የተገናኘ agent ከJenkins የድጋፍ ፖሊሲ አንጻር ይፈትሻል።
+- **controllerዎ ምን እንደሚያሄድ በትክክል ይወቁ።** `controllerSbom` የJenkins coreንና የእያንዳንዱን plugin የCycloneDX ዝርዝር ይጽፋል፤ ለእነዚያ ስሪቶች ከታተሙ የደህንነት ማሳሰቢያዎች ጋር።
+- **artifactዎችዎ ከየት እንደመጡ ያሳዩ።** `buildProvenance` በcontroller ላይ የተቀመጡ artifactዎችን hash ያሰላል እና ያልተፈረመ SLSA v1 provenance ይጽፋል፤ እርስዎ እንዲፈርሙበት ዝግጁ ነው።
+- **ወደ Helm 4 ይሸጋገሩ።** `helmDeploy.setup()` በbuild agent ላይ ይጭነዋል፤ በሽግግር ላይ ሳሉም የ3.x ስሪት መጥቀስ ይችላሉ።
 
-```text
-jenkins-script-library/
-├── src/
-│   ├── main/groovy/            # Main source code
-│   │   └── com/github/thomasvincent/jenkinsscripts/
-│   │       ├── cloud/          # Cloud provider integrations
-│   │       ├── config/         # Configuration management
-│   │       ├── helm/           # Helm management
-│   │       ├── jobs/           # Job management
-│   │       ├── nodes/          # Node management
-│   │       ├── scripts/        # Command-line script entry points
-│   │       ├── security/       # Security utilities
-│   │       └── util/           # Common utilities
-│   └── test/groovy/            # Unit tests
-├── build.gradle                # Gradle build configuration
-├── config/                     # Configuration files
-│   └── codenarc/               # CodeNarc rules for code quality
-├── gradle/wrapper/            # Gradle wrapper files
-├── gradlew                     # Gradle wrapper script
-├── LICENSE                     # MIT License
-├── README.md                   # This file
-└── SECURITY.md                 # Security policy
-```
+## ፈጣን ጅምር
 
-## መጫን
-
-ይህ ቤተ-መጻሕፍት በሁለት መንገዶች ጥቅም ላይ ሊውል ይችላል፦
-
-1. **በGradle/Maven ፕሮጀክትዎ ውስጥ እንደ ጥገኛ**፦
-
-   ```groovy
-   // In your build.gradle
-   dependencies {
-       implementation 'com.github.thomasvincent:jenkins-script-library:1.0.0'
-   }
-   ```
-
-2. **በቀጥታ በJenkins ውስጥ የሚሠሩ የተናጠል ስክሪፕቶች ሆነው**፦
-
-   በ`src/com/github/thomasvincent/jenkinsscripts/scripts/` ውስጥ ያሉት ስክሪፕቶች በቀጥታ በJenkins Script Console ወይም በJenkins CLI በኩል ሊፈጸሙ ይችላሉ።
-
-## አጠቃቀም
-
-### የትዕዛዝ መስመር ስክሪፕቶች
-
-ሁሉም የትዕዛዝ መስመር ስክሪፕቶች የአጠቃቀም መረጃን ለማሳየት `--help` አማራጭን ይደግፋሉ።
-
-#### የሥራ አስተዳደር
-
-##### የሥራ ማጽዳት
-
-```bash
-# Clean build history for a job with limit of 50 builds and reset build number
-groovy CleanBuildHistory.groovy --limit 50 --reset my-jenkins-job
-```
-
-##### ሥራን ማንቃት/ማሰናከል
-
-```bash
-# Disable a specific job
-groovy DisableJobs.groovy my-jenkins-job
-
-# Disable all buildable jobs
-groovy DisableJobs.groovy --all
-
-# Enable a specific job
-groovy EnableJobs.groovy my-jenkins-job
-```
-
-##### የሥራ ማዛወር
-
-በርቀት ማዛወር አይቻልም።
-
-##### የሥራ አብነት ማዘጋጀት
-
-```bash
-# Create a job from a template
-groovy CreateJobFromTemplate.groovy --template-job template-job --target-job new-job --params-file params.json
-```
-
-##### የፓይፕላይን ማመንጨት
+1. በ**Manage Jenkins > System > Global Trusted Pipeline Libraries** ውስጥ `jenkins-script-library` የሚባል ቤተ-መጻሕፍት ይጨምሩ፤ የGit URL `https://github.com/somethingwithproof/jenkins-script-library.git` እና ነባሪ ስሪት `main` ይሁን።
+2. ይህን Pipeline ያሂዱ። የመጀመሪያ የጤና ሪፖርት ይሰጥዎታል፤ ምንም የcontroller ቅንብሮችን አይቀይርም።
 
 ```groovy
-// Generate a Jenkinsfile from template
-generatePipeline(
-    template: 'templates/basic-pipeline.jenkinsfile',
-    parameters: [project: 'my-app'],
-    destination: 'Jenkinsfile'
-)
+@Library('jenkins-script-library') _
+
+pipeline {
+    agent any
+    stages {
+        stage('Controller health') {
+            steps {
+                script {
+                    def java = auditJavaRuntimes(warnDays: 180)
+                    java.runtimes.each { echo "${it.node}: Java ${it.version} is ${it.status}" }
+
+                    def sbom = controllerSbom()
+                    echo "${sbom.components} plugins, published advisories: ${sbom.vulnerabilities}"
+                    if (!sbom.warningsAvailable) {
+                        echo 'No update site data yet, so advisories may be missing'
+                    }
+                }
+            }
+        }
+    }
+}
 ```
 
-##### የሥራ ትንተና
+buildው ሙሉውን ዝርዝር `jenkins-controller.cdx.json` በሚል ስም ያስቀምጣል።
 
-```bash
-# Analyze job health
-groovy AnalyzeJobHealth.groovy --job my-jenkins-job
+> [!IMPORTANT]
+> ለአሁኑ `main` ወይም የcommit SHA ይጠቀሙ። የ`v1.0.0` tag ከ18ቱ ደረጃዎች 7ቱን ብቻ የያዘ ሲሆን ከ2027 ባህሪያት ምንም የለውም።
 
-# Analyze pipeline performance
-groovy AnalyzePipelinePerformance.groovy --job my-pipeline-job --builds 10
+## ማድረግ የሚችሉት
 
-# Audit job configurations
-groovy AuditJobConfigurations.groovy --pattern "*.xml" --output audit-report.json
-```
+- **controllerን ይጠብቁ**፦ የደህንነት ኦዲቶች፣ pluginዎች ከmanifest የተለዩ መሆን አለመሆናቸውን የሚያዩ ፍተሻዎች እና በJenkins የራሱ የደህንነት ማሳሰቢያዎች ላይ የተመሠረቱ የተጋላጭነት ቅኝቶች።
+- **በእርግጠኝነት ይመልሱ**፦ የዋና ቅንብሮች፣ credentialዎች፣ ተጠቃሚዎች፣ jobዎች፣ nodeዎች እና pluginዎች backup፣ በቅድመ-እይታ የተመረጡ ነገሮችን መመለስ እና መመለሱ የሚተካቸው ፋይሎች ሁሉ ቅጂዎች።
+- **የደመና ወጪን ይቀንሱ**፦ የወጪ ግምቶች፣ በጀቶች እና ድልድሎች፤ በተጨማሪም ሊቋረጥ የሚችል አቅም ለመጠየቅ `provisionSpot`፣ buildዎችን ሊቋረጡ እንደሚችሉ በተረጋገጡ agentዎች ላይ ብቻ ለማሄድ `withSpotAgent`።
+- **የjobዎችን መብዛት ይቆጣጠሩ**፦ jobዎችን ከአብነቶች ይፍጠሩ፣ ይቅዱ፣ ማህደር ያድርጉ፣ ኦዲት ያድርጉ እና ያሰናክሉ እንዲሁም ክብ ጥገኝነቶችን ያግኙ።
+- **pipelineዎችን ያፋጥኑ**፦ የstage ጊዜዎች፣ ማነቆዎች፣ አዝማሚያዎች እና ያልተለመዱ ሁኔታዎች እንዲሁም ለሚመዘግቧቸው ጊዜዎች የPrometheus ውጤት።
+- **በHelm ያሰማሩ**፦ የተረጋገጡ እና ለshell የተጠበቁ (escaped) ግቤቶችን በመጠቀም chartዎችን lint ያድርጉ እና ያሰማሩ።
+- **agentዎችን ይመልሱ**፦ ከመስመር ውጭ የሆኑ agentዎችን እንደገና ማገናኘት የሚችሉ በአንድ ዙር የሚከናወኑ የጤና ፍተሻዎች፤ ከበስተጀርባ threadዎች የሉም።
 
-#### የኖድ አስተዳደር
+### የታወቁ ገደቦች
 
-##### ኖዶችን መዘርዘር
+- **Credentialዎች**፦ የዕድሜ ክትትል፣ የአጠቃቀም ፍለጋ እና መቀያየር (rotation) ገና አልተተገበሩም። `unused` ማየት የሚችለውን እያንዳንዱን credential ይዘረዝራል፤ ስለዚህ በእሱ ላይ ተመስርተው credentialዎችን በፍጹም አይሰርዙ፤ በSOX፣ HIPAA ወይም PCI-DSS የተገዢነት ውጤቶችም አይተማመኑ።
+- **ወጪዎች**፦ አሃዞቹ ለAWS፣ Azure፣ Google Cloud እና Kubernetes አብረው ከተካተቱ ዋጋዎች የተወሰዱ ግምታዊ ስሌቶች ናቸው። optimizerው ለውጦችን ያቅዳል ግን አይተገብራቸውም።
+- **Backupዎች**፦ የbuild ታሪክ እና የአብዛኞቹ pluginዎች አጠቃላይ ቅንብሮች አይካተቱም።
+- **Helm**፦ ሚስጥራዊ እሴቶችን በvalues ፋይል ውስጥ ያስተላልፉ። `setValues` እንደ ትዕዛዙ አካል በbuild log ውስጥ ይታያሉ።
 
-```bash
-# List all slave nodes
-groovy ListSlaveNodes.groovy --all
+## በእውነተኛ Jenkins ላይ የተሞከረ
 
-# List a specific slave node with detailed information
-groovy ListSlaveNodes.groovy my-slave-node
+Jenkins የጋራ ቤተ-መጻሕፍትን በራሱ Groovy 2.4 ስለሚያሄድ፣ በbuild ጊዜ ኮምፓይል የሚሆን ኮድ በcontroller ላይ አሁንም ሊወድቅ ይችላል። ስለዚህ ወደ `main` የሚቀርብ እያንዳንዱ pull request በJava 25 ላይ በሚሰራ እውነተኛ የJenkins controller ላይ ይሞከራል፤ የአሃድ ሙከራዎችም በJava 21 እና 25 ላይ ይካሄዳሉ።
 
-# List cloud-based nodes
-groovy ListCloudNodes.groovy --cloud-type aws
-```
+## ሰነዶች
 
-##### የኖድ ክንውኖች
+ዝርዝር ሰነዶቹ በእንግሊዝኛ ናቸው።
 
-```bash
-# Start all offline slave nodes
-groovy StartOfflineSlaveNodes.groovy --all
-
-# Start a specific offline slave node
-groovy StartOfflineSlaveNodes.groovy my-slave-node
-```
-
-#### የደመና አቅራቢ አስተዳደር
-
-##### የAWS አስተዳደር
-
-```bash
-# List EC2 instances used as Jenkins agents
-groovy ManageEC2Agents.groovy --list
-
-# Provision a new EC2 instance from template
-groovy ManageEC2Agents.groovy --provision --template "my-ec2-template"
-
-# Terminate an EC2 instance
-groovy ManageEC2Agents.groovy --terminate --instance-id i-1234567890abcdef0
-```
-
-##### የAzure አስተዳደር
-
-```bash
-# List Azure VMs used as Jenkins agents
-groovy ManageAzureVMAgents.groovy --list
-
-# Provision a new Azure VM from template
-groovy ManageAzureVMAgents.groovy --provision --template "my-azure-template"
-
-# Clean up an Azure VM
-groovy ManageAzureVMAgents.groovy --cleanup --node-name azure-agent-01
-```
-
-##### የKubernetes አስተዳደር
-
-```bash
-# List Kubernetes pods used as Jenkins agents
-groovy ManageKubernetesAgents.groovy --list
-
-# Provision a new Kubernetes pod from template
-groovy ManageKubernetesAgents.groovy --provision --template "my-k8s-template"
-
-# Delete a Kubernetes pod
-groovy ManageKubernetesAgents.groovy --delete --pod-name k8s-agent-xyz123
-```
-
-#### የJenkins አሃድ አስተዳደር
-
-##### ጤና እና ደህንነት
-
-```bash
-# Perform a Jenkins instance health check
-groovy JenkinsInstanceHealthCheck.groovy
-
-# Audit Jenkins security settings
-groovy AuditJenkinsSecurity.groovy --detailed
-
-# Scan for security vulnerabilities
-groovy SecurityVulnerabilityScan.groovy --critical-only
-```
-
-##### የውቅር አስተዳደር
-
-```bash
-# Backup Jenkins configuration
-groovy BackupJenkinsConfig.groovy --output jenkins-backup.tar.gz
-
-# Optimize agent resources
-groovy OptimizeAgentResources.groovy --reclaim-idle
-
-# Optimize job scheduling
-groovy OptimizeJobScheduling.groovy --balance-load
-```
-
-### የፕሮግራሚንግ API
-
-ቤተ-መጻሕፍቱ በራስዎ የGroovy ስክሪፕቶች ውስጥ የሚጠቀሙበት የፕሮግራሚንግ APIም ያቀርባል፦
-
-#### የሥራ አስተዳደር
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.jobs.JobCleaner
-import com.github.thomasvincent.jenkinsscripts.jobs.JobTemplate
-import jenkins.model.Jenkins
-
-// Clean build history for a job
-def jenkins = Jenkins.get()
-def cleaner = new JobCleaner(jenkins, "my-job", true, 100)
-cleaner.clean()
-
-// Create a job from a template
-def template = new JobTemplate(
-    jenkins: jenkins,
-    templateJobName: "template-job",
-    parameters: [
-        'PROJECT_NAME': 'frontend-app',
-        'GIT_URL': 'https://github.com/myorg/frontend-app.git'
-    ]
-)
-template.applyTemplate("new-job")
-```
-
-#### የደመና አስተዳደር
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.cloud.AWSNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.AzureNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.KubernetesNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.OracleCloudNodeManager
-import jenkins.model.Jenkins
-
-// Manage EC2 instances
-def awsManager = new AWSNodeManager(Jenkins.get())
-def templates = awsManager.getEC2Templates()
-def nodes = awsManager.getEC2Nodes()
-awsManager.provisionNewInstance("my-ec2-template")
-
-// Manage Azure VMs
-def azureManager = new AzureNodeManager(Jenkins.get())
-def azureNodes = azureManager.getAzureNodesInfo()
-azureManager.provisionNewVM("my-azure-template")
-
-// Manage Kubernetes agents
-def k8sManager = new KubernetesNodeManager(Jenkins.get())
-def k8sNodes = k8sManager.getKubernetesNodes()
-k8sManager.provisionNewPod("my-k8s-template")
-
-// Manage Oracle Cloud instances
-def ociManager = new OracleCloudNodeManager(Jenkins.get())
-def ociNodes = ociManager.getOCIComputeInstances()
-ociManager.provisionNewInstance("my-oci-template")
-
-```
-
-## ልማት
-
-### ፕሮጀክቱን መገንባት
-
-```bash
-./gradlew build
-```
-
-### ሙከራዎችን ማስኬድ
-
-```bash
-# Run unit tests
-./gradlew test
-
-# Run all tests
-./gradlew check
-```
-
-> **ማስታወሻ**፦ የሙከራ ብልሽቶችን ሊያስከትል የሚችል ከJFFI ነባር ጥገኛ (jffi-1.2.17-native.jar) ጋር የተያያዘ የሚታወቅ ችግር አለ። ይህ ካጋጠመዎት ሙከራዎችን በሚከተለው መንገድ መዝለል ይችላሉ፦
->
-> ```bash
-> ./gradlew build -x test
-> ```
->
-> የGitHub Actions ሙከራዎች በአሁኑ ጊዜ ችግር ያለባቸውን ሙከራዎች እንዲዘሉ ተዋቅረዋል።
-
-#### የDocker ሙከራ አካባቢ
-
-[`java25`](../../../Dockerfile.test) → `eclipse-temurin:25-jdk`
-
-[`java21`](../../../Dockerfile.test) → `eclipse-temurin:21-jdk`
-
-```sh
-docker compose -f docker-compose.test.yml run --rm java25
-docker compose -f docker-compose.test.yml run --rm java21
-```
-
-### የኮድ ጥራት
-
-ይህ ፕሮጀክት ለGroovy ኮድ ጥራት ፍተሻዎች CodeNarcን ይጠቀማል፦
-
-```bash
-./gradlew codenarcMain codenarcTest
-```
-
-## የሚገኙ የደመና ውህደቶች
-
-ቤተ-መጻሕፍቱ የሚከተሉትን የደመና አቅራቢዎች ይደግፋል፦
-
-- **AWS EC2**፦ የEC2 አሃዶችን እንደ Jenkins ወኪሎች ማስተዳደር
-- **Azure VMs**፦ የAzure ምናባዊ ማሽኖችን እንደ Jenkins ወኪሎች ማስተዳደር
-- **Kubernetes**፦ የKubernetes ፖዶችን እንደ Jenkins ወኪሎች ማስተዳደር
-- **Oracle Cloud**፦ የOracle Cloud Infrastructure (OCI) አሃዶችን እንደ Jenkins ወኪሎች ማስተዳደር
-
-## መጪ ባህሪያት
-
-- **የGoogle Cloud ውህደት**፦ በGoogle Cloud Platform ላይ የJenkins ወኪሎችን ማስተዳደር
-- **የAWS ECS/Fargate ድጋፍ**፦ በAWS ውስጥ በኮንቴይነር ላይ ለተመሠረቱ ወኪሎች ድጋፍ
-- **ባለብዙ-Jenkins አስተዳደር**፦ በርካታ የJenkins አሃዶችን ለማስተዳደር የተሻሻሉ መሣሪያዎች
-- **በደመናዎች መካከል ማዛወር**፦ ወኪሎችን በደመና አቅራቢዎች መካከል ለማዛወር የሚያገለግሉ መሣሪያዎች
+- [ሁሉም የPipeline ደረጃዎች](../../../README.md#shared-library-pipeline-steps-vars)
+- [የኮንሶል ስክሪፕቶች](../../../docs/scripts.md)
+- [የአቅርቦት ሰንሰለት መመሪያ](../../../docs/supply-chain.md)
+- [መገንባት እና መሞከር](../../../docs/testing.md)
+- [የማሻሻያ መመሪያ](../../../docs/upgrading.md)
+- [የለውጦች መዝገብ](../../../CHANGELOG.md)
 
 ## አስተዋጽኦ ማበርከት
 

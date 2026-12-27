@@ -22,339 +22,84 @@ The English [README](../../../README.md) is the authoritative version.
 [![License](https://img.shields.io/badge/license-MIT-blue)](../../../LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/somethingwithproof/jenkins-script-library/badge)](https://scorecard.dev/viewer/?uri=github.com/somethingwithproof/jenkins-script-library)
 
-Jenkins পরিবেশে বিভিন্ন কার্যক্রম স্বয়ংক্রিয় ও সহজতর করার জন্য নির্মিত Groovy ইউটিলিটি এবং স্ক্রিপ্টের একটি সংকলন। এই লাইব্রেরিটি Jenkins-সামঞ্জস্যপূর্ণ চর্চা অনুসরণ করে এবং এতে ইউনিট ও ইন্টিগ্রেশন টেস্ট অন্তর্ভুক্ত রয়েছে। আধুনিক পরিবেশের জন্য Jenkins অটোমেশন সমর্থন করে।
+**Jenkins চালান একটি প্রোডাক্টের মতো, Script Console স্নিপেটের স্তূপের মতো নয়।** আপনার কন্ট্রোলার অডিট করুন, কী বিল্ড করলেন তার রেকর্ড রাখুন, এর মূল কনফিগারেশন ব্যাকআপ নিন এবং স্পট ক্যাপাসিটি কাজে লাগান, সরাসরি একটি `Jenkinsfile` থেকেই।
 
-## বৈশিষ্ট্যসমূহ
+`jenkins-script-library` Jenkins অ্যাডমিনিস্ট্রেটর ও প্ল্যাটফর্ম ইঞ্জিনিয়ারদের দেয় সরাসরি কল করার মতো 18টি Pipeline স্টেপ এবং 25টিরও বেশি কনসোল স্ক্রিপ্ট, যা AWS, Azure, Google Cloud, Kubernetes ও Oracle Cloud জুড়ে কাজ করে। কিছুই কম্পাইল করতে হবে না: একটি বর্তমান Jenkins LTS-কে এই রিপোজিটরির দিকে নির্দেশ করুন আর স্টেপ কল করা শুরু করুন।
 
-- **জব ব্যবস্থাপনা**: Jenkins জব সক্রিয়/নিষ্ক্রিয় করা, পরিষ্কার করা, মাইগ্রেট করা এবং টেমপ্লেটাইজ করা
-- **ক্লাউড ইন্টিগ্রেশন**: AWS, Azure এবং Kubernetes-এ Jenkins এজেন্ট পরিচালনা করা
-- **নিরাপত্তা**: Jenkins ইনস্ট্যান্স অডিট ও সুরক্ষিত করা
-- **পারফরম্যান্স অপ্টিমাইজেশন**: Jenkins পারফরম্যান্স মনিটর ও উন্নত করা
-- **কনফিগারেশন ব্যবস্থাপনা**: Jenkins কনফিগারেশন ব্যাকআপ ও রিস্টোর করা
-- **পাইপলাইন তৈরি**: পুনর্ব্যবহারযোগ্য টেমপ্লেট থেকে Jenkins পাইপলাইন তৈরি করা
+## 2027-এর জন্য প্রস্তুত
 
-## প্রকল্পের কাঠামো
+Jenkins [2027 সালের সেপ্টেম্বরে Java 21 সমর্থন বন্ধ করছে](https://www.jenkins.io/doc/book/platform-information/support-policy-java/), আর [10 ফেব্রুয়ারি 2027-এর পর Helm 3-এর কোনো রিলিজ আসবে না](https://helm.sh/blog/helm-v3-end-of-life)। দুটো থেকেই এগিয়ে থাকুন:
 
-প্রকল্পটি প্রচলিত Groovy প্রকল্পের কাঠামো অনুসরণ করে:
+- **কোনো আপগ্রেড ভেঙে দেওয়ার আগেই পুরোনো Java খুঁজে বের করুন।** `auditJavaRuntimes` কন্ট্রোলার ও সংযুক্ত প্রতিটি এজেন্টকে Jenkins-এর সাপোর্ট নীতির সঙ্গে মিলিয়ে যাচাই করে।
+- **আপনার কন্ট্রোলারে ঠিক কী চলছে তা জানুন।** `controllerSbom` Jenkins কোর ও প্রতিটি প্লাগইনের একটি CycloneDX ইনভেন্টরি লেখে, সঙ্গে সেই ভার্সনগুলোর জন্য প্রকাশিত নিরাপত্তা অ্যাডভাইজরি।
+- **দেখান আপনার আর্টিফ্যাক্ট কোথা থেকে এসেছে।** `buildProvenance` কন্ট্রোলারে আর্কাইভ করা আর্টিফ্যাক্টের হ্যাশ তৈরি করে এবং স্বাক্ষরবিহীন SLSA v1 provenance লেখে, যা আপনার স্বাক্ষরের জন্য প্রস্তুত।
+- **Helm 4-এ চলে আসুন।** `helmDeploy.setup()` বিল্ড এজেন্টে এটি ইনস্টল করে, আর মাইগ্রেশন চলাকালে আপনি চাইলে এখনও একটি 3.x ভার্সন উল্লেখ করতে পারেন।
 
-```text
-jenkins-script-library/
-├── src/
-│   ├── main/groovy/            # Main source code
-│   │   └── com/github/thomasvincent/jenkinsscripts/
-│   │       ├── cloud/          # Cloud provider integrations
-│   │       ├── config/         # Configuration management
-│   │       ├── helm/           # Helm management
-│   │       ├── jobs/           # Job management
-│   │       ├── nodes/          # Node management
-│   │       ├── scripts/        # Command-line script entry points
-│   │       ├── security/       # Security utilities
-│   │       └── util/           # Common utilities
-│   └── test/groovy/            # Unit tests
-├── build.gradle                # Gradle build configuration
-├── config/                     # Configuration files
-│   └── codenarc/               # CodeNarc rules for code quality
-├── gradle/wrapper/            # Gradle wrapper files
-├── gradlew                     # Gradle wrapper script
-├── LICENSE                     # MIT License
-├── README.md                   # This file
-└── SECURITY.md                 # Security policy
-```
+## দ্রুত শুরু
 
-## ইনস্টলেশন
-
-এই লাইব্রেরিটি দুটি উপায়ে ব্যবহার করা যায়:
-
-1. **আপনার Gradle/Maven প্রকল্পে ডিপেন্ডেন্সি হিসেবে**:
-
-   ```groovy
-   // In your build.gradle
-   dependencies {
-       implementation 'com.github.thomasvincent:jenkins-script-library:1.0.0'
-   }
-   ```
-
-2. **Jenkins-এ সরাসরি চালানোর জন্য স্বতন্ত্র স্ক্রিপ্ট হিসেবে**:
-
-   `src/com/github/thomasvincent/jenkinsscripts/scripts/`-এ থাকা স্ক্রিপ্টগুলো সরাসরি Jenkins Script Console-এ অথবা Jenkins CLI-এর মাধ্যমে চালানো যাবে।
-
-## ব্যবহার
-
-### কমান্ড-লাইন স্ক্রিপ্টসমূহ
-
-ব্যবহারের তথ্য প্রদর্শনের জন্য সকল কমান্ড-লাইন স্ক্রিপ্ট `--help` অপশন সমর্থন করে।
-
-#### জব ব্যবস্থাপনা
-
-##### জব ক্লিনিং
-
-```bash
-# Clean build history for a job with limit of 50 builds and reset build number
-groovy CleanBuildHistory.groovy --limit 50 --reset my-jenkins-job
-```
-
-##### জব সক্রিয়/নিষ্ক্রিয়করণ
-
-```bash
-# Disable a specific job
-groovy DisableJobs.groovy my-jenkins-job
-
-# Disable all buildable jobs
-groovy DisableJobs.groovy --all
-
-# Enable a specific job
-groovy EnableJobs.groovy my-jenkins-job
-```
-
-##### জব মাইগ্রেশন
-
-দূরবর্তী কন্ট্রোলারে মাইগ্রেশন করা যায় না।
-
-##### জব টেমপ্লেটিং
-
-```bash
-# Create a job from a template
-groovy CreateJobFromTemplate.groovy --template-job template-job --target-job new-job --params-file params.json
-```
-
-##### পাইপলাইন তৈরি
+1. **Manage Jenkins > System > Global Trusted Pipeline Libraries**-এ `jenkins-script-library` নামে একটি লাইব্রেরি যোগ করুন, যার Git URL `https://github.com/somethingwithproof/jenkins-script-library.git` এবং ডিফল্ট ভার্সন `main`।
+2. এই Pipeline-টি চালান। এতে আপনি প্রথম হেলথ রিপোর্ট পাবেন এবং কন্ট্রোলারের কোনো সেটিং বদলাবে না।
 
 ```groovy
-// Generate a Jenkinsfile from template
-generatePipeline(
-    template: 'templates/basic-pipeline.jenkinsfile',
-    parameters: [project: 'my-app'],
-    destination: 'Jenkinsfile'
-)
+@Library('jenkins-script-library') _
+
+pipeline {
+    agent any
+    stages {
+        stage('Controller health') {
+            steps {
+                script {
+                    def java = auditJavaRuntimes(warnDays: 180)
+                    java.runtimes.each { echo "${it.node}: Java ${it.version} is ${it.status}" }
+
+                    def sbom = controllerSbom()
+                    echo "${sbom.components} plugins, published advisories: ${sbom.vulnerabilities}"
+                    if (!sbom.warningsAvailable) {
+                        echo 'No update site data yet, so advisories may be missing'
+                    }
+                }
+            }
+        }
+    }
+}
 ```
 
-##### জব বিশ্লেষণ
+বিল্ডটি সম্পূর্ণ ইনভেন্টরি `jenkins-controller.cdx.json` নামে আর্কাইভ করে।
 
-```bash
-# Analyze job health
-groovy AnalyzeJobHealth.groovy --job my-jenkins-job
+> [!IMPORTANT]
+> আপাতত `main` বা কোনো commit SHA ব্যবহার করুন। `v1.0.0` ট্যাগে 18টি স্টেপের মধ্যে মাত্র 7টি আছে এবং 2027-এর কোনো ফিচারই নেই।
 
-# Analyze pipeline performance
-groovy AnalyzePipelinePerformance.groovy --job my-pipeline-job --builds 10
+## আপনি যা করতে পারেন
 
-# Audit job configurations
-groovy AuditJobConfigurations.groovy --pattern "*.xml" --output audit-report.json
-```
+- **কন্ট্রোলার সুরক্ষিত করুন**: নিরাপত্তা অডিট, ম্যানিফেস্টের সঙ্গে মিলিয়ে প্লাগইন ড্রিফট পরীক্ষা, এবং Jenkins-এর নিজস্ব অ্যাডভাইজরিভিত্তিক দুর্বলতা স্ক্যান।
+- **আত্মবিশ্বাসের সঙ্গে পুনরুদ্ধার করুন**: মূল সেটিংস, ক্রেডেনশিয়াল, ইউজার, জব, নোড ও প্লাগইনের ব্যাকআপ, প্রিভিউসহ বাছাই করা রিস্টোর, এবং রিস্টোরে প্রতিস্থাপিত প্রতিটি ফাইলের কপি।
+- **ক্লাউড খরচ কমান**: খরচের প্রাক্কলন, বাজেট ও বরাদ্দ, সঙ্গে বাধাগ্রস্ত হতে পারে এমন ক্যাপাসিটি চাওয়ার জন্য `provisionSpot` এবং কেবল বাধাগ্রস্ত হতে পারে বলে যাচাই করা এজেন্টে বিল্ড চালানোর জন্য `withSpotAgent`।
+- **ছড়িয়ে পড়া জব বাগে আনুন**: টেমপ্লেট থেকে জব তৈরি করুন, সেগুলো কপি, আর্কাইভ, অডিট ও নিষ্ক্রিয় করুন, আর চক্রাকার নির্ভরতা খুঁজে বের করুন।
+- **পাইপলাইনের গতি বাড়ান**: স্টেজের সময়, বটলনেক, প্রবণতা ও অস্বাভাবিকতা, এবং আপনার রেকর্ড করা সময়ের জন্য Prometheus আউটপুট।
+- **Helm দিয়ে শিপ করুন**: যাচাই করা ও শেল-এস্কেপ করা আর্গুমেন্ট দিয়ে চার্ট lint ও deploy করুন।
+- **এজেন্ট ফিরিয়ে আনুন**: এক দফার হেলথ চেক, যা অফলাইন এজেন্ট পুনরায় সংযুক্ত করতে পারে, কোনো ব্যাকগ্রাউন্ড থ্রেড ছাড়াই।
 
-#### নোড ব্যবস্থাপনা
+### জানা সীমাবদ্ধতা
 
-##### নোড তালিকাভুক্তকরণ
+- **ক্রেডেনশিয়াল**: বয়স ট্র্যাকিং, ব্যবহার শনাক্তকরণ ও রোটেশন এখনও বাস্তবায়িত হয়নি। `unused` যত ক্রেডেনশিয়াল দেখতে পায় তার সবই তালিকাভুক্ত করে, তাই এর ভিত্তিতে কখনোই ক্রেডেনশিয়াল মুছবেন না, এবং SOX, HIPAA বা PCI-DSS কমপ্লায়েন্স ফলাফলের ওপর নির্ভর করবেন না।
+- **খরচ**: সংখ্যাগুলো AWS, Azure, Google Cloud ও Kubernetes-এর অন্তর্নির্মিত মূল্য থেকে করা মোটামুটি প্রাক্কলন। অপ্টিমাইজার পরিবর্তনের পরিকল্পনা করে, কিন্তু তা প্রয়োগ করে না।
+- **ব্যাকআপ**: বিল্ড ইতিহাস এবং বেশিরভাগ প্লাগইনের গ্লোবাল সেটিংস অন্তর্ভুক্ত নয়।
+- **Helm**: সংবেদনশীল মান values ফাইলে দিন। `setValues` কমান্ডের অংশ হিসেবে বিল্ড লগে দেখা যায়।
 
-```bash
-# List all slave nodes
-groovy ListSlaveNodes.groovy --all
+## আসল Jenkins-এ পরীক্ষিত
 
-# List a specific slave node with detailed information
-groovy ListSlaveNodes.groovy my-slave-node
+Jenkins শেয়ার্ড লাইব্রেরি চালায় নিজের Groovy 2.4 দিয়ে, তাই বিল্ডে কম্পাইল হওয়া কোডও কন্ট্রোলারে ব্যর্থ হতে পারে। এ কারণে `main`-এ আসা প্রতিটি pull request Java 25-এ চলমান একটি লাইভ Jenkins কন্ট্রোলারে চালানো হয়, আর ইউনিট টেস্ট চলে Java 21 ও 25-এ।
 
-# List cloud-based nodes
-groovy ListCloudNodes.groovy --cloud-type aws
-```
+## ডকুমেন্টেশন
 
-##### নোড অপারেশনসমূহ
+বিস্তারিত ডকুমেন্টেশন ইংরেজিতে রয়েছে।
 
-```bash
-# Start all offline slave nodes
-groovy StartOfflineSlaveNodes.groovy --all
-
-# Start a specific offline slave node
-groovy StartOfflineSlaveNodes.groovy my-slave-node
-```
-
-#### ক্লাউড প্রোভাইডার ব্যবস্থাপনা
-
-##### AWS ব্যবস্থাপনা
-
-```bash
-# List EC2 instances used as Jenkins agents
-groovy ManageEC2Agents.groovy --list
-
-# Provision a new EC2 instance from template
-groovy ManageEC2Agents.groovy --provision --template "my-ec2-template"
-
-# Terminate an EC2 instance
-groovy ManageEC2Agents.groovy --terminate --instance-id i-1234567890abcdef0
-```
-
-##### Azure ব্যবস্থাপনা
-
-```bash
-# List Azure VMs used as Jenkins agents
-groovy ManageAzureVMAgents.groovy --list
-
-# Provision a new Azure VM from template
-groovy ManageAzureVMAgents.groovy --provision --template "my-azure-template"
-
-# Clean up an Azure VM
-groovy ManageAzureVMAgents.groovy --cleanup --node-name azure-agent-01
-```
-
-##### Kubernetes ব্যবস্থাপনা
-
-```bash
-# List Kubernetes pods used as Jenkins agents
-groovy ManageKubernetesAgents.groovy --list
-
-# Provision a new Kubernetes pod from template
-groovy ManageKubernetesAgents.groovy --provision --template "my-k8s-template"
-
-# Delete a Kubernetes pod
-groovy ManageKubernetesAgents.groovy --delete --pod-name k8s-agent-xyz123
-```
-
-#### Jenkins ইনস্ট্যান্স ব্যবস্থাপনা
-
-##### স্বাস্থ্য ও নিরাপত্তা
-
-```bash
-# Perform a Jenkins instance health check
-groovy JenkinsInstanceHealthCheck.groovy
-
-# Audit Jenkins security settings
-groovy AuditJenkinsSecurity.groovy --detailed
-
-# Scan for security vulnerabilities
-groovy SecurityVulnerabilityScan.groovy --critical-only
-```
-
-##### কনফিগারেশন ব্যবস্থাপনা
-
-```bash
-# Backup Jenkins configuration
-groovy BackupJenkinsConfig.groovy --output jenkins-backup.tar.gz
-
-# Optimize agent resources
-groovy OptimizeAgentResources.groovy --reclaim-idle
-
-# Optimize job scheduling
-groovy OptimizeJobScheduling.groovy --balance-load
-```
-
-### প্রোগ্রাম্যাটিক API
-
-আপনার নিজস্ব Groovy স্ক্রিপ্টে ব্যবহারের জন্য লাইব্রেরিটি একটি প্রোগ্রাম্যাটিক API-ও প্রদান করে:
-
-#### জব ব্যবস্থাপনা
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.jobs.JobCleaner
-import com.github.thomasvincent.jenkinsscripts.jobs.JobTemplate
-import jenkins.model.Jenkins
-
-// Clean build history for a job
-def jenkins = Jenkins.get()
-def cleaner = new JobCleaner(jenkins, "my-job", true, 100)
-cleaner.clean()
-
-// Create a job from a template
-def template = new JobTemplate(
-    jenkins: jenkins,
-    templateJobName: "template-job",
-    parameters: [
-        'PROJECT_NAME': 'frontend-app',
-        'GIT_URL': 'https://github.com/myorg/frontend-app.git'
-    ]
-)
-template.applyTemplate("new-job")
-```
-
-#### ক্লাউড ব্যবস্থাপনা
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.cloud.AWSNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.AzureNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.KubernetesNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.OracleCloudNodeManager
-import jenkins.model.Jenkins
-
-// Manage EC2 instances
-def awsManager = new AWSNodeManager(Jenkins.get())
-def templates = awsManager.getEC2Templates()
-def nodes = awsManager.getEC2Nodes()
-awsManager.provisionNewInstance("my-ec2-template")
-
-// Manage Azure VMs
-def azureManager = new AzureNodeManager(Jenkins.get())
-def azureNodes = azureManager.getAzureNodesInfo()
-azureManager.provisionNewVM("my-azure-template")
-
-// Manage Kubernetes agents
-def k8sManager = new KubernetesNodeManager(Jenkins.get())
-def k8sNodes = k8sManager.getKubernetesNodes()
-k8sManager.provisionNewPod("my-k8s-template")
-
-// Manage Oracle Cloud instances
-def ociManager = new OracleCloudNodeManager(Jenkins.get())
-def ociNodes = ociManager.getOCIComputeInstances()
-ociManager.provisionNewInstance("my-oci-template")
-
-```
-
-## ডেভেলপমেন্ট
-
-### প্রকল্প বিল্ড করা
-
-```bash
-./gradlew build
-```
-
-### টেস্ট চালানো
-
-```bash
-# Run unit tests
-./gradlew test
-
-# Run all tests
-./gradlew check
-```
-
-> **দ্রষ্টব্য**: JFFI নেটিভ ডিপেন্ডেন্সি (jffi-1.2.17-native.jar)-এর সাথে একটি পরিচিত সমস্যা রয়েছে যা টেস্ট ব্যর্থতার কারণ হতে পারে। আপনি এর সম্মুখীন হলে নিচের কমান্ড দিয়ে টেস্ট এড়িয়ে যেতে পারেন:
->
-> ```bash
-> ./gradlew build -x test
-> ```
->
-> GitHub Actions টেস্টগুলো বর্তমানে সমস্যাযুক্ত টেস্টগুলো এড়িয়ে যাওয়ার জন্য কনফিগার করা আছে।
-
-#### Docker টেস্টিং পরিবেশ
-
-[`java25`](../../../Dockerfile.test) → `eclipse-temurin:25-jdk`
-
-[`java21`](../../../Dockerfile.test) → `eclipse-temurin:21-jdk`
-
-```sh
-docker compose -f docker-compose.test.yml run --rm java25
-docker compose -f docker-compose.test.yml run --rm java21
-```
-
-### কোডের মান
-
-এই প্রকল্পটি Groovy কোডের মান যাচাইয়ের জন্য CodeNarc ব্যবহার করে:
-
-```bash
-./gradlew codenarcMain codenarcTest
-```
-
-## উপলব্ধ ক্লাউড ইন্টিগ্রেশনসমূহ
-
-লাইব্রেরিটি নিম্নলিখিত ক্লাউড প্রোভাইডারগুলো সমর্থন করে:
-
-- **AWS EC2**: Jenkins এজেন্ট হিসেবে EC2 ইনস্ট্যান্স পরিচালনা করুন
-- **Azure VMs**: Jenkins এজেন্ট হিসেবে Azure ভার্চুয়াল মেশিন পরিচালনা করুন
-- **Kubernetes**: Jenkins এজেন্ট হিসেবে Kubernetes পড পরিচালনা করুন
-- **Oracle Cloud**: Jenkins এজেন্ট হিসেবে Oracle Cloud Infrastructure (OCI) ইনস্ট্যান্স পরিচালনা করুন
-
-## আসন্ন বৈশিষ্ট্যসমূহ
-
-- **Google Cloud ইন্টিগ্রেশন**: Google Cloud Platform-এ Jenkins এজেন্ট পরিচালনা করা
-- **AWS ECS/Fargate সমর্থন**: AWS-এ কন্টেইনার-ভিত্তিক এজেন্টের জন্য সমর্থন
-- **মাল্টি-Jenkins ব্যবস্থাপনা**: একাধিক Jenkins ইনস্ট্যান্স পরিচালনার জন্য উন্নত টুলসমূহ
-- **ক্রস-ক্লাউড মাইগ্রেশন**: এক ক্লাউড প্রোভাইডার থেকে অন্য ক্লাউড প্রোভাইডারে এজেন্ট মাইগ্রেট করার টুলসমূহ
+- [সব Pipeline স্টেপ](../../../README.md#shared-library-pipeline-steps-vars)
+- [কনসোল স্ক্রিপ্ট](../../../docs/scripts.md)
+- [সাপ্লাই চেইন গাইড](../../../docs/supply-chain.md)
+- [বিল্ড ও টেস্ট](../../../docs/testing.md)
+- [আপগ্রেড গাইড](../../../docs/upgrading.md)
+- [পরিবর্তনের তালিকা](../../../CHANGELOG.md)
 
 ## অবদান রাখুন
 

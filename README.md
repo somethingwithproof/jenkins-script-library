@@ -76,7 +76,7 @@ The build archives the full inventory as `jenkins-controller.cdx.json`.
 | **Lock down the controller** | Security audits, plugin drift checks against a manifest, and vulnerability scans based on Jenkins' own advisories |
 | **Recover with confidence** | Backups of core settings, credentials, users, jobs, nodes and plugins, selective restores with a preview, and copies of every file a restore replaces |
 | **Cut cloud spend** | Cost estimates, budgets and allocations, plus `provisionSpot` to request interruptible capacity and `withSpotAgent` to run builds only on agents verified as interruptible |
-| **Tame job sprawl** | Template, copy, archive, audit and disable jobs in bulk, and find circular dependencies |
+| **Tame job sprawl** | Create jobs from templates, copy, archive, audit and disable them, and find circular dependencies |
 | **Speed up pipelines** | Stage timings, bottlenecks, trends and anomalies, and Prometheus output for the timings you record |
 | **Ship with Helm** | Lint and deploy charts with validated, shell-escaped arguments. Dry runs hide the Secret data in rendered manifests |
 | **Bring agents back** | Single-pass health checks that can reconnect offline agents, with no background threads |

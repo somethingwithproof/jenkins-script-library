@@ -22,339 +22,84 @@
 [![License](https://img.shields.io/badge/license-MIT-blue)](../../../LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/somethingwithproof/jenkins-script-library/badge)](https://scorecard.dev/viewer/?uri=github.com/somethingwithproof/jenkins-script-library)
 
-Kumpulan utilitas dan skrip Groovy yang dirancang untuk mengotomatiskan dan mempermudah berbagai operasi di lingkungan Jenkins. Pustaka ini mengikuti praktik yang kompatibel dengan Jenkins serta menyertakan pengujian unit dan integrasi. Mendukung otomatisasi Jenkins untuk lingkungan modern.
+**Jalankan Jenkins layaknya sebuah produk, bukan tumpukan cuplikan Script Console.** Audit controller Anda, catat apa yang Anda build, cadangkan konfigurasi intinya, dan manfaatkan kapasitas spot, langsung dari sebuah `Jenkinsfile`.
 
-## Fitur
+`jenkins-script-library` memberi administrator Jenkins dan engineer platform 18 langkah Pipeline siap panggil dan lebih dari 25 skrip konsol, mencakup AWS, Azure, Google Cloud, Kubernetes, dan Oracle Cloud. Tidak ada yang perlu dikompilasi: arahkan Jenkins LTS terkini ke repositori ini dan mulailah memanggil langkahnya.
 
-- **Manajemen Job**: Mengaktifkan/menonaktifkan, membersihkan, memigrasikan, dan membuat templat job Jenkins
-- **Integrasi Cloud**: Mengelola agen Jenkins di AWS, Azure, dan Kubernetes
-- **Keamanan**: Mengaudit dan mengamankan instans Jenkins
-- **Optimasi Kinerja**: Memantau dan meningkatkan kinerja Jenkins
-- **Manajemen Konfigurasi**: Mencadangkan dan memulihkan konfigurasi Jenkins
-- **Pembuatan Pipeline**: Membuat pipeline Jenkins dari templat yang dapat digunakan kembali
+## Siap menyambut 2027
 
-## Struktur Proyek
+Jenkins [mengakhiri dukungan Java 21 pada September 2027](https://www.jenkins.io/doc/book/platform-information/support-policy-java/), dan [Helm 3 tidak mendapat rilis lagi setelah 10 Februari 2027](https://helm.sh/blog/helm-v3-end-of-life). Selangkah lebih maju untuk keduanya:
 
-Proyek ini mengikuti struktur proyek Groovy standar:
+- **Temukan Java usang sebelum merusak proses upgrade.** `auditJavaRuntimes` memeriksa controller dan setiap agen yang terhubung terhadap kebijakan dukungan Jenkins.
+- **Ketahui persis apa yang dijalankan controller Anda.** `controllerSbom` menulis inventaris CycloneDX berisi inti Jenkins dan setiap plugin, beserta peringatan keamanan yang diterbitkan untuk versi tersebut.
+- **Tunjukkan asal artefak Anda.** `buildProvenance` menghitung hash artefak yang diarsipkan di controller dan menulis provenance SLSA v1 yang belum ditandatangani, siap untuk Anda tandatangani.
+- **Beralih ke Helm 4.** `helmDeploy.setup()` memasangnya di agen build, dan Anda tetap bisa menyebut versi 3.x selama bermigrasi.
 
-```text
-jenkins-script-library/
-├── src/
-│   ├── main/groovy/            # Main source code
-│   │   └── com/github/thomasvincent/jenkinsscripts/
-│   │       ├── cloud/          # Cloud provider integrations
-│   │       ├── config/         # Configuration management
-│   │       ├── helm/           # Helm management
-│   │       ├── jobs/           # Job management
-│   │       ├── nodes/          # Node management
-│   │       ├── scripts/        # Command-line script entry points
-│   │       ├── security/       # Security utilities
-│   │       └── util/           # Common utilities
-│   └── test/groovy/            # Unit tests
-├── build.gradle                # Gradle build configuration
-├── config/                     # Configuration files
-│   └── codenarc/               # CodeNarc rules for code quality
-├── gradle/wrapper/            # Gradle wrapper files
-├── gradlew                     # Gradle wrapper script
-├── LICENSE                     # MIT License
-├── README.md                   # This file
-└── SECURITY.md                 # Security policy
-```
+## Mulai cepat
 
-## Pemasangan
-
-Pustaka ini dapat digunakan dengan dua cara:
-
-1. **Sebagai dependensi dalam proyek Gradle/Maven Anda**:
-
-   ```groovy
-   // In your build.gradle
-   dependencies {
-       implementation 'com.github.thomasvincent:jenkins-script-library:1.0.0'
-   }
-   ```
-
-2. **Sebagai skrip terpisah untuk dijalankan langsung di Jenkins**:
-
-   Skrip di `src/com/github/thomasvincent/jenkinsscripts/scripts/` dapat dijalankan langsung di Jenkins Script Console atau melalui Jenkins CLI.
-
-## Penggunaan
-
-### Skrip Baris Perintah
-
-Semua skrip baris perintah mendukung opsi `--help` untuk menampilkan informasi penggunaan.
-
-#### Manajemen Job
-
-##### Pembersihan Job
-
-```bash
-# Clean build history for a job with limit of 50 builds and reset build number
-groovy CleanBuildHistory.groovy --limit 50 --reset my-jenkins-job
-```
-
-##### Pengaktifan/Penonaktifan Job
-
-```bash
-# Disable a specific job
-groovy DisableJobs.groovy my-jenkins-job
-
-# Disable all buildable jobs
-groovy DisableJobs.groovy --all
-
-# Enable a specific job
-groovy EnableJobs.groovy my-jenkins-job
-```
-
-##### Migrasi Job
-
-Migrasi ke pengontrol jarak jauh belum tersedia.
-
-##### Pembuatan Templat Job
-
-```bash
-# Create a job from a template
-groovy CreateJobFromTemplate.groovy --template-job template-job --target-job new-job --params-file params.json
-```
-
-##### Pembuatan Pipeline
+1. Di **Manage Jenkins > System > Global Trusted Pipeline Libraries**, tambahkan pustaka bernama `jenkins-script-library` dengan URL Git `https://github.com/somethingwithproof/jenkins-script-library.git` dan versi default `main`.
+2. Jalankan Pipeline ini. Anda akan mendapat laporan kesehatan pertama tanpa mengubah pengaturan controller apa pun.
 
 ```groovy
-// Generate a Jenkinsfile from template
-generatePipeline(
-    template: 'templates/basic-pipeline.jenkinsfile',
-    parameters: [project: 'my-app'],
-    destination: 'Jenkinsfile'
-)
+@Library('jenkins-script-library') _
+
+pipeline {
+    agent any
+    stages {
+        stage('Controller health') {
+            steps {
+                script {
+                    def java = auditJavaRuntimes(warnDays: 180)
+                    java.runtimes.each { echo "${it.node}: Java ${it.version} is ${it.status}" }
+
+                    def sbom = controllerSbom()
+                    echo "${sbom.components} plugins, published advisories: ${sbom.vulnerabilities}"
+                    if (!sbom.warningsAvailable) {
+                        echo 'No update site data yet, so advisories may be missing'
+                    }
+                }
+            }
+        }
+    }
+}
 ```
 
-##### Analisis Job
+Build mengarsipkan inventaris lengkap sebagai `jenkins-controller.cdx.json`.
 
-```bash
-# Analyze job health
-groovy AnalyzeJobHealth.groovy --job my-jenkins-job
+> [!IMPORTANT]
+> Untuk saat ini, gunakan `main` atau SHA commit. Tag `v1.0.0` hanya memiliki 7 dari 18 langkah dan tidak memiliki satu pun fitur 2027.
 
-# Analyze pipeline performance
-groovy AnalyzePipelinePerformance.groovy --job my-pipeline-job --builds 10
+## Yang bisa Anda lakukan
 
-# Audit job configurations
-groovy AuditJobConfigurations.groovy --pattern "*.xml" --output audit-report.json
-```
+- **Kunci controller**: audit keamanan, pemeriksaan penyimpangan plugin terhadap manifes, dan pemindaian kerentanan berdasarkan peringatan resmi Jenkins.
+- **Pulihkan dengan percaya diri**: pencadangan pengaturan inti, kredensial, pengguna, job, node, dan plugin, pemulihan selektif dengan pratinjau, serta salinan setiap berkas yang digantikan saat pemulihan.
+- **Pangkas biaya cloud**: estimasi biaya, anggaran, dan alokasi, ditambah `provisionSpot` untuk meminta kapasitas yang dapat diinterupsi dan `withSpotAgent` untuk menjalankan build hanya di agen yang terverifikasi dapat diinterupsi.
+- **Jinakkan job yang menjamur**: buat job dari templat, salin, arsipkan, audit, dan nonaktifkan job tersebut, serta temukan dependensi melingkar.
+- **Percepat pipeline**: waktu tiap stage, hambatan, tren dan anomali, serta keluaran Prometheus untuk data waktu yang Anda catat.
+- **Rilis dengan Helm**: lint dan deploy chart dengan argumen yang tervalidasi dan sudah di-escape untuk shell.
+- **Hidupkan kembali agen**: pemeriksaan kesehatan sekali jalan yang dapat menyambungkan ulang agen offline, tanpa thread latar belakang.
 
-#### Manajemen Node
+### Keterbatasan yang diketahui
 
-##### Menampilkan Daftar Node
+- **Kredensial**: pelacakan usia, deteksi penggunaan, dan rotasi belum diimplementasikan. `unused` mencantumkan setiap kredensial yang bisa dilihatnya, jadi jangan pernah menghapus kredensial berdasarkan daftar itu, dan jangan mengandalkan hasil kepatuhan SOX, HIPAA, atau PCI-DSS.
+- **Biaya**: angkanya adalah estimasi kasar dari harga bawaan untuk AWS, Azure, Google Cloud, dan Kubernetes. Pengoptimal merencanakan perubahan tetapi tidak menerapkannya.
+- **Pencadangan**: riwayat build dan pengaturan global sebagian besar plugin tidak disertakan.
+- **Helm**: kirim nilai sensitif melalui berkas values. `setValues` muncul di log build sebagai bagian dari perintah.
 
-```bash
-# List all slave nodes
-groovy ListSlaveNodes.groovy --all
+## Diuji pada Jenkins sungguhan
 
-# List a specific slave node with detailed information
-groovy ListSlaveNodes.groovy my-slave-node
+Jenkins menjalankan shared library dengan Groovy 2.4 miliknya sendiri, sehingga kode yang berhasil dikompilasi saat build masih bisa gagal di controller. Karena itu, setiap pull request ke `main` dijalankan pada controller Jenkins sungguhan di Java 25, dengan pengujian unit pada Java 21 dan 25.
 
-# List cloud-based nodes
-groovy ListCloudNodes.groovy --cloud-type aws
-```
+## Dokumentasi
 
-##### Operasi Node
+Dokumentasi lengkap tersedia dalam bahasa Inggris.
 
-```bash
-# Start all offline slave nodes
-groovy StartOfflineSlaveNodes.groovy --all
-
-# Start a specific offline slave node
-groovy StartOfflineSlaveNodes.groovy my-slave-node
-```
-
-#### Manajemen Penyedia Cloud
-
-##### Manajemen AWS
-
-```bash
-# List EC2 instances used as Jenkins agents
-groovy ManageEC2Agents.groovy --list
-
-# Provision a new EC2 instance from template
-groovy ManageEC2Agents.groovy --provision --template "my-ec2-template"
-
-# Terminate an EC2 instance
-groovy ManageEC2Agents.groovy --terminate --instance-id i-1234567890abcdef0
-```
-
-##### Manajemen Azure
-
-```bash
-# List Azure VMs used as Jenkins agents
-groovy ManageAzureVMAgents.groovy --list
-
-# Provision a new Azure VM from template
-groovy ManageAzureVMAgents.groovy --provision --template "my-azure-template"
-
-# Clean up an Azure VM
-groovy ManageAzureVMAgents.groovy --cleanup --node-name azure-agent-01
-```
-
-##### Manajemen Kubernetes
-
-```bash
-# List Kubernetes pods used as Jenkins agents
-groovy ManageKubernetesAgents.groovy --list
-
-# Provision a new Kubernetes pod from template
-groovy ManageKubernetesAgents.groovy --provision --template "my-k8s-template"
-
-# Delete a Kubernetes pod
-groovy ManageKubernetesAgents.groovy --delete --pod-name k8s-agent-xyz123
-```
-
-#### Manajemen Instans Jenkins
-
-##### Kesehatan dan Keamanan
-
-```bash
-# Perform a Jenkins instance health check
-groovy JenkinsInstanceHealthCheck.groovy
-
-# Audit Jenkins security settings
-groovy AuditJenkinsSecurity.groovy --detailed
-
-# Scan for security vulnerabilities
-groovy SecurityVulnerabilityScan.groovy --critical-only
-```
-
-##### Manajemen Konfigurasi
-
-```bash
-# Backup Jenkins configuration
-groovy BackupJenkinsConfig.groovy --output jenkins-backup.tar.gz
-
-# Optimize agent resources
-groovy OptimizeAgentResources.groovy --reclaim-idle
-
-# Optimize job scheduling
-groovy OptimizeJobScheduling.groovy --balance-load
-```
-
-### API Programatik
-
-Pustaka ini juga menyediakan API programatik untuk digunakan dalam skrip Groovy Anda sendiri:
-
-#### Manajemen Job
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.jobs.JobCleaner
-import com.github.thomasvincent.jenkinsscripts.jobs.JobTemplate
-import jenkins.model.Jenkins
-
-// Clean build history for a job
-def jenkins = Jenkins.get()
-def cleaner = new JobCleaner(jenkins, "my-job", true, 100)
-cleaner.clean()
-
-// Create a job from a template
-def template = new JobTemplate(
-    jenkins: jenkins,
-    templateJobName: "template-job",
-    parameters: [
-        'PROJECT_NAME': 'frontend-app',
-        'GIT_URL': 'https://github.com/myorg/frontend-app.git'
-    ]
-)
-template.applyTemplate("new-job")
-```
-
-#### Manajemen Cloud
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.cloud.AWSNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.AzureNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.KubernetesNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.OracleCloudNodeManager
-import jenkins.model.Jenkins
-
-// Manage EC2 instances
-def awsManager = new AWSNodeManager(Jenkins.get())
-def templates = awsManager.getEC2Templates()
-def nodes = awsManager.getEC2Nodes()
-awsManager.provisionNewInstance("my-ec2-template")
-
-// Manage Azure VMs
-def azureManager = new AzureNodeManager(Jenkins.get())
-def azureNodes = azureManager.getAzureNodesInfo()
-azureManager.provisionNewVM("my-azure-template")
-
-// Manage Kubernetes agents
-def k8sManager = new KubernetesNodeManager(Jenkins.get())
-def k8sNodes = k8sManager.getKubernetesNodes()
-k8sManager.provisionNewPod("my-k8s-template")
-
-// Manage Oracle Cloud instances
-def ociManager = new OracleCloudNodeManager(Jenkins.get())
-def ociNodes = ociManager.getOCIComputeInstances()
-ociManager.provisionNewInstance("my-oci-template")
-
-```
-
-## Pengembangan
-
-### Membangun Proyek
-
-```bash
-./gradlew build
-```
-
-### Menjalankan Pengujian
-
-```bash
-# Run unit tests
-./gradlew test
-
-# Run all tests
-./gradlew check
-```
-
-> **Catatan**: Terdapat masalah yang diketahui pada dependensi asli JFFI (jffi-1.2.17-native.jar) yang dapat menyebabkan kegagalan pengujian. Jika Anda mengalaminya, Anda dapat melewati pengujian dengan:
->
-> ```bash
-> ./gradlew build -x test
-> ```
->
-> Pengujian GitHub Actions saat ini dikonfigurasi untuk melewati pengujian yang bermasalah.
-
-#### Lingkungan Pengujian Docker
-
-[`java25`](../../../Dockerfile.test) → `eclipse-temurin:25-jdk`
-
-[`java21`](../../../Dockerfile.test) → `eclipse-temurin:21-jdk`
-
-```sh
-docker compose -f docker-compose.test.yml run --rm java25
-docker compose -f docker-compose.test.yml run --rm java21
-```
-
-### Kualitas Kode
-
-Proyek ini menggunakan CodeNarc untuk pemeriksaan kualitas kode Groovy:
-
-```bash
-./gradlew codenarcMain codenarcTest
-```
-
-## Integrasi Cloud yang Tersedia
-
-Pustaka ini mendukung penyedia cloud berikut:
-
-- **AWS EC2**: Mengelola instans EC2 sebagai agen Jenkins
-- **Azure VMs**: Mengelola mesin virtual Azure sebagai agen Jenkins
-- **Kubernetes**: Mengelola pod Kubernetes sebagai agen Jenkins
-- **Oracle Cloud**: Mengelola instans Oracle Cloud Infrastructure (OCI) sebagai agen Jenkins
-
-## Fitur Mendatang
-
-- **Integrasi Google Cloud**: Mengelola agen Jenkins di Google Cloud Platform
-- **Dukungan AWS ECS/Fargate**: Dukungan untuk agen berbasis kontainer di AWS
-- **Manajemen Multi-Jenkins**: Alat yang disempurnakan untuk mengelola beberapa instans Jenkins
-- **Migrasi Lintas Cloud**: Alat untuk memigrasikan agen antar penyedia cloud
+- [Semua langkah Pipeline](../../../README.md#shared-library-pipeline-steps-vars)
+- [Skrip konsol](../../../docs/scripts.md)
+- [Panduan rantai pasok](../../../docs/supply-chain.md)
+- [Build dan pengujian](../../../docs/testing.md)
+- [Panduan upgrade](../../../docs/upgrading.md)
+- [Catatan perubahan](../../../CHANGELOG.md)
 
 ## Berkontribusi
 

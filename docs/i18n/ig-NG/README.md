@@ -22,339 +22,84 @@ The English [README](../../../README.md) is the authoritative version.
 [![License](https://img.shields.io/badge/license-MIT-blue)](../../../LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/somethingwithproof/jenkins-script-library/badge)](https://scorecard.dev/viewer/?uri=github.com/somethingwithproof/jenkins-script-library)
 
-Mkpokọta ngwaọrụ na skriptị Groovy e mere iji mee ka ọrụ dị iche iche na-arụ ọrụ n'akpaghị aka ma dị mfe n'ime gburugburu Jenkins. Ọba akwụkwọ koodu a na-eso ụkpụrụ ndị kwekọrọ na Jenkins ma gụnye nnwale ngalaba na nnwale njikọta. Ọ na-akwado ọrụ n'akpaghị aka nke Jenkins maka gburugburu ọgbara ọhụrụ.
+**Jiri Jenkins dị ka ngwaahịa, ọ bụghị dị ka ikpo obere koodu Script Console.** Nyochaa controller gị, dekọọ ihe ị wuru, mee backup nke isi nhazi ya, ma jiri ikike spot rụọ ọrụ, ha niile ozugbo site na `Jenkinsfile`.
 
-## Atụmatụ ọrụ
+`jenkins-script-library` na-enye ndị nchịkwa Jenkins na ndị injinia platform nzọụkwụ Pipeline 18 dị njikere ịkpọ na skriptị console karịrị 25, maka AWS, Azure, Google Cloud, Kubernetes na Oracle Cloud. Ọ nweghị ihe ị ga-achịkọta (compile): tụọ Jenkins LTS dị ugbu a aka na ebe nchekwa koodu a wee malite ịkpọ nzọụkwụ.
 
-- **Njikwa Job**: Gbanye/gbanyụọ, hichaa, bufee, ma mee ka job Jenkins bụrụ ndebiri
-- **Njikọta Igwe Ojii**: Chịkwaa agent Jenkins na AWS, Azure, na Kubernetes
-- **Nchekwa**: Nyochaa ma chekwaa instance Jenkins
-- **Nkwalite Arụmọrụ**: Lekọtaa ma melite arụmọrụ Jenkins
-- **Njikwa Nhazi**: Chekwaa ma weghachi nhazi Jenkins
-- **Mmepụta Pipeline**: Mepụta pipeline Jenkins site na ndebiri a pụrụ iji mee ihe ọzọ
+## Njikere maka 2027
 
-## Ọdịdị Ọrụ
+Jenkins [ga-akwụsị nkwado Java 21 na Septemba 2027](https://www.jenkins.io/doc/book/platform-information/support-policy-java/), ma [Helm 3 agaghị enweta ụdị ọhụrụ mgbe 10 Febrụwarị 2027 gachara](https://helm.sh/blog/helm-v3-end-of-life). Kwadebe maka ha abụọ tupu oge eruo:
 
-Ọrụ a na-eso ọdịdị ọrụ Groovy dị ka ụkpụrụ si dị:
+- **Chọta Java ochie tupu ya emebie nkwalite.** `auditJavaRuntimes` na-enyocha controller na agent ọ bụla ejikọrọ dị ka amụma nkwado Jenkins si dị.
+- **Mara kpọmkwem ihe na-arụ ọrụ na controller gị.** `controllerSbom` na-ede ndepụta CycloneDX nke Jenkins core na plugin ọ bụla, ya na ọkwa nchekwa e bipụtara maka ụdị ndị ahụ.
+- **Gosi ebe artifact gị si bịa.** `buildProvenance` na-agbakọ hash nke artifact ndị echekwara na controller ma dee SLSA v1 provenance nke a bịanyebeghị aka, dị njikere ka ị bịanye aka na ya.
+- **Kwaga na Helm 4.** `helmDeploy.setup()` na-etinye ya na build agent, ị ka nwekwara ike ịkpọ ụdị 3.x aha ka ị na-akwaga.
 
-```text
-jenkins-script-library/
-├── src/
-│   ├── main/groovy/            # Main source code
-│   │   └── com/github/thomasvincent/jenkinsscripts/
-│   │       ├── cloud/          # Cloud provider integrations
-│   │       ├── config/         # Configuration management
-│   │       ├── helm/           # Helm management
-│   │       ├── jobs/           # Job management
-│   │       ├── nodes/          # Node management
-│   │       ├── scripts/        # Command-line script entry points
-│   │       ├── security/       # Security utilities
-│   │       └── util/           # Common utilities
-│   └── test/groovy/            # Unit tests
-├── build.gradle                # Gradle build configuration
-├── config/                     # Configuration files
-│   └── codenarc/               # CodeNarc rules for code quality
-├── gradle/wrapper/            # Gradle wrapper files
-├── gradlew                     # Gradle wrapper script
-├── LICENSE                     # MIT License
-├── README.md                   # This file
-└── SECURITY.md                 # Security policy
-```
+## Mbido ngwa ngwa
 
-## Nwụnye
-
-Enwere ike iji ọba akwụkwọ koodu a n'ụzọ abụọ:
-
-1. **Dị ka ndabere n'ime ọrụ Gradle/Maven gị**:
-
-   ```groovy
-   // In your build.gradle
-   dependencies {
-       implementation 'com.github.thomasvincent:jenkins-script-library:1.0.0'
-   }
-   ```
-
-2. **Dị ka skriptị dị iche iche a ga-agba ozugbo na Jenkins**:
-
-   Enwere ike ịgba skriptị ndị dị na `src/com/github/thomasvincent/jenkinsscripts/scripts/` ozugbo na Jenkins Script Console ma ọ bụ site na Jenkins CLI.
-
-## Ojiji
-
-### Skriptị Ahịrị Iwu
-
-Skriptị ahịrị iwu niile na-akwado nhọrọ `--help` iji gosipụta ozi ojiji.
-
-#### Njikwa Job
-
-##### Nhicha Job
-
-```bash
-# Clean build history for a job with limit of 50 builds and reset build number
-groovy CleanBuildHistory.groovy --limit 50 --reset my-jenkins-job
-```
-
-##### Ịgbanye/Ịgbanyụ Job
-
-```bash
-# Disable a specific job
-groovy DisableJobs.groovy my-jenkins-job
-
-# Disable all buildable jobs
-groovy DisableJobs.groovy --all
-
-# Enable a specific job
-groovy EnableJobs.groovy my-jenkins-job
-```
-
-##### Mbufe Job
-
-Enweghị ike ibugharị ọrụ gaa na Jenkins controller dị anya.
-
-##### Ndebiri Job
-
-```bash
-# Create a job from a template
-groovy CreateJobFromTemplate.groovy --template-job template-job --target-job new-job --params-file params.json
-```
-
-##### Mmepụta Pipeline
+1. Na **Manage Jenkins > System > Global Trusted Pipeline Libraries**, tinye ọba akwụkwọ koodu aha ya bụ `jenkins-script-library` nwere URL Git `https://github.com/somethingwithproof/jenkins-script-library.git` na ụdị ndabara `main`.
+2. Malite Pipeline a. Ọ na-enye gị akụkọ ahụike nke mbụ ma ọ naghị agbanwe ntọala controller ọ bụla.
 
 ```groovy
-// Generate a Jenkinsfile from template
-generatePipeline(
-    template: 'templates/basic-pipeline.jenkinsfile',
-    parameters: [project: 'my-app'],
-    destination: 'Jenkinsfile'
-)
+@Library('jenkins-script-library') _
+
+pipeline {
+    agent any
+    stages {
+        stage('Controller health') {
+            steps {
+                script {
+                    def java = auditJavaRuntimes(warnDays: 180)
+                    java.runtimes.each { echo "${it.node}: Java ${it.version} is ${it.status}" }
+
+                    def sbom = controllerSbom()
+                    echo "${sbom.components} plugins, published advisories: ${sbom.vulnerabilities}"
+                    if (!sbom.warningsAvailable) {
+                        echo 'No update site data yet, so advisories may be missing'
+                    }
+                }
+            }
+        }
+    }
+}
 ```
 
-##### Nyocha Job
+Build ahụ na-echekwa ndepụta zuru ezu dị ka `jenkins-controller.cdx.json`.
 
-```bash
-# Analyze job health
-groovy AnalyzeJobHealth.groovy --job my-jenkins-job
+> [!IMPORTANT]
+> Jiri `main` ma ọ bụ commit SHA ugbu a. Tag `v1.0.0` nwere naanị nzọụkwụ 7 n'ime 18, o nweghịkwa atụmatụ ọ bụla nke 2027.
 
-# Analyze pipeline performance
-groovy AnalyzePipelinePerformance.groovy --job my-pipeline-job --builds 10
+## Ihe ị nwere ike ime
 
-# Audit job configurations
-groovy AuditJobConfigurations.groovy --pattern "*.xml" --output audit-report.json
-```
+- **Chebe controller**: nyocha nchekwa, nlele iji hụ ma plugin ndị dị iche na manifest, na nyocha adịghị ike nchekwa dabere na ọkwa nchekwa nke Jenkins n'onwe ya.
+- **Weghachi na obi ike**: backup nke isi ntọala, credential, ndị ọrụ, job, node na plugin, mweghachi ihe ndị ahọpụtara nwere nhụchalụ, na nnomi faịlụ ọ bụla mweghachi dochiri.
+- **Belata ego cloud**: atụmatụ ọnụ ego, mmefu ego na nkesa, tinyere `provisionSpot` iji rịọ ikike a pụrụ ịkwụsịtụ, na `withSpotAgent` iji mee build naanị na agent ndị enyochara na a pụrụ ịkwụsịtụ ha.
+- **Chịkwaa ịba ụba nke job**: jiri template mepụta job, detuo ha, debe ha n'ebe nchekwa, nyochaa ha ma gbanyụọ ha, ma chọta ndabere na-agba gburugburu.
+- **Mee pipeline ka ọ dị ngwa**: oge nke stage ọ bụla, ebe mkpọchi, trend na ihe ndị na-adịghị ahụkebe, na mmepụta Prometheus maka oge ndị ị dekọrọ.
+- **Jiri Helm bufee**: mee lint ma bufee chart site na argument ndị enyochara ma mee escape maka shell.
+- **Weghachite agent**: nlele ahụike n'otu ngafe nke nwere ike ijikọghachi agent ndị na-anọghị n'ịntanetị, na-enweghị thread ọ bụla na-arụ n'azụ.
 
-#### Njikwa Nọọdụ
+### Oke ndị a maara
 
-##### Idepụta Nọọdụ
+- **Credential**: ịgbaso afọ ole ha dị, ịchọpụta ojiji na ịgbanwe ha (rotation) ka emebeghị. `unused` na-edepụta credential ọ bụla ọ nwere ike ịhụ, ya mere ehichapụla credential ọ bụla dabere na ya ma ọlị, atụkwasịkwala obi na nsonaazụ nrubeisi (compliance) SOX, HIPAA ma ọ bụ PCI-DSS.
+- **Ọnụ ego**: ọnụọgụ ndị a bụ naanị estimate a na-ejighị n'aka, nke sitere na ọnụahịa etinyere n'ime ya maka AWS, Azure, Google Cloud na Kubernetes. Optimizer na-eme atụmatụ mgbanwe mana ọ naghị etinye ha n'ọrụ.
+- **Backup**: akụkọ build na ntọala global nke ihe ka ọtụtụ na plugin esoghị.
+- **Helm**: tinye ụkpụrụ nzuzo n'ime faịlụ values. `setValues` na-apụta na log build dị ka akụkụ nke command ahụ.
 
-```bash
-# List all slave nodes
-groovy ListSlaveNodes.groovy --all
+## Anwalere ya na ezigbo Jenkins
 
-# List a specific slave node with detailed information
-groovy ListSlaveNodes.groovy my-slave-node
+Jenkins na-eji Groovy 2.4 nke ya amalite shared library, ya mere koodu na-compile nke ọma na build ka nwere ike ịda na controller. N'ihi ya, a na-anwale pull request ọ bụla na-aga na `main` na controller Jenkins dị ndụ na Java 25, ya na unit test na Java 21 na 25.
 
-# List cloud-based nodes
-groovy ListCloudNodes.groovy --cloud-type aws
-```
+## Akwụkwọ nkọwa
 
-##### Ọrụ Nọọdụ
+Akwụkwọ nkọwa zuru ezu dị n'asụsụ Bekee.
 
-```bash
-# Start all offline slave nodes
-groovy StartOfflineSlaveNodes.groovy --all
-
-# Start a specific offline slave node
-groovy StartOfflineSlaveNodes.groovy my-slave-node
-```
-
-#### Njikwa Onye Na-enye Igwe Ojii
-
-##### Njikwa AWS
-
-```bash
-# List EC2 instances used as Jenkins agents
-groovy ManageEC2Agents.groovy --list
-
-# Provision a new EC2 instance from template
-groovy ManageEC2Agents.groovy --provision --template "my-ec2-template"
-
-# Terminate an EC2 instance
-groovy ManageEC2Agents.groovy --terminate --instance-id i-1234567890abcdef0
-```
-
-##### Njikwa Azure
-
-```bash
-# List Azure VMs used as Jenkins agents
-groovy ManageAzureVMAgents.groovy --list
-
-# Provision a new Azure VM from template
-groovy ManageAzureVMAgents.groovy --provision --template "my-azure-template"
-
-# Clean up an Azure VM
-groovy ManageAzureVMAgents.groovy --cleanup --node-name azure-agent-01
-```
-
-##### Njikwa Kubernetes
-
-```bash
-# List Kubernetes pods used as Jenkins agents
-groovy ManageKubernetesAgents.groovy --list
-
-# Provision a new Kubernetes pod from template
-groovy ManageKubernetesAgents.groovy --provision --template "my-k8s-template"
-
-# Delete a Kubernetes pod
-groovy ManageKubernetesAgents.groovy --delete --pod-name k8s-agent-xyz123
-```
-
-#### Njikwa Instance Jenkins
-
-##### Ahụike na Nchekwa
-
-```bash
-# Perform a Jenkins instance health check
-groovy JenkinsInstanceHealthCheck.groovy
-
-# Audit Jenkins security settings
-groovy AuditJenkinsSecurity.groovy --detailed
-
-# Scan for security vulnerabilities
-groovy SecurityVulnerabilityScan.groovy --critical-only
-```
-
-##### Njikwa Nhazi
-
-```bash
-# Backup Jenkins configuration
-groovy BackupJenkinsConfig.groovy --output jenkins-backup.tar.gz
-
-# Optimize agent resources
-groovy OptimizeAgentResources.groovy --reclaim-idle
-
-# Optimize job scheduling
-groovy OptimizeJobScheduling.groovy --balance-load
-```
-
-### API Mmemme
-
-Ọba akwụkwọ koodu a na-enyekwa API mmemme maka ojiji na skriptị Groovy nke gị:
-
-#### Njikwa Job
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.jobs.JobCleaner
-import com.github.thomasvincent.jenkinsscripts.jobs.JobTemplate
-import jenkins.model.Jenkins
-
-// Clean build history for a job
-def jenkins = Jenkins.get()
-def cleaner = new JobCleaner(jenkins, "my-job", true, 100)
-cleaner.clean()
-
-// Create a job from a template
-def template = new JobTemplate(
-    jenkins: jenkins,
-    templateJobName: "template-job",
-    parameters: [
-        'PROJECT_NAME': 'frontend-app',
-        'GIT_URL': 'https://github.com/myorg/frontend-app.git'
-    ]
-)
-template.applyTemplate("new-job")
-```
-
-#### Njikwa Igwe Ojii
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.cloud.AWSNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.AzureNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.KubernetesNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.OracleCloudNodeManager
-import jenkins.model.Jenkins
-
-// Manage EC2 instances
-def awsManager = new AWSNodeManager(Jenkins.get())
-def templates = awsManager.getEC2Templates()
-def nodes = awsManager.getEC2Nodes()
-awsManager.provisionNewInstance("my-ec2-template")
-
-// Manage Azure VMs
-def azureManager = new AzureNodeManager(Jenkins.get())
-def azureNodes = azureManager.getAzureNodesInfo()
-azureManager.provisionNewVM("my-azure-template")
-
-// Manage Kubernetes agents
-def k8sManager = new KubernetesNodeManager(Jenkins.get())
-def k8sNodes = k8sManager.getKubernetesNodes()
-k8sManager.provisionNewPod("my-k8s-template")
-
-// Manage Oracle Cloud instances
-def ociManager = new OracleCloudNodeManager(Jenkins.get())
-def ociNodes = ociManager.getOCIComputeInstances()
-ociManager.provisionNewInstance("my-oci-template")
-
-```
-
-## Mmepe
-
-### Iwulite Ọrụ
-
-```bash
-./gradlew build
-```
-
-### Ịgba Nnwale
-
-```bash
-# Run unit tests
-./gradlew test
-
-# Run all tests
-./gradlew check
-```
-
-> **Rịba ama**: E nwere nsogbu a maara na ndabere native nke JFFI (jffi-1.2.17-native.jar) nke nwere ike ịkpata ọdịda nnwale. Ọ bụrụ na ị zute nke a, ị nwere ike ịwụfe nnwale site na:
->
-> ```bash
-> ./gradlew build -x test
-> ```
->
-> A haziri nnwale GitHub Actions ugbu a iji wụfee nnwale ndị nwere nsogbu.
-
-#### Gburugburu Nnwale Docker
-
-[`java25`](../../../Dockerfile.test) → `eclipse-temurin:25-jdk`
-
-[`java21`](../../../Dockerfile.test) → `eclipse-temurin:21-jdk`
-
-```sh
-docker compose -f docker-compose.test.yml run --rm java25
-docker compose -f docker-compose.test.yml run --rm java21
-```
-
-### Ogo Koodu
-
-Ọrụ a na-eji CodeNarc maka nnyocha ogo koodu Groovy:
-
-```bash
-./gradlew codenarcMain codenarcTest
-```
-
-## Njikọta Igwe Ojii Dị Ugbu A
-
-Ọba akwụkwọ koodu a na-akwado ndị na-enye ọrụ igwe ojii ndị a:
-
-- **AWS EC2**: Chịkwaa instance EC2 dị ka agent Jenkins
-- **Azure VMs**: Chịkwaa igwe mebere nke Azure dị ka agent Jenkins
-- **Kubernetes**: Chịkwaa pod Kubernetes dị ka agent Jenkins
-- **Oracle Cloud**: Chịkwaa instance Oracle Cloud Infrastructure (OCI) dị ka agent Jenkins
-
-## Atụmatụ Ọrụ Na-abịa
-
-- **Njikọta Google Cloud**: Chịkwaa agent Jenkins na Google Cloud Platform
-- **Nkwado AWS ECS/Fargate**: Nkwado maka agent dabere na container na AWS
-- **Njikwa Ọtụtụ Jenkins**: Ngwaọrụ e kwalitere maka ịchịkwa ọtụtụ instance Jenkins
-- **Mbufe Gafee Igwe Ojii**: Ngwaọrụ maka ibufe agent n'etiti ndị na-enye ọrụ igwe ojii
+- [Nzọụkwụ Pipeline niile](../../../README.md#shared-library-pipeline-steps-vars)
+- [Skriptị console](../../../docs/scripts.md)
+- [Ntuziaka usoro nnyefe ngwanrọ](../../../docs/supply-chain.md)
+- [Wuo ma nwalee](../../../docs/testing.md)
+- [Ntuziaka nkwalite](../../../docs/upgrading.md)
+- [Ndekọ mgbanwe](../../../CHANGELOG.md)
 
 ## Itinye Aka
 
