@@ -27,6 +27,7 @@
  */
 package com.github.thomasvincent.jenkinsscripts.scripts
 
+import com.github.thomasvincent.jenkinsscripts.util.ControllerFileAccess
 import com.github.thomasvincent.jenkinsscripts.jobs.JobArchivalManager
 import com.github.thomasvincent.jenkinsscripts.jobs.JobArchive
 import jenkins.model.Jenkins
@@ -120,7 +121,7 @@ if (options.i && !options.r) {
 def jenkins = Jenkins.get()
 
 // Create archive manager
-File archiveDir = new File(options.ad)
+File archiveDir = ControllerFileAccess.file(options.ad)
 def manager = new JobArchivalManager(jenkins, archiveDir)
 
 // Parse metadata
@@ -208,7 +209,7 @@ if (options.j) {
                 }
 
                 String json = JsonOutput.prettyPrint(JsonOutput.toJson(archivesMap))
-                new File(outputFile).text = json
+                ControllerFileAccess.file(outputFile).text = json
             } else {
                 StringBuilder sb = new StringBuilder()
                 sb.append("Archived Jobs Report\n")
@@ -232,7 +233,7 @@ if (options.j) {
                     sb.append("\n")
                 }
 
-                new File(outputFile).text = sb.toString()
+                ControllerFileAccess.file(outputFile).text = sb.toString()
             }
 
             println "Report saved to ${outputFile}"
@@ -265,7 +266,7 @@ if (options.j) {
         String json = JsonOutput.prettyPrint(JsonOutput.toJson(archivesMap))
 
         if (outputFile) {
-            new File(outputFile).text = json
+            ControllerFileAccess.file(outputFile).text = json
             println "Archive list saved to ${outputFile}"
         } else {
             println json
@@ -287,7 +288,7 @@ if (options.j) {
         String listText = sb.toString()
 
         if (outputFile) {
-            new File(outputFile).text = listText
+            ControllerFileAccess.file(outputFile).text = listText
             println "Archive list saved to ${outputFile}"
         } else {
             println listText

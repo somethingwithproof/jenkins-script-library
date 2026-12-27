@@ -38,6 +38,7 @@ import java.util.zip.ZipInputStream
 import groovy.json.JsonBuilder
 import groovy.json.JsonSlurperClassic
 
+import com.github.thomasvincent.jenkinsscripts.util.ControllerFileAccess
 import com.github.thomasvincent.jenkinsscripts.util.ValidationUtils
 import com.github.thomasvincent.jenkinsscripts.util.ErrorHandler
 
@@ -52,6 +53,7 @@ import java.time.DateTimeException
  * Manages archival and restoration of Jenkins jobs.
  *
  * Provides functionality to archive inactive jobs with metadata and restore them when needed.
+ * {@link ControllerFileAccess} decides who may create one.
  *
  * @author Thomas Vincent
  * @since 1.2
@@ -81,6 +83,7 @@ class JobArchivalManager {
      * @param archiveDir Directory to store archives
      */
     JobArchivalManager(Jenkins jenkins, File archiveDir) {
+        ControllerFileAccess.require()
         this.jenkins = ValidationUtils.requireNonNull(jenkins, "Jenkins instance")
         this.archiveDir = ValidationUtils.requireNonNull(archiveDir, "Archive directory")
 

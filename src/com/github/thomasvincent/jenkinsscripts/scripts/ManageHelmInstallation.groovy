@@ -27,6 +27,7 @@
  */
 package com.github.thomasvincent.jenkinsscripts.scripts
 
+import com.github.thomasvincent.jenkinsscripts.util.ControllerFileAccess
 import jenkins.model.Jenkins
 import com.github.thomasvincent.jenkinsscripts.util.CliBuilder
 
@@ -84,7 +85,7 @@ def jenkins = Jenkins.get()
 if (options.l) {
     println "Installed Helm versions:"
     def helmHome = "${jenkins.rootPath}/tools/helm"
-    def helmDir = new File(helmHome)
+    def helmDir = ControllerFileAccess.file(helmHome)
 
     if (helmDir.exists() && helmDir.isDirectory()) {
         def versions = helmDir.listFiles().findAll { it.isDirectory() }

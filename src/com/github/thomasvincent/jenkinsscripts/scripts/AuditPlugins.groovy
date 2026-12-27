@@ -3,13 +3,12 @@
 // SPDX-License-Identifier: MIT
 package com.github.thomasvincent.jenkinsscripts.scripts
 
+import com.github.thomasvincent.jenkinsscripts.util.ControllerFileAccess
 import com.github.thomasvincent.jenkinsscripts.config.PluginInventory
 import com.github.thomasvincent.jenkinsscripts.util.CliBuilder
 import groovy.json.JsonOutput
 import hudson.AbortException
 import jenkins.model.Jenkins
-import java.nio.file.Files
-import java.nio.file.Paths
 
 def cli = new CliBuilder(usage: 'AuditPlugins.groovy [--expected plugins.txt] [--format text|json]')
 cli.h(longOpt: 'help', 'Show usage')
@@ -31,7 +30,7 @@ def controller = Jenkins.get()
 String manifest = null
 if (options.e) {
     controller.checkPermission(Jenkins.ADMINISTER)
-    manifest = Files.readString(Paths.get(options.e as String))
+    manifest = ControllerFileAccess.file(options.e).getText("UTF-8")
 }
 def report = PluginInventory.inspect(controller, manifest)
 if (format == 'json') {

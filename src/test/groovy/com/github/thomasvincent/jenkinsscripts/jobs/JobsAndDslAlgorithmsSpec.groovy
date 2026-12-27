@@ -35,6 +35,8 @@ import hudson.model.Run
 import hudson.model.StringParameterDefinition
 import hudson.util.RunList
 import jenkins.model.Jenkins
+import org.mockito.MockedStatic
+import org.mockito.Mockito
 import spock.lang.Specification
 import spock.lang.TempDir
 
@@ -45,6 +47,17 @@ class JobsAndDslAlgorithmsSpec extends Specification {
 
     @TempDir
     Path tempDir
+
+    private MockedStatic<Jenkins> controller
+
+    private void allowControllerFiles() {
+        controller = Mockito.mockStatic(Jenkins)
+        controller.when { Jenkins.get() }.thenReturn(Mockito.mock(Jenkins))
+    }
+
+    def cleanup() {
+        controller?.close()
+    }
 
     def "ThrottleConfig tryAcquire enforces concurrency, rate limits, and skips recording when periodSeconds <= 0"() {
         given:
@@ -66,6 +79,7 @@ class JobsAndDslAlgorithmsSpec extends Specification {
 
     def "JobTemplate substitutes placeholders in single pass with XML escaping without mutating base parameters"() {
         given:
+        allowControllerFiles()
         Jenkins jenkins = Mock(Jenkins)
         List<String> createdXmls = []
         jenkins.getItemByFullName(_, Job.class) >> null
@@ -216,6 +230,7 @@ class JobsAndDslAlgorithmsSpec extends Specification {
 
     def "JobArchivalManager listArchives handles empty directory and reads metadata only"() {
         given:
+        allowControllerFiles()
         Jenkins jenkins = Mock(Jenkins)
         File archiveDir = tempDir.resolve("archives").toFile()
         JobArchivalManager manager = new JobArchivalManager(jenkins, archiveDir)

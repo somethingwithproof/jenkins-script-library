@@ -3,6 +3,7 @@
 
 package com.github.thomasvincent.jenkinsscripts.scripts
 
+import com.github.thomasvincent.jenkinsscripts.util.ControllerFileAccess
 import com.github.thomasvincent.jenkinsscripts.util.CliBuilder
 import jenkins.model.Jenkins
 import hudson.model.AbstractItem
@@ -34,6 +35,7 @@ if (!options.s || !options.n) {
     return
 }
 
+ControllerFileAccess.require()
 def jenkins = Jenkins.get()
 if (jenkins == null) {
     println "Error: Could not get Jenkins instance. Ensure this script is run in a Jenkins context."

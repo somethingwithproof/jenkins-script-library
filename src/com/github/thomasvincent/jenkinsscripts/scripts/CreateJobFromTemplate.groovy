@@ -27,6 +27,7 @@
  */
 package com.github.thomasvincent.jenkinsscripts.scripts
 
+import com.github.thomasvincent.jenkinsscripts.util.ControllerFileAccess
 import com.github.thomasvincent.jenkinsscripts.jobs.JobTemplate
 import jenkins.model.Jenkins
 import com.github.thomasvincent.jenkinsscripts.util.CliBuilder
@@ -120,8 +121,10 @@ if (options.tj) {
     def templateFile = options.tf
     println "Using template file: ${templateFile}"
 
+    // Before the try block, so that a refusal ends the script.
+    File source = ControllerFileAccess.file(templateFile)
     try {
-        String templateXml = new File(templateFile).text
+        String templateXml = source.text
         template = new JobTemplate(jenkins, templateXml, null, parameters)
     } catch (Exception e) {
         println "Error loading template file: ${e.message}"
@@ -164,7 +167,7 @@ if (options.j) {
     println "Creating/updating jobs from file: ${jobsFile}"
 
     try {
-        def jobsConfig = new JsonSlurper().parse(new File(jobsFile))
+        def jobsConfig = new JsonSlurper().parse(ControllerFileAccess.file(jobsFile))
 
         if (!jobsConfig.jobs) {
             println "Error: JSON file must contain a 'jobs' array"

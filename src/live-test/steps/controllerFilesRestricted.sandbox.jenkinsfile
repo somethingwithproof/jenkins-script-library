@@ -1,0 +1,34 @@
+// Runs in the sandbox, as a job by any author does. Without the opt-in it gets no controller files.
+import com.github.thomasvincent.jenkinsscripts.config.BackupRestore
+import com.github.thomasvincent.jenkinsscripts.config.JenkinsConfigBackup
+import com.github.thomasvincent.jenkinsscripts.jobs.JobArchivalManager
+import com.github.thomasvincent.jenkinsscripts.jobs.JobConfigAuditor
+import com.github.thomasvincent.jenkinsscripts.jobs.JobMigrator
+import com.github.thomasvincent.jenkinsscripts.jobs.JobTemplate
+import com.github.thomasvincent.jenkinsscripts.util.ControllerFileAccess
+
+@Library('jenkins-script-library') _
+
+def attempts = [
+  backup: { backupJenkinsConfig() },
+  restore: { backupJenkinsConfig.restore(backupFile: 'none.zip', dryRun: true) },
+  artifact: { backupJenkinsConfig.archiveBackup(null, null, 'none.zip') },
+  backupClass: { new JenkinsConfigBackup(null) },
+  restoreClass: { BackupRestore.restore(null, null, [], true) },
+  template: { new JobTemplate(null, '<project/>') },
+  archive: { new JobArchivalManager(null, null) },
+  restoreHelper: { BackupRestore.relative('none.txt') },
+  audit: { new JobConfigAuditor(null) },
+  migrate: { new JobMigrator(null, null) },
+  file: { ControllerFileAccess.file('none.txt') }
+]
+for (name in ['backup', 'restore', 'artifact', 'backupClass', 'restoreClass', 'template', 'archive',
+             'restoreHelper', 'audit', 'migrate', 'file']) {
+  String refusal = null
+  try {
+    attempts[name]()
+  } catch (SecurityException e) {
+    refusal = e.message
+  }
+  assert refusal?.contains('allowControllerFilesInBuilds') : name
+}

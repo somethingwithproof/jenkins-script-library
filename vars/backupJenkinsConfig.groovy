@@ -8,6 +8,7 @@
  */
 
 import com.github.thomasvincent.jenkinsscripts.config.JenkinsConfigBackup
+import com.github.thomasvincent.jenkinsscripts.util.ControllerFileAccess
 import hudson.FilePath
 import hudson.Launcher
 import hudson.model.Run
@@ -19,6 +20,10 @@ import com.cloudbees.groovy.cps.NonCPS
 
 /**
  * Pipeline step to backup Jenkins configuration.
+ *
+ * Works in builds only after an administrator starts Jenkins with the system property
+ * com.github.thomasvincent.jenkinsscripts.allowControllerFilesInBuilds=true.
+ * That lets every job author on the controller use it.
  *
  * Usage in Pipeline:
  * ```groovy
@@ -87,6 +92,7 @@ private String performBackupNonCps(String destination, boolean includeJobs, bool
 
 @NonCPS
 private void archiveBackup(Run run, TaskListener listener, String path) {
+    ControllerFileAccess.require()
     // Archive directly from private controller staging, including when the build runs on an agent.
     File source = new File(path)
     FilePath staging = new FilePath(Files.createTempDirectory('jenkins-backup-artifact-').toFile())

@@ -3,6 +3,7 @@
 package com.github.thomasvincent.jenkinsscripts.config
 
 import com.cloudbees.groovy.cps.NonCPS
+import com.github.thomasvincent.jenkinsscripts.util.ControllerFileAccess
 
 import java.nio.file.Files
 import java.nio.file.Path
@@ -23,6 +24,7 @@ class BackupRestore {
 
     @NonCPS
     static Map restore(Path controllerHome, Path archive, Collection<String> names, boolean preview) {
+        ControllerFileAccess.require()
         Path home = controllerHome.toRealPath()
         if (Files.isSymbolicLink(archive)) {
             throw new IOException('The backup must be a regular file or directory')
@@ -76,6 +78,7 @@ class BackupRestore {
 
     @NonCPS
     private static Path relative(String name) {
+        ControllerFileAccess.require()
         String portable = name.replace('\\', '/')
         if (!portable || portable.startsWith('/') || portable ==~ /^[A-Za-z]:.*/ ||
                 portable.split('/').any { part -> part in ['', '.', '..'] }) {
@@ -86,6 +89,7 @@ class BackupRestore {
 
     @NonCPS
     private static void checkTarget(Path home, Path path, boolean directory) {
+        ControllerFileAccess.require()
         Path target = home.resolve(path)
         Path cursor = home
         for (Path part : path) {
@@ -105,6 +109,7 @@ class BackupRestore {
     @NonCPS
     private static Map apply(Path home, Map<Path, Boolean> entries, Collection<String> names,
                              boolean preview, Closure stage) {
+        ControllerFileAccess.require()
         def requested = names.collect { name -> relative(name) }
         requested.each { prefix ->
             if (!entries.keySet().any { entry -> entry.startsWith(prefix) }) {
@@ -132,6 +137,7 @@ class BackupRestore {
     @NonCPS
     private static Map writeSelection(Path home, Map<Path, Boolean> entries, Collection<Path> selected,
                                       Map report, Closure stage) {
+        ControllerFileAccess.require()
         Path staging = Files.createTempDirectory('jenkins-restore-')
         List<Path> changed = [], directories = []
         Path recovery = null
@@ -167,7 +173,26 @@ class BackupRestore {
             report.recoveryDirectory = recovery?.toString()
             return report
         } catch (IOException | RuntimeException failure) {
-            rollBack(home, recovery, changed, directories, failure)
+            // Part of this method, not one of its own: a check of its own could stop it halfway.
+            changed.reverseEach { path ->
+                try {
+                    Path original = recovery?.resolve(path.toString() + ORIGINAL_SUFFIX)
+                    if (original != null && Files.exists(original)) {
+                        Files.copy(original, home.resolve(path), COPY_ATTRIBUTES, REPLACE_EXISTING)
+                    } else {
+                        Files.deleteIfExists(home.resolve(path))
+                    }
+                } catch (IOException rollback) {
+                    failure.addSuppressed(rollback)
+                }
+            }
+            directories.reverseEach { dir ->
+                try {
+                    Files.deleteIfExists(dir)
+                } catch (IOException rollback) {
+                    failure.addSuppressed(rollback)
+                }
+            }
             throw failure
         } finally {
             BackupFiles.withStream(Files.walk(staging)) { paths -> paths.sorted(Comparator.reverseOrder()).forEach { path -> Files.delete(path) } }
@@ -176,6 +201,7 @@ class BackupRestore {
 
     @NonCPS
     private static void createDirectories(Path directory, List<Path> created) {
+        ControllerFileAccess.require()
         List<Path> missing = []
         Path cursor = directory
         while (!Files.exists(cursor, NOFOLLOW_LINKS)) {
@@ -190,6 +216,7 @@ class BackupRestore {
 
     @NonCPS
     private static void replaceFile(Path staged, Path target, Path original) {
+        ControllerFileAccess.require()
         Path next = Files.createTempFile(target.parent, '.jenkins-restore-', '.tmp')
         try {
             // Preserve existing permissions; newly restored files use private temp-file permissions.
@@ -202,29 +229,4 @@ class BackupRestore {
             Files.deleteIfExists(next)
         }
     }
-
-    @NonCPS
-    private static void rollBack(Path home, Path recovery, List<Path> changed, List<Path> directories,
-                                 Exception failure) {
-        changed.reverseEach { path ->
-            try {
-                Path original = recovery?.resolve(path.toString() + ORIGINAL_SUFFIX)
-                if (original != null && Files.exists(original)) {
-                    Files.copy(original, home.resolve(path), COPY_ATTRIBUTES, REPLACE_EXISTING)
-                } else {
-                    Files.deleteIfExists(home.resolve(path))
-                }
-            } catch (IOException rollback) {
-                failure.addSuppressed(rollback)
-            }
-        }
-        directories.reverseEach { dir ->
-            try {
-                Files.deleteIfExists(dir)
-            } catch (IOException rollback) {
-                failure.addSuppressed(rollback)
-            }
-        }
-    }
-
 }

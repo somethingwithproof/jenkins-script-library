@@ -27,6 +27,7 @@
 
 package com.github.thomasvincent.jenkinsscripts.jobs
 
+import com.github.thomasvincent.jenkinsscripts.util.ControllerFileAccess
 import com.cloudbees.groovy.cps.NonCPS
 import jenkins.model.Jenkins
 import hudson.model.Job
@@ -81,6 +82,7 @@ class JobMigrator {
      * @param propertyReplacements Map of strings to replace in configurations (optional)
      */
     JobMigrator(Jenkins sourceJenkins, Jenkins targetJenkins, Map<String, String> propertyReplacements = [:]) {
+        ControllerFileAccess.require()
         this.sourceJenkins = ValidationUtils.requireNonNull(sourceJenkins, "Source Jenkins instance")
         this.targetJenkins = ValidationUtils.requireNonNull(targetJenkins, "Target Jenkins instance")
         if (sourceJenkins.is(targetJenkins)) {

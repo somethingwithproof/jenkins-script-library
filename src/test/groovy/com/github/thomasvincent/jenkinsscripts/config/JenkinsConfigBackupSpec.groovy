@@ -25,6 +25,8 @@
 package com.github.thomasvincent.jenkinsscripts.config
 
 import jenkins.model.Jenkins
+import org.mockito.MockedStatic
+import org.mockito.Mockito
 import spock.lang.Specification
 import spock.lang.TempDir
 
@@ -38,6 +40,17 @@ class JenkinsConfigBackupSpec extends Specification {
 
     @TempDir
     Path tempDir
+
+    private MockedStatic<Jenkins> controller
+
+    def setup() {
+        controller = Mockito.mockStatic(Jenkins)
+        controller.when { Jenkins.get() }.thenReturn(Mockito.mock(Jenkins))
+    }
+
+    def cleanup() {
+        controller.close()
+    }
 
     private Path createJenkinsHome() {
         Path home = tempDir.resolve("jenkins-home")

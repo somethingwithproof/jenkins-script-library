@@ -1,4 +1,7 @@
 Create a Jenkins controller configuration backup or preview/apply a selective restore.
+Works in builds only after an administrator starts Jenkins with the system property
+com.github.thomasvincent.jenkinsscripts.allowControllerFilesInBuilds=true.
+That lets every job author on the controller use it. Without it, use the BackupJenkinsConfig script.
 Parameters: destination (exact archive or directory path) or destinationDir (parent directory),
 includeJobs (default: true), includePlugins (default: true), includeNodes (default: true),
 compress (default: true), and archive (default: false). Call backupJenkinsConfig.restore(
