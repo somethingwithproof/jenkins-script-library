@@ -81,21 +81,15 @@ Each integration test follows this pattern:
 
 For more thorough tests, you can use the Docker environment:
 
-1. Build the Docker image:
+1. Build the image and start Jenkins:
 
    ```bash
-   docker build -t jenkins-script-library:test .
+   docker compose up -d --build
    ```
 
-2. Start Jenkins with the library:
+2. Access Jenkins at http://localhost:8080/jenkins/
 
-   ```bash
-   docker-compose up -d
-   ```
-
-3. Access Jenkins at http://localhost:8080/
-
-4. Test scripts manually through the Jenkins Script Console
+3. Test scripts manually through the Jenkins Script Console
 
 ## Adding New Tests
 

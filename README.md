@@ -569,13 +569,17 @@ docker compose -f docker-compose.test.yml run --rm java21
 
 A `java17` service remains under the `legacy` Compose profile only as an alias of `java25` for older invocations; it does not run Java 17.
 
-[docker-compose.yml](docker-compose.yml) is meant to run a local Jenkins controller, configured for `http://localhost:8080/jenkins` and agent port `50000`:
+[docker-compose.yml](docker-compose.yml) runs a local Jenkins controller. From a clone:
 
 ```bash
-docker compose up -d
+docker compose up -d --build
 ```
 
-This has not been verified to start a controller. The [Dockerfile](Dockerfile) sets the default command to `jenkins`, and [docker-entrypoint.sh](docker-entrypoint.sh) passes it to the base image's `jenkins.sh`. The upstream version of that script treats a first argument that does not start with `--` as a command to run, not as Jenkins options. The compose file also mounts `./jenkins_library`, which is not in the repository, over the library copy in the image.
+The first build downloads the base image, Gradle and plugins. When the controller has started, open `http://localhost:8080/jenkins/`. The agent port is `50000`.
+
+The controller has no login, so both ports are published on `127.0.0.1` only. Do not expose it to a network.
+
+The image holds a copy of this repository in `/var/jenkins_library`, but the controller does not register it as a shared library (see [Installation](#installation)). Run `docker compose up -d --build` again to copy in your changes. `docker compose down` stops the controller and keeps its data; `docker compose down -v` deletes the data.
 
 ### Keeping Dependencies Current
 
