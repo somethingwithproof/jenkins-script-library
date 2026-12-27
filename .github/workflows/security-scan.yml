@@ -184,11 +184,21 @@ jobs:
 
       - name: Download the vulnerability data
         run: |
-          ./gradlew dependencyCheckUpdate --no-daemon || {
-            echo "::warning::The OWASP copy of the NVD is not available. Using the NIST feeds."
+          # Dependency-Check skips a year without an error if the copy's index does not list it.
+          index_is_complete() {
+            curl --fail --silent --show-error --location --max-time 30 --retry 3 \
+              --output "$RUNNER_TEMP/nvd-index" \
+              https://dependency-check.github.io/DependencyCheck_Builder/nvd_cache/cache.properties || return 1
+            for year in $(seq 2002 "$(date +%Y)"); do
+              grep -q "^lastModifiedDate\.$year=" "$RUNNER_TEMP/nvd-index" ||
+                { echo "The OWASP copy does not list $year"; return 1; }
+            done
+          }
+          if ! { index_is_complete && ./gradlew dependencyCheckUpdate --no-daemon; }; then
+            echo "::warning::The update with the OWASP copy of the NVD failed. Using the NIST feeds."
             ./gradlew dependencyCheckUpdate --no-daemon \
               '-PnvdDatafeedUrl=https://nvd.nist.gov/feeds/json/cve/2.0/nvdcve-2.0-{0}.json.gz'
-          }
+          fi
 
       - name: Run OWASP Dependency Check
         run: |

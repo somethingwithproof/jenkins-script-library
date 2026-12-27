@@ -4,7 +4,7 @@
 
 ### Every Pipeline build fails in the Docker image
 
-**Issue:** Images built before 27 December 2026 registered a shared library without a repository address when they were started with Jenkins options, such as `docker run IMAGE --httpPort=8080`. The setting stays in the Jenkins home, also after an update. The default start was not affected.
+**Issue:** Images built without the fix in [#215](https://github.com/somethingwithproof/jenkins-script-library/pull/215) registered a shared library without a repository address when they were started with Jenkins options, such as `docker run IMAGE --httpPort=8080`. The setting stays in the Jenkins home, also after an update. The default start was not affected.
 
 **Fix:**
 
