@@ -30,44 +30,17 @@ import com.github.thomasvincent.jenkinsscripts.credentials.CredentialRotationMan
 import jenkins.model.Jenkins
 
 /**
- * Pipeline step for managing credential rotation and compliance.
- * 
- * This step provides Jenkins Pipeline integration for credential management,
- * including rotation, compliance checking, and usage analysis.
- * 
+ * Pipeline step that lists the system credentials in the global domain by type.
+ *
+ * Rotation, finding unused credentials and compliance checks are not implemented. Those actions
+ * fail the build, so that no pipeline acts on a result the library cannot know.
+ *
  * Usage in Pipeline:
- * 
+ *
  * @Library('jenkins-script-library') _
- * 
- * pipeline {
- *     agent any
- *     stages {
- *         stage('Credential Management') {
- *             steps {
- *                 script {
- *                     // Check credential compliance
- *                     def analysis = rotateCredentials.analyze()
- *                     if (analysis.compliance.overall != 'COMPLIANT') {
- *                         error "Credentials are not compliant!"
- *                     }
- *                     
- *                     // Rotate old credentials (dry run)
- *                     def rotation = rotateCredentials(
- *                         action: 'rotate',
- *                         dryRun: true,
- *                         policy: [PASSWORD: 60, API_KEY: 90]
- *                     )
- *                     
- *                     // Find unused credentials
- *                     def unused = rotateCredentials.findUnused(days: 30)
- *                     if (unused) {
- *                         echo "Found ${unused.size()} unused credentials"
- *                     }
- *                 }
- *             }
- *         }
- *     }
- * }
+ *
+ * def inventory = rotateCredentials.analyze()
+ * echo "Credentials: ${inventory.summary.totalCredentials}, by type: ${inventory.summary.byType}"
  */
 def call(Map args = [:]) {
     String action = (args.action ?: 'analyze') as String
@@ -75,46 +48,27 @@ def call(Map args = [:]) {
     try {
         switch (action.toLowerCase()) {
             case 'analyze':
-                echo "[rotateCredentials] Analyzing credential health and compliance..."
-                boolean includeUsage = args.includeUsage != false
-                Map analysis = analyzeCredentialsNonCps(includeUsage)
+                if (args.includeUsage) {
+                    error notImplemented('Credential usage tracking')
+                }
+                echo "[rotateCredentials] Listing credentials..."
+                Map analysis = analyzeCredentialsNonCps()
 
-                echo "[rotateCredentials] Credential analysis summary:"
                 echo "  Total credentials: ${analysis.summary.totalCredentials}"
-                echo "  Needing rotation: ${analysis.summary.needingRotation}"
-                echo "  Compliance status: ${analysis.compliance.overall}"
+                echo "  By type: ${analysis.summary.byType}"
 
                 return analysis
 
             case 'rotate':
-                boolean dryRun = args.dryRun != false
-                Map policy = (args.policy ?: [:]) as Map
-
-                echo "[rotateCredentials] ${dryRun ? 'Preview' : 'Executing'} credential rotation..."
-                Map results = rotateCredentialsNonCps(dryRun, policy)
-
-                echo "[rotateCredentials] Rotation results:"
-                echo "  Rotated: ${results.rotated.size()}"
-                echo "  Failed: ${results.failed.size()}"
-                echo "  Skipped: ${results.skipped.size()}"
-
-                if (!dryRun && results.failed) {
-                    echo "[rotateCredentials] WARNING: Failed to rotate ${results.failed.size()} credentials"
-                }
-
-                return results
+                error notImplemented('Credential rotation')
+                break
 
             case 'unused':
-                int days = (args.days ?: 90) as int
-                echo "[rotateCredentials] Finding credentials unused for ${days} days..."
-
-                List unused = findUnusedCredentialsNonCps(days)
-                echo "[rotateCredentials] Found ${unused.size()} unused credentials"
-
-                return unused
+                error notImplemented('Finding unused credentials')
+                break
 
             default:
-                error "Unknown credential action: ${action}. Valid actions: analyze, rotate, unused"
+                error "Unknown credential action: ${action}. Valid action: analyze"
         }
 
     } catch (InterruptedException e) {
@@ -128,65 +82,40 @@ def call(Map args = [:]) {
 }
 
 @NonCPS
-private Map analyzeCredentialsNonCps(boolean includeUsage) {
+private Map analyzeCredentialsNonCps() {
     def manager = new CredentialRotationManager(Jenkins.get())
-    return manager.analyzeCredentials(includeUsage)
+    return manager.analyzeCredentials()
 }
 
 @NonCPS
-private Map rotateCredentialsNonCps(boolean dryRun, Map policy) {
-    def manager = new CredentialRotationManager(Jenkins.get())
-    return manager.rotateCredentials(dryRun, policy)
-}
-
-@NonCPS
-private List findUnusedCredentialsNonCps(int days) {
-    def manager = new CredentialRotationManager(Jenkins.get())
-    return manager.findUnusedCredentials(days)
+private String notImplemented(String feature) {
+    return "${feature} is not implemented. No credential was checked or changed.".toString()
 }
 
 /**
- * Analyze credentials (default action).
+ * List credentials (default action).
  */
 def analyze(Map args = [:]) {
     return call(args + [action: 'analyze'])
 }
 
 /**
- * Find unused credentials.
+ * Not implemented: always fails.
  */
 def findUnused(Map args = [:]) {
     return call(args + [action: 'unused'])
 }
 
 /**
- * Rotate credentials.
+ * Not implemented: always fails, for a dry run too.
  */
 def rotate(Map args = [:]) {
     return call(args + [action: 'rotate'])
 }
 
 /**
- * Check compliance status.
+ * Not implemented: always fails.
  */
 def checkCompliance() {
-    Map analysis = analyze()
-    List violations = extractComplianceViolations(analysis)
-    return [
-        compliant: analysis.compliance.overall == 'COMPLIANT',
-        violations: violations,
-        summary: analysis.compliance
-    ]
-}
-
-@NonCPS
-private List extractComplianceViolations(Map analysis) {
-    List violations = []
-    ['sox', 'hipaa', 'pciDss'].each { standard ->
-        def standardReport = analysis.compliance?.get(standard)
-        if (standardReport && !standardReport.compliant && standardReport.violations) {
-            violations.addAll(standardReport.violations)
-        }
-    }
-    return violations
+    error notImplemented('Credential compliance checking')
 }

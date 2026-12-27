@@ -1,4 +1,4 @@
-// Exercises the library classes against the live controller: credential rotation, metrics,
+// Exercises the library classes against the live controller: credential inventory, metrics,
 // backups, auditing and the option parser.
 import jenkins.model.Jenkins
 import hudson.model.*
@@ -17,13 +17,14 @@ def current = { com.cloudbees.plugins.credentials.CredentialsProvider.lookupCred
 
 def Rot = gcl.loadClass(P + 'credentials.CredentialRotationManager')
 String before = current()
-check('rotation dry run changes nothing') {
-    def r = Rot.newInstance(j).rotateCredentials(true, [PASSWORD: 1])
-    r.dryRun && r.failed == [] && (r.rotated + r.skipped)*.id == ['test-cred'] && current() == before
+check('credential rotation is refused and changes nothing') {
+    [true, false].every { dryRun ->
+        try { Rot.newInstance(j).rotateCredentials(dryRun, [PASSWORD: 1]); false } catch (UnsupportedOperationException e) { current() == before }
+    }
 }
-check('credential analysis sees the stored credential') {
-    def a = Rot.newInstance(j).analyzeCredentials(true)
-    a.summary.totalCredentials == 1 && a.compliance.overall in ['COMPLIANT', 'NON_COMPLIANT']
+check('credential inventory sees the stored credential') {
+    def a = Rot.newInstance(j).analyzeCredentials()
+    a.summary == [totalCredentials: 1, byType: [PASSWORD: 1]] && a.credentials*.id == ['test-cred']
 }
 
 

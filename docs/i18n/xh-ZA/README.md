@@ -22,339 +22,84 @@ The English [README](../../../README.md) is the authoritative version.
 [![License](https://img.shields.io/badge/license-MIT-blue)](../../../LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/somethingwithproof/jenkins-script-library/badge)](https://scorecard.dev/viewer/?uri=github.com/somethingwithproof/jenkins-script-library)
 
-Ingqokelela yezixhobo nezikripthi ze-Groovy ezenzelwe ukwenza kuzenzekele nokuququzelela imisebenzi eyahlukeneyo kwiimeko ze-Jenkins. Eli thala lilandela izenzo ezihambelana ne-Jenkins kwaye liquka uvavanyo lweeyunithi nolodibaniso. Lixhasa ukwenza kuzenzekele kwe-Jenkins kwiimeko zangoku.
+**Qhuba i-Jenkins njengemveliso, hayi njengemfumba yamaqhekeza e-Script Console.** Hlola i-controller yakho, bhala oko ukwakhileyo, gcina i-backup yoqwalaselo lwayo olungundoqo, kwaye usebenzise umthamo we-spot, konke ngqo kwi-`Jenkinsfile`.
 
-## Iimpawu
+I-`jenkins-script-library` inika abalawuli be-Jenkins neenjineli ze-platform amanyathelo e-Pipeline ayi-18 akulungeleyo ukubizwa kunye nezikripthi ze-console ezingaphezu kwama-25, ze-AWS, Azure, Google Cloud, Kubernetes ne-Oracle Cloud. Akukho nto yokuyikhompayila: khomba i-Jenkins LTS yangoku kolu vimba uze uqalise ukubiza amanyathelo.
 
-- **Ulawulo lweMisebenzi**: Vula/cima, coca, fudusa, kwaye wenze iitemplate zemisebenzi ye-Jenkins
-- **Udibaniso lweLifu**: Lawula ii-arhente ze-Jenkins kwi-AWS, i-Azure, kunye ne-Kubernetes
-- **Ukhuseleko**: Hlola kwaye ukhusele iimeko ze-Jenkins
-- **Ukuphuculwa kweNtsebenzo**: Beka iliso kwaye uphucule ukusebenza kwe-Jenkins
-- **Ulawulo loQwalaselo**: Gcina iikopi zokhuseleko kwaye ubuyisele uqwalaselo lwe-Jenkins
-- **Ukuveliswa kweePipeline**: Yenza iipipeline ze-Jenkins ukusuka kwiitemplate ezinokuphinda zisetyenziswe
+## Ilungele u-2027
 
-## Ulwakhiwo lweProjekthi
+I-Jenkins [iyayeka ukuxhasa i-Java 21 ngoSeptemba 2027](https://www.jenkins.io/doc/book/platform-information/support-policy-java/), kwaye [i-Helm 3 ayisayi kufumana zikhutshelo zintsha emva kwe-10 Februwari 2027](https://helm.sh/blog/helm-v3-end-of-life). Zilungiselele zombini kusengaphambili:
 
-Iprojekthi ilandela ulwakhiwo oluqhelekileyo lweprojekthi ye-Groovy:
+- **Fumana i-Java ephelelwe lixesha phambi kokuba yaphule uhlaziyo.** I-`auditJavaRuntimes` ihlola i-controller nayo yonke i-agent eqhagamsheliweyo ngokomgaqo-nkqubo wenkxaso we-Jenkins.
+- **Yazi kanye into eqhutywa yi-controller yakho.** I-`controllerSbom` ibhala uluhlu lwe-CycloneDX lwe-Jenkins core nazo zonke ii-plugin, kunye nezilumkiso zokhuseleko ezipapashiweyo zezo nguqulelo.
+- **Bonisa apho zivela khona ii-artifact zakho.** I-`buildProvenance` ibala ii-hash zee-artifact ezigciniweyo kwi-controller ize ibhale i-SLSA v1 provenance engasayinwanga, ekulungele ukuba uyisayine.
+- **Fudukela kwi-Helm 4.** I-`helmDeploy.setup()` iyifaka kwi-build agent, kwaye usengakhankanya inguqulelo ye-3.x ngoxa usafuduka.
 
-```text
-jenkins-script-library/
-├── src/
-│   ├── main/groovy/            # Main source code
-│   │   └── com/github/thomasvincent/jenkinsscripts/
-│   │       ├── cloud/          # Cloud provider integrations
-│   │       ├── config/         # Configuration management
-│   │       ├── helm/           # Helm management
-│   │       ├── jobs/           # Job management
-│   │       ├── nodes/          # Node management
-│   │       ├── scripts/        # Command-line script entry points
-│   │       ├── security/       # Security utilities
-│   │       └── util/           # Common utilities
-│   └── test/groovy/            # Unit tests
-├── build.gradle                # Gradle build configuration
-├── config/                     # Configuration files
-│   └── codenarc/               # CodeNarc rules for code quality
-├── gradle/wrapper/            # Gradle wrapper files
-├── gradlew                     # Gradle wrapper script
-├── LICENSE                     # MIT License
-├── README.md                   # This file
-└── SECURITY.md                 # Security policy
-```
+## Ukuqalisa ngokukhawuleza
 
-## Ukufakelwa
-
-Eli thala linokusetyenziswa ngeendlela ezimbini:
-
-1. **Njengento exhomekeke kuyo kwiprojekthi yakho ye-Gradle/Maven**:
-
-   ```groovy
-   // In your build.gradle
-   dependencies {
-       implementation 'com.github.thomasvincent:jenkins-script-library:1.0.0'
-   }
-   ```
-
-2. **Njengezikripthi ezizimeleyo eziqhutywa ngokuthe ngqo kwi-Jenkins**:
-
-   Izikripthi ezikwi-`src/com/github/thomasvincent/jenkinsscripts/scripts/` zinokuqhutywa ngokuthe ngqo kwi-Jenkins Script Console okanye nge-Jenkins CLI.
-
-## Ukusetyenziswa
-
-### Izikripthi zomgca wemiyalelo
-
-Zonke izikripthi zomgca wemiyalelo zixhasa ukhetho lwe-`--help` ukubonisa ulwazi lokusetyenziswa.
-
-#### Ulawulo lweMisebenzi
-
-##### Ukucocwa kweMisebenzi
-
-```bash
-# Clean build history for a job with limit of 50 builds and reset build number
-groovy CleanBuildHistory.groovy --limit 50 --reset my-jenkins-job
-```
-
-##### Ukuvula/Ukucima iMisebenzi
-
-```bash
-# Disable a specific job
-groovy DisableJobs.groovy my-jenkins-job
-
-# Disable all buildable jobs
-groovy DisableJobs.groovy --all
-
-# Enable a specific job
-groovy EnableJobs.groovy my-jenkins-job
-```
-
-##### Ukufuduswa kweMisebenzi
-
-Ukuhambisa imisebenzi kwisilawuli esikude akufumaneki.
-
-##### Ukwenza iiTemplate zeMisebenzi
-
-```bash
-# Create a job from a template
-groovy CreateJobFromTemplate.groovy --template-job template-job --target-job new-job --params-file params.json
-```
-
-##### Ukuveliswa kweePipeline
+1. Kwi-**Manage Jenkins > System > Global Trusted Pipeline Libraries**, yongeza ithala elibizwa `jenkins-script-library` eline-URL ye-Git `https://github.com/somethingwithproof/jenkins-script-library.git` nenguqulelo ye-default `main`.
+2. Qhuba le Pipeline. Ikunika ingxelo yokuqala yempilo kwaye ayitshintshi naziphi na iisethingi ze-controller.
 
 ```groovy
-// Generate a Jenkinsfile from template
-generatePipeline(
-    template: 'templates/basic-pipeline.jenkinsfile',
-    parameters: [project: 'my-app'],
-    destination: 'Jenkinsfile'
-)
+@Library('jenkins-script-library') _
+
+pipeline {
+    agent any
+    stages {
+        stage('Controller health') {
+            steps {
+                script {
+                    def java = auditJavaRuntimes(warnDays: 180)
+                    java.runtimes.each { echo "${it.node}: Java ${it.version} is ${it.status}" }
+
+                    def sbom = controllerSbom()
+                    echo "${sbom.components} plugins, published advisories: ${sbom.vulnerabilities}"
+                    if (!sbom.warningsAvailable) {
+                        echo 'No update site data yet, so advisories may be missing'
+                    }
+                }
+            }
+        }
+    }
+}
 ```
 
-##### Uhlalutyo lweMisebenzi
+I-build igcina uluhlu olupheleleyo njenge-`jenkins-controller.cdx.json`.
 
-```bash
-# Analyze job health
-groovy AnalyzeJobHealth.groovy --job my-jenkins-job
+> [!IMPORTANT]
+> Okwangoku sebenzisa i-`main` okanye i-SHA ye-commit. I-tag `v1.0.0` inamanyathelo asi-7 kuphela kwali-18 kwaye ayinazo kwaphela iimpawu zika-2027.
 
-# Analyze pipeline performance
-groovy AnalyzePipelinePerformance.groovy --job my-pipeline-job --builds 10
+## Onokukwenza
 
-# Audit job configurations
-groovy AuditJobConfigurations.groovy --pattern "*.xml" --output audit-report.json
-```
+- **Qinisa i-controller**: uphicotho lokhuseleko, ukuhlola ukuba ii-plugin ziphambukile na kwi-manifest, nokuskena ubuthathaka okusekelwe kwizilumkiso zokhuseleko ze-Jenkins ngokwayo.
+- **Buyisela ngokuzithemba**: ii-backup zeesethingi ezingundoqo, ii-credential, abasebenzisi, ii-job, ii-node nee-plugin, ukubuyisela okukhethiweyo okunomboniso wangaphambili, neekopi zayo yonke ifayile ethatyathelwa indawo lubuyiselo.
+- **Nciphisa iindleko ze-cloud**: uqikelelo lweendleko, uhlahlo-lwabiwo mali nolwabelo, kunye ne-`provisionSpot` yokucela umthamo onokuphazanyiswa ne-`withSpotAgent` yokuqhuba ii-build kuphela kwii-agent eziqinisekisiweyo ukuba zinokuphazanyiswa.
+- **Lawula ubuninzi bee-job**: yenza ii-job ngeetemplate, zikope, zigcine kuvimba, ziphicothe uze uzenze zingasebenzi, kwaye ufumane ukuxhomekeka okujikelezayo.
+- **Khawulezisa ii-pipeline**: ixesha lenqanaba ngalinye, iindawo ezicinezelayo, ii-trend nezinto ezingaqhelekanga, nemveliso ye-Prometheus yamaxesha owabhalayo.
+- **Sasaza nge-Helm**: yenza i-lint uze usasaze ii-chart ngee-argument eziqinisekisiweyo nezenzelwe i-escape ye-shell.
+- **Buyisa ii-agent**: ukuhlolwa kwempilo ngomjikelo omnye okunokuphinda kuqhagamshele ii-agent ezingekho kwi-intanethi, ngaphandle kwee-thread zangasemva.
 
-#### Ulawulo lweeNode
+### Imida eyaziwayo
 
-##### Ukudwelisa iiNode
+- **Ii-credential**: ukulandelela ubudala, ukubhaqa ukusetyenziswa nokutshintsha (rotation) akukaphunyezwa okwangoku. I-`rotate`, i-`unused` ne-`compliance` ziyema ngempazamo. Zidweliswa kuphela ii-credential zenkqubo (system) ezikwi-global domain; ii-credential zeefolda nezezinye ii-domain azibandakanywa.
+- **Iindleko**: amanani luqikelelo nje olusuka kumaxabiso akhelwe ngaphakathi e-AWS, Azure, Google Cloud ne-Kubernetes. I-optimizer iceba utshintsho kodwa ayilusebenzisi.
+- **Ii-backup**: imbali ye-build neesethingi ze-global zoninzi lwee-plugin aziqukwanga. I-backup emiselweyo ingasetyenziswa ukususa uguqulelo oluntsonkothileyo (decrypt) lwee-credential zakho, ngoko yikhusele njengegama lokugqithisa. I-restore ibhala ngoko nangoko ngaphandle kokuba ucele i-preview.
+- **Helm**: dlulisa ii-value eziyimfihlo kwifayile ye-values. I-`setValues` ivela kwi-log ye-build njengenxalenye yomyalelo. I-dry run iprinta ngokupheleleyo kwi-log ye-build ii-Secret ezichazwe njenge-Helm hook.
 
-```bash
-# List all slave nodes
-groovy ListSlaveNodes.groovy --all
+## Ivavanywe kwi-Jenkins yokwenyani
 
-# List a specific slave node with detailed information
-groovy ListSlaveNodes.groovy my-slave-node
+I-Jenkins iqhuba amathala ekwabelwana ngawo nge-Groovy 2.4 yayo, ngoko ikhowudi ekhompayilayo kwi-build isenokusilela kwi-controller. Ngoko ke yonke i-pull request eya ku-`main` ivavanywa kwi-controller ye-Jenkins esebenzayo ku-Java 25, kunye nee-unit test ku-Java 21 naku-Java 25.
 
-# List cloud-based nodes
-groovy ListCloudNodes.groovy --cloud-type aws
-```
+## Amaxwebhu
 
-##### Imisebenzi yeeNode
+Amaxwebhu aneenkcukacha ngesiNgesi.
 
-```bash
-# Start all offline slave nodes
-groovy StartOfflineSlaveNodes.groovy --all
-
-# Start a specific offline slave node
-groovy StartOfflineSlaveNodes.groovy my-slave-node
-```
-
-#### Ulawulo lwabaBoneleli beLifu
-
-##### Ulawulo lwe-AWS
-
-```bash
-# List EC2 instances used as Jenkins agents
-groovy ManageEC2Agents.groovy --list
-
-# Provision a new EC2 instance from template
-groovy ManageEC2Agents.groovy --provision --template "my-ec2-template"
-
-# Terminate an EC2 instance
-groovy ManageEC2Agents.groovy --terminate --instance-id i-1234567890abcdef0
-```
-
-##### Ulawulo lwe-Azure
-
-```bash
-# List Azure VMs used as Jenkins agents
-groovy ManageAzureVMAgents.groovy --list
-
-# Provision a new Azure VM from template
-groovy ManageAzureVMAgents.groovy --provision --template "my-azure-template"
-
-# Clean up an Azure VM
-groovy ManageAzureVMAgents.groovy --cleanup --node-name azure-agent-01
-```
-
-##### Ulawulo lwe-Kubernetes
-
-```bash
-# List Kubernetes pods used as Jenkins agents
-groovy ManageKubernetesAgents.groovy --list
-
-# Provision a new Kubernetes pod from template
-groovy ManageKubernetesAgents.groovy --provision --template "my-k8s-template"
-
-# Delete a Kubernetes pod
-groovy ManageKubernetesAgents.groovy --delete --pod-name k8s-agent-xyz123
-```
-
-#### Ulawulo lweeMeko ze-Jenkins
-
-##### Impilo noKhuseleko
-
-```bash
-# Perform a Jenkins instance health check
-groovy JenkinsInstanceHealthCheck.groovy
-
-# Audit Jenkins security settings
-groovy AuditJenkinsSecurity.groovy --detailed
-
-# Scan for security vulnerabilities
-groovy SecurityVulnerabilityScan.groovy --critical-only
-```
-
-##### Ulawulo loQwalaselo
-
-```bash
-# Backup Jenkins configuration
-groovy BackupJenkinsConfig.groovy --output jenkins-backup.tar.gz
-
-# Optimize agent resources
-groovy OptimizeAgentResources.groovy --reclaim-idle
-
-# Optimize job scheduling
-groovy OptimizeJobScheduling.groovy --balance-load
-```
-
-### I-API yeeNkqubo
-
-Eli thala likwanikezela nge-API yeenkqubo yokusetyenziswa kwizikripthi zakho ze-Groovy:
-
-#### Ulawulo lweMisebenzi
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.jobs.JobCleaner
-import com.github.thomasvincent.jenkinsscripts.jobs.JobTemplate
-import jenkins.model.Jenkins
-
-// Clean build history for a job
-def jenkins = Jenkins.get()
-def cleaner = new JobCleaner(jenkins, "my-job", true, 100)
-cleaner.clean()
-
-// Create a job from a template
-def template = new JobTemplate(
-    jenkins: jenkins,
-    templateJobName: "template-job",
-    parameters: [
-        'PROJECT_NAME': 'frontend-app',
-        'GIT_URL': 'https://github.com/myorg/frontend-app.git'
-    ]
-)
-template.applyTemplate("new-job")
-```
-
-#### Ulawulo lweLifu
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.cloud.AWSNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.AzureNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.KubernetesNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.OracleCloudNodeManager
-import jenkins.model.Jenkins
-
-// Manage EC2 instances
-def awsManager = new AWSNodeManager(Jenkins.get())
-def templates = awsManager.getEC2Templates()
-def nodes = awsManager.getEC2Nodes()
-awsManager.provisionNewInstance("my-ec2-template")
-
-// Manage Azure VMs
-def azureManager = new AzureNodeManager(Jenkins.get())
-def azureNodes = azureManager.getAzureNodesInfo()
-azureManager.provisionNewVM("my-azure-template")
-
-// Manage Kubernetes agents
-def k8sManager = new KubernetesNodeManager(Jenkins.get())
-def k8sNodes = k8sManager.getKubernetesNodes()
-k8sManager.provisionNewPod("my-k8s-template")
-
-// Manage Oracle Cloud instances
-def ociManager = new OracleCloudNodeManager(Jenkins.get())
-def ociNodes = ociManager.getOCIComputeInstances()
-ociManager.provisionNewInstance("my-oci-template")
-
-```
-
-## Uphuhliso
-
-### Ukwakha iProjekthi
-
-```bash
-./gradlew build
-```
-
-### Ukuqhuba uVavanyo
-
-```bash
-# Run unit tests
-./gradlew test
-
-# Run all tests
-./gradlew check
-```
-
-> **Qaphela**: Kukho ingxaki eyaziwayo ngento exhomekeke kuyo yemveli ye-JFFI (jffi-1.2.17-native.jar) enokubangela ukusilela kovavanyo. Ukuba udibana nale ngxaki, ungatsiba uvavanyo nge:
->
-> ```bash
-> ./gradlew build -x test
-> ```
->
-> Uvavanyo lwe-GitHub Actions luqwalaselwe ngoku ukuba lutsibe uvavanyo olunengxaki.
-
-#### Imeko yoVavanyo ye-Docker
-
-[`java25`](../../../Dockerfile.test) → `eclipse-temurin:25-jdk`
-
-[`java21`](../../../Dockerfile.test) → `eclipse-temurin:21-jdk`
-
-```sh
-docker compose -f docker-compose.test.yml run --rm java25
-docker compose -f docker-compose.test.yml run --rm java21
-```
-
-### Umgangatho weKhowudi
-
-Le projekthi isebenzisa i-CodeNarc ukuze ihlole umgangatho wekhowudi ye-Groovy:
-
-```bash
-./gradlew codenarcMain codenarcTest
-```
-
-## Udibaniso lweLifu oluFumanekayo
-
-Eli thala lixhasa aba baboneleli belifu balandelayo:
-
-- **AWS EC2**: Lawula iimeko ze-EC2 njengee-arhente ze-Jenkins
-- **Azure VMs**: Lawula ii-virtual machine ze-Azure njengee-arhente ze-Jenkins
-- **Kubernetes**: Lawula ii-pod ze-Kubernetes njengee-arhente ze-Jenkins
-- **Oracle Cloud**: Lawula iimeko ze-Oracle Cloud Infrastructure (OCI) njengee-arhente ze-Jenkins
-
-## Iimpawu ezizayo
-
-- **Udibaniso lwe-Google Cloud**: Lawula ii-arhente ze-Jenkins kwi-Google Cloud Platform
-- **Inkxaso ye-AWS ECS/Fargate**: Inkxaso yee-arhente ezisekelwe kwizikhongozeli kwi-AWS
-- **Ulawulo lwee-Jenkins ezininzi**: Izixhobo eziphuculweyo zokulawula iimeko ezininzi ze-Jenkins
-- **Ukufuduswa phakathi kwamafu**: Izixhobo zokufudusa ii-arhente phakathi kwababoneleli belifu
+- [Onke amanyathelo e-Pipeline](../../../README.md#shared-library-pipeline-steps-vars)
+- [Izikripthi ze-console](../../../docs/scripts.md)
+- [Isikhokelo sekhonkco lonikezelo](../../../docs/supply-chain.md)
+- [Ukwakha nokuvavanya](../../../docs/testing.md)
+- [Isikhokelo sokuhlaziya](../../../docs/upgrading.md)
+- [Irekhodi lotshintsho](../../../CHANGELOG.md)
 
 ## Ukufaka isandla
 

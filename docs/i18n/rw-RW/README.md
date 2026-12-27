@@ -22,339 +22,84 @@ The English [README](../../../README.md) is the authoritative version.
 [![License](https://img.shields.io/badge/license-MIT-blue)](../../../LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/somethingwithproof/jenkins-script-library/badge)](https://scorecard.dev/viewer/?uri=github.com/somethingwithproof/jenkins-script-library)
 
-Itsinda ry'ibikoresho na script za Groovy byakorewe kwikoresha no koroshya ibikorwa bitandukanye mu mbuga za Jenkins. Iri soko ry'ibikoresho rikurikiza imikorere ihuye na Jenkins kandi ririmo amagerageza y'ibice n'ay'ihuza. Rishyigikira ikoreshwa rya Jenkins mu buryo bwikora mu mbuga zigezweho.
+**Koresha Jenkins nk'igicuruzwa cyuzuye, aho kuba ikirundo cy'uduce twa Script Console.** Genzura controller yawe, andika ibyo wubatse, kora backup y'igenamiterere ryayo ry'ibanze, kandi ukoreshe ubushobozi bwa spot, byose uhereye muri `Jenkinsfile`.
 
-## Ibiranga
+`jenkins-script-library` iha abayobozi ba Jenkins n'abainjeniyeri ba platform intambwe 18 za Pipeline ziteguye guhamagarwa na script za console zirenga 25, za AWS, Azure, Google Cloud, Kubernetes na Oracle Cloud. Nta kintu cyo gukora compile: yobora Jenkins LTS igezweho kuri ubu bubiko maze utangire guhamagara intambwe.
 
-- **Gucunga imirimo (Jobs)**: Gufungura/gufunga, gusukura, kwimura, no gukora inyandikorugero z'imirimo ya Jenkins
-- **Ihuza rya Cloud**: Gucunga abakozi (agents) ba Jenkins kuri AWS, Azure, na Kubernetes
-- **Umutekano**: Kugenzura no kurinda ingero za Jenkins
-- **Kunoza imikorere**: Gukurikirana no kunoza imikorere ya Jenkins
-- **Gucunga igenamiterere**: Kubika ikopi no gusubizaho igenamiterere rya Jenkins
-- **Gukora Pipeline**: Gukora pipeline za Jenkins uhereye ku nyandikorugero zongeye gukoreshwa
+## Yiteguye 2027
 
-## Imiterere y'umushinga
+Jenkins [izahagarika gushyigikira Java 21 muri Nzeri 2027](https://www.jenkins.io/doc/book/platform-information/support-policy-java/), kandi [Helm 3 nta verisiyo nshya izabona nyuma ya 10 Gashyantare 2027](https://helm.sh/blog/helm-v3-end-of-life). Byitegure byombi hakiri kare:
 
-Umushinga ukurikiza imiterere isanzwe y'imishinga ya Groovy:
+- **Tahura Java ishaje mbere y'uko yica ivugurura.** `auditJavaRuntimes` igenzura controller na buri agent ihujwe nayo ikurikije politiki ya Jenkins yo gushyigikira.
+- **Menya neza ibikorera kuri controller yawe.** `controllerSbom` yandika urutonde rwa CycloneDX rwa Jenkins core na buri plugin, hamwe n'amatangazo y'umutekano yatangajwe kuri izo verisiyo.
+- **Erekana aho artifact zawe zavuye.** `buildProvenance` ibara hash za artifact zabitswe kuri controller ikandika SLSA v1 provenance idasinyweho, yiteguye ko uyisinya.
+- **Imukira kuri Helm 4.** `helmDeploy.setup()` iyishyira kuri build agent, kandi ushobora gukomeza kuvuga verisiyo ya 3.x mu gihe ukimuka.
 
-```text
-jenkins-script-library/
-├── src/
-│   ├── main/groovy/            # Main source code
-│   │   └── com/github/thomasvincent/jenkinsscripts/
-│   │       ├── cloud/          # Cloud provider integrations
-│   │       ├── config/         # Configuration management
-│   │       ├── helm/           # Helm management
-│   │       ├── jobs/           # Job management
-│   │       ├── nodes/          # Node management
-│   │       ├── scripts/        # Command-line script entry points
-│   │       ├── security/       # Security utilities
-│   │       └── util/           # Common utilities
-│   └── test/groovy/            # Unit tests
-├── build.gradle                # Gradle build configuration
-├── config/                     # Configuration files
-│   └── codenarc/               # CodeNarc rules for code quality
-├── gradle/wrapper/            # Gradle wrapper files
-├── gradlew                     # Gradle wrapper script
-├── LICENSE                     # MIT License
-├── README.md                   # This file
-└── SECURITY.md                 # Security policy
-```
+## Gutangira vuba
 
-## Gushyiraho
-
-Iri soko ry'ibikoresho rishobora gukoreshwa mu buryo bubiri:
-
-1. **Nk'igikenerwa mu mushinga wawe wa Gradle/Maven**:
-
-   ```groovy
-   // In your build.gradle
-   dependencies {
-       implementation 'com.github.thomasvincent:jenkins-script-library:1.0.0'
-   }
-   ```
-
-2. **Nka script zihariye zo gukoresha mu buryo butaziguye muri Jenkins**:
-
-   Script ziri muri `src/com/github/thomasvincent/jenkinsscripts/scripts/` zishobora gukoreshwa mu buryo butaziguye muri Jenkins Script Console cyangwa binyuze muri Jenkins CLI.
-
-## Uko bikoreshwa
-
-### Script zikoreshwa ku murongo w'amategeko
-
-Script zose zikoreshwa ku murongo w'amategeko zishyigikira ihitamo `--help` kugira ngo zerekane amakuru y'uko zikoreshwa.
-
-#### Gucunga imirimo
-
-##### Gusukura imirimo
-
-```bash
-# Clean build history for a job with limit of 50 builds and reset build number
-groovy CleanBuildHistory.groovy --limit 50 --reset my-jenkins-job
-```
-
-##### Gufungura/gufunga imirimo
-
-```bash
-# Disable a specific job
-groovy DisableJobs.groovy my-jenkins-job
-
-# Disable all buildable jobs
-groovy DisableJobs.groovy --all
-
-# Enable a specific job
-groovy EnableJobs.groovy my-jenkins-job
-```
-
-##### Kwimura imirimo
-
-Kwimurira imirimo ku yindi kontorola ntibishoboka.
-
-##### Gukora inyandikorugero z'imirimo
-
-```bash
-# Create a job from a template
-groovy CreateJobFromTemplate.groovy --template-job template-job --target-job new-job --params-file params.json
-```
-
-##### Gukora Pipeline
+1. Muri **Manage Jenkins > System > Global Trusted Pipeline Libraries**, ongeraho isomero ryitwa `jenkins-script-library` rifite URL ya Git `https://github.com/somethingwithproof/jenkins-script-library.git` na verisiyo y'ibanze `main`.
+2. Koresha iyi Pipeline. Iguha raporo ya mbere y'ubuzima kandi ntihindura igenamiterere na rimwe rya controller.
 
 ```groovy
-// Generate a Jenkinsfile from template
-generatePipeline(
-    template: 'templates/basic-pipeline.jenkinsfile',
-    parameters: [project: 'my-app'],
-    destination: 'Jenkinsfile'
-)
+@Library('jenkins-script-library') _
+
+pipeline {
+    agent any
+    stages {
+        stage('Controller health') {
+            steps {
+                script {
+                    def java = auditJavaRuntimes(warnDays: 180)
+                    java.runtimes.each { echo "${it.node}: Java ${it.version} is ${it.status}" }
+
+                    def sbom = controllerSbom()
+                    echo "${sbom.components} plugins, published advisories: ${sbom.vulnerabilities}"
+                    if (!sbom.warningsAvailable) {
+                        echo 'No update site data yet, so advisories may be missing'
+                    }
+                }
+            }
+        }
+    }
+}
 ```
 
-##### Isesengura ry'imirimo
+Build ibika urutonde rwuzuye nka `jenkins-controller.cdx.json`.
 
-```bash
-# Analyze job health
-groovy AnalyzeJobHealth.groovy --job my-jenkins-job
+> [!IMPORTANT]
+> Kuri ubu, koresha `main` cyangwa SHA ya commit. Tag ya `v1.0.0` ifite intambwe 7 gusa kuri 18 kandi nta na kimwe mu bintu byateguriwe 2027 ifite.
 
-# Analyze pipeline performance
-groovy AnalyzePipelinePerformance.groovy --job my-pipeline-job --builds 10
+## Ibyo ushobora gukora
 
-# Audit job configurations
-groovy AuditJobConfigurations.groovy --pattern "*.xml" --output audit-report.json
-```
+- **Rinda controller**: igenzura ry'umutekano, kugenzura niba plugin zitandukanye na manifest, no gushakisha intege nke z'umutekano hashingiwe ku matangazo y'umutekano ya Jenkins ubwayo.
+- **Garura ufite icyizere**: backup z'igenamiterere ry'ibanze, credential, abakoresha, job, node na plugin, kugarura ibyatoranyijwe ubanje kubireba, na kopi za buri dosiye igarura risimbuye.
+- **Gabanya ikiguzi cya cloud**: igereranya ry'ikiguzi, ingengo y'imari n'igabanya, hamwe na `provisionSpot` yo gusaba ubushobozi bushobora guhagarikwa na `withSpotAgent` yo gukoresha build gusa kuri agent byagenzuwe ko zishobora guhagarikwa.
+- **Cunga ubwinshi bwa job**: kora job uhereye ku nyandikorugero, uzikoporore, uzibike mu bubiko, uzigenzure kandi uzihagarike, unashake dependency zizenguruka (circular).
+- **Ihutisha pipeline**: igihe cya buri cyiciro, ahatinda, imigendekere n'ibidasanzwe, n'ibisohoka bya Prometheus ku bihe wanditse.
+- **Ohereza ukoresheje Helm**: kora lint kandi wohereze chart ukoresheje argument zagenzuwe kandi zakorewe escape ya shell.
+- **Garura agent**: igenzura ry'ubuzima rikorwa inshuro imwe rishobora kongera guhuza agent zitari ku murongo, nta thread zikorera inyuma.
 
-#### Gucunga node
+### Imbibi zizwi
 
-##### Kugaragaza urutonde rwa node
+- **Credential**: gukurikirana imyaka yazo, gutahura aho zikoreshwa no kuzisimbuza (rotation) ntibirakorwa. `rotate`, `unused` na `compliance` bihagarara bitanga ikosa. Herekanwa gusa credential za sisitemu (system) ziri muri global domain; credential za folder n'izo mu zindi domain ntizirimo.
+- **Ikiguzi**: imibare ni igereranya ritanonosoye rishingiye ku biciro byashyizwemo bya AWS, Azure, Google Cloud na Kubernetes. Optimizer itegura impinduka ariko ntizishyira mu bikorwa.
+- **Backup**: amateka ya build n'igenamiterere rusange rya nyinshi muri plugin ntibirimo. Backup isanzwe ishobora gukoreshwa mu gufungura (decrypt) credential zawe, bityo yirinde nk'ijambo ry'ibanga. Restore ihita yandika keretse usabye preview.
+- **Helm**: shyira agaciro k'ibanga muri dosiye ya values. `setValues` zigaragara muri log ya build nk'igice cya command. Dry run yandika byuzuye muri log ya build Secret zasobanuwe nka Helm hook.
 
-```bash
-# List all slave nodes
-groovy ListSlaveNodes.groovy --all
+## Byageragejwe kuri Jenkins nyayo
 
-# List a specific slave node with detailed information
-groovy ListSlaveNodes.groovy my-slave-node
+Jenkins ikoresha amasomero asangiwe ikoresheje Groovy 2.4 yayo, bityo code ikora compile muri build ishobora kunanirwa kuri controller. Ni yo mpamvu buri pull request ijya kuri `main` igeragerezwa kuri controller ya Jenkins ikora kuri Java 25, hamwe na unit tests kuri Java 21 na 25.
 
-# List cloud-based nodes
-groovy ListCloudNodes.groovy --cloud-type aws
-```
+## Inyandiko
 
-##### Ibikorwa kuri node
+Inyandiko zirambuye ziri mu Cyongereza.
 
-```bash
-# Start all offline slave nodes
-groovy StartOfflineSlaveNodes.groovy --all
-
-# Start a specific offline slave node
-groovy StartOfflineSlaveNodes.groovy my-slave-node
-```
-
-#### Gucunga abatanga serivisi za Cloud
-
-##### Gucunga AWS
-
-```bash
-# List EC2 instances used as Jenkins agents
-groovy ManageEC2Agents.groovy --list
-
-# Provision a new EC2 instance from template
-groovy ManageEC2Agents.groovy --provision --template "my-ec2-template"
-
-# Terminate an EC2 instance
-groovy ManageEC2Agents.groovy --terminate --instance-id i-1234567890abcdef0
-```
-
-##### Gucunga Azure
-
-```bash
-# List Azure VMs used as Jenkins agents
-groovy ManageAzureVMAgents.groovy --list
-
-# Provision a new Azure VM from template
-groovy ManageAzureVMAgents.groovy --provision --template "my-azure-template"
-
-# Clean up an Azure VM
-groovy ManageAzureVMAgents.groovy --cleanup --node-name azure-agent-01
-```
-
-##### Gucunga Kubernetes
-
-```bash
-# List Kubernetes pods used as Jenkins agents
-groovy ManageKubernetesAgents.groovy --list
-
-# Provision a new Kubernetes pod from template
-groovy ManageKubernetesAgents.groovy --provision --template "my-k8s-template"
-
-# Delete a Kubernetes pod
-groovy ManageKubernetesAgents.groovy --delete --pod-name k8s-agent-xyz123
-```
-
-#### Gucunga urugero rwa Jenkins
-
-##### Ubuzima bwa sisitemu n'umutekano
-
-```bash
-# Perform a Jenkins instance health check
-groovy JenkinsInstanceHealthCheck.groovy
-
-# Audit Jenkins security settings
-groovy AuditJenkinsSecurity.groovy --detailed
-
-# Scan for security vulnerabilities
-groovy SecurityVulnerabilityScan.groovy --critical-only
-```
-
-##### Gucunga igenamiterere
-
-```bash
-# Backup Jenkins configuration
-groovy BackupJenkinsConfig.groovy --output jenkins-backup.tar.gz
-
-# Optimize agent resources
-groovy OptimizeAgentResources.groovy --reclaim-idle
-
-# Optimize job scheduling
-groovy OptimizeJobScheduling.groovy --balance-load
-```
-
-### API yo muri porogaramu
-
-Iri soko ry'ibikoresho ritanga kandi API yo muri porogaramu yo gukoresha muri script zawe za Groovy:
-
-#### Gucunga imirimo
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.jobs.JobCleaner
-import com.github.thomasvincent.jenkinsscripts.jobs.JobTemplate
-import jenkins.model.Jenkins
-
-// Clean build history for a job
-def jenkins = Jenkins.get()
-def cleaner = new JobCleaner(jenkins, "my-job", true, 100)
-cleaner.clean()
-
-// Create a job from a template
-def template = new JobTemplate(
-    jenkins: jenkins,
-    templateJobName: "template-job",
-    parameters: [
-        'PROJECT_NAME': 'frontend-app',
-        'GIT_URL': 'https://github.com/myorg/frontend-app.git'
-    ]
-)
-template.applyTemplate("new-job")
-```
-
-#### Gucunga Cloud
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.cloud.AWSNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.AzureNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.KubernetesNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.OracleCloudNodeManager
-import jenkins.model.Jenkins
-
-// Manage EC2 instances
-def awsManager = new AWSNodeManager(Jenkins.get())
-def templates = awsManager.getEC2Templates()
-def nodes = awsManager.getEC2Nodes()
-awsManager.provisionNewInstance("my-ec2-template")
-
-// Manage Azure VMs
-def azureManager = new AzureNodeManager(Jenkins.get())
-def azureNodes = azureManager.getAzureNodesInfo()
-azureManager.provisionNewVM("my-azure-template")
-
-// Manage Kubernetes agents
-def k8sManager = new KubernetesNodeManager(Jenkins.get())
-def k8sNodes = k8sManager.getKubernetesNodes()
-k8sManager.provisionNewPod("my-k8s-template")
-
-// Manage Oracle Cloud instances
-def ociManager = new OracleCloudNodeManager(Jenkins.get())
-def ociNodes = ociManager.getOCIComputeInstances()
-ociManager.provisionNewInstance("my-oci-template")
-
-```
-
-## Iterambere
-
-### Kubaka umushinga
-
-```bash
-./gradlew build
-```
-
-### Gukora amagerageza
-
-```bash
-# Run unit tests
-./gradlew test
-
-# Run all tests
-./gradlew check
-```
-
-> **Icyitonderwa**: Hari ikibazo kizwi ku gikenerwa gakondo cya JFFI (jffi-1.2.17-native.jar) gishobora gutera amagerageza gutsindwa. Nuhura na cyo, ushobora gusimbuka amagerageza ukoresheje:
->
-> ```bash
-> ./gradlew build -x test
-> ```
->
-> Amagerageza ya GitHub Actions ubu ateguwe gusimbuka amagerageza atera ibibazo.
-
-#### Urubuga rw'igerageza rwa Docker
-
-[`java25`](../../../Dockerfile.test) → `eclipse-temurin:25-jdk`
-
-[`java21`](../../../Dockerfile.test) → `eclipse-temurin:21-jdk`
-
-```sh
-docker compose -f docker-compose.test.yml run --rm java25
-docker compose -f docker-compose.test.yml run --rm java21
-```
-
-### Ubwiza bwa kode
-
-Uyu mushinga ukoresha CodeNarc mu kugenzura ubwiza bwa kode ya Groovy:
-
-```bash
-./gradlew codenarcMain codenarcTest
-```
-
-## Ihuza rya Cloud riboneka
-
-Iri soko ry'ibikoresho rishyigikira abatanga serivisi za cloud bakurikira:
-
-- **AWS EC2**: Gucunga ingero za EC2 nk'abakozi (agents) ba Jenkins
-- **Azure VMs**: Gucunga imashini nyabugenge z'ikoranabuhanga (VMs) za Azure nk'abakozi (agents) ba Jenkins
-- **Kubernetes**: Gucunga pod za Kubernetes nk'abakozi (agents) ba Jenkins
-- **Oracle Cloud**: Gucunga ingero za Oracle Cloud Infrastructure (OCI) nk'abakozi (agents) ba Jenkins
-
-## Ibiranga biri imbere
-
-- **Ihuza rya Google Cloud**: Gucunga abakozi (agents) ba Jenkins kuri Google Cloud Platform
-- **Gushyigikira AWS ECS/Fargate**: Gushyigikira abakozi (agents) bashingiye kuri container muri AWS
-- **Gucunga Jenkins nyinshi**: Ibikoresho byatejwe imbere byo gucunga ingero nyinshi za Jenkins
-- **Kwimura hagati ya Cloud**: Ibikoresho byo kwimura abakozi (agents) hagati y'abatanga serivisi za cloud
+- [Intambwe zose za Pipeline](../../../README.md#shared-library-pipeline-steps-vars)
+- [Script za console](../../../docs/scripts.md)
+- [Ubuyobozi kuri supply chain](../../../docs/supply-chain.md)
+- [Kubaka no kugerageza](../../../docs/testing.md)
+- [Ubuyobozi bwo kuvugurura](../../../docs/upgrading.md)
+- [Urutonde rw'impinduka](../../../CHANGELOG.md)
 
 ## Gutanga umusanzu
 

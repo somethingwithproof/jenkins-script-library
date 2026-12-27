@@ -16,7 +16,7 @@ node {
   assert metrics.jobName == 'pipe-a' && metrics.summary.totalBuilds >= 1
   assert audit.summary.critical > 0
   assert costs.providers != null && costs.totalCost.monthly == 0
-  assert credentials.summary.totalCredentials >= 1 && credentials.compliance.overall instanceof String
+  assert credentials.summary.totalCredentials >= 1 && credentials.summary.byType.PASSWORD >= 1
   assert healing.totalAttempts == 0
   // The exporter lives in the controller's memory, so a restart starts it afresh.
   assert exportPrometheusMetrics().contains('jenkins_pipeline_builds_total 0')
