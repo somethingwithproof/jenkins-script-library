@@ -8,19 +8,27 @@ def runs = [:]
 new File('/repo/steps').listFiles().findAll { it.name.endsWith('.jenkinsfile') }.sort { it.name }.each { file ->
     String name = 'step-' + (file.name - '.jenkinsfile')
     def job = j.getItem(name) ?: j.createProject(WorkflowJob, name)
-    // Not sandboxed: these steps administer the controller, as a trusted global library does.
-    job.definition = new CpsFlowDefinition(file.text, false)
+    // Most steps administer the controller, so their tests run unsandboxed. A test that checks what
+    // any job author can reach has .sandbox in its name.
+    job.definition = new CpsFlowDefinition(file.text, name.endsWith('.sandbox'))
     job.save()
     runs[name] = job
 }
 // One at a time: several of the steps read or change controller-wide state.
 runs.each { name, job ->
     def run
+    // A test with .optin in its name needs what an administrator would set when Jenkins starts.
+    String property = 'com.github.thomasvincent.jenkinsscripts.allowControllerFilesInBuilds'
     try {
+        if (name.contains('.optin')) {
+            System.setProperty(property, 'true')
+        }
         run = job.scheduleBuild2(0).get(180, java.util.concurrent.TimeUnit.SECONDS)
     } catch (Exception e) {
         println "FAIL ${name}: ${e.class.simpleName}"
         return
+    } finally {
+        System.clearProperty(property)
     }
     if (run.result.toString() == 'SUCCESS') {
         println "PASS ${name}"

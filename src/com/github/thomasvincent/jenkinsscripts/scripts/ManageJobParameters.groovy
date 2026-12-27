@@ -27,6 +27,7 @@
  */
 package com.github.thomasvincent.jenkinsscripts.scripts
 
+import com.github.thomasvincent.jenkinsscripts.util.ControllerFileAccess
 import com.github.thomasvincent.jenkinsscripts.jobs.JobParameterManager
 import com.github.thomasvincent.jenkinsscripts.jobs.ParameterUsage
 import com.github.thomasvincent.jenkinsscripts.jobs.ParameterStandard
@@ -135,7 +136,7 @@ def manager = new JobParameterManager(jenkins)
 // Load standards from file if specified
 if (options.sf) {
     try {
-        File standardsFile = new File(options.sf)
+        File standardsFile = ControllerFileAccess.file(options.sf)
         if (standardsFile.exists()) {
             def standards = new JsonSlurper().parse(standardsFile)
 
@@ -185,7 +186,7 @@ if (options.i) {
         String json = JsonOutput.prettyPrint(JsonOutput.toJson(inventoryMap))
 
         if (outputFile) {
-            new File(outputFile).text = json
+            ControllerFileAccess.file(outputFile).text = json
             println "Inventory saved to ${outputFile}"
         } else {
             println json
@@ -225,7 +226,7 @@ if (options.i) {
         String reportText = sb.toString()
 
         if (outputFile) {
-            new File(outputFile).text = reportText
+            ControllerFileAccess.file(outputFile).text = reportText
             println "Inventory saved to ${outputFile}"
         } else {
             println reportText
@@ -275,7 +276,7 @@ if (options.i) {
         }
 
         String json = JsonOutput.prettyPrint(JsonOutput.toJson(standardsMap))
-        new File(outputFile).text = json
+        ControllerFileAccess.file(outputFile).text = json
         println "All parameter standards saved to ${outputFile}"
     }
 } else if (options.s) {

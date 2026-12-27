@@ -28,6 +28,7 @@
 package com.github.thomasvincent.jenkinsscripts.config
 
 import com.cloudbees.groovy.cps.NonCPS
+import com.github.thomasvincent.jenkinsscripts.util.ControllerFileAccess
 
 import jenkins.model.Jenkins
 import java.nio.file.Files
@@ -45,7 +46,8 @@ import java.util.zip.ZipOutputStream
  * Jenkins configuration backup utility.
  *
  * Backs up key Jenkins configuration files with support for compression
- * and backup rotation. Uses fluent API for easy configuration.
+ * and backup rotation. Uses fluent API for easy configuration. {@link ControllerFileAccess} decides
+ * who may create one.
  *
  * @author Thomas Vincent
  * @since 1.0
@@ -78,6 +80,7 @@ class JenkinsConfigBackup {
      * ```
      */
     JenkinsConfigBackup(Jenkins jenkins) {
+        ControllerFileAccess.require()
         this.jenkins = jenkins
         this.configFiles = DEFAULT_CONFIG_FILES
     }

@@ -27,6 +27,7 @@
  */
 package com.github.thomasvincent.jenkinsscripts.scripts
 
+import com.github.thomasvincent.jenkinsscripts.util.ControllerFileAccess
 import com.github.thomasvincent.jenkinsscripts.jobs.JobDependencyManager
 import com.github.thomasvincent.jenkinsscripts.jobs.JobDependencyGraph
 import com.github.thomasvincent.jenkinsscripts.jobs.CompleteDependencyGraph
@@ -191,7 +192,7 @@ if (options.j) {
     }
 
     if (outputFile) {
-        new File(outputFile).text = orphanedJobs.join('\n')
+        ControllerFileAccess.file(outputFile).text = orphanedJobs.join('\n')
         println "\nOrphaned jobs list saved to ${outputFile}"
     }
 } else if (options.c) {
@@ -210,7 +211,7 @@ if (options.j) {
     }
 
     if (outputFile) {
-        new File(outputFile).withWriter { writer ->
+        ControllerFileAccess.file(outputFile).withWriter { writer ->
             cycles.eachWithIndex { cycle, index ->
                 writer.writeLine("${index + 1}. ${cycle.join(' → ')} → ${cycle[0]}")
             }
@@ -225,7 +226,7 @@ if (options.j) {
     String dotContent = completeGraph.toDotFormat()
 
     if (outputFile) {
-        new File(outputFile).text = dotContent
+        ControllerFileAccess.file(outputFile).text = dotContent
         println "Dependency diagram saved in DOT format to ${outputFile}"
         println "You can visualize this diagram using tools like Graphviz:"
         println "  dot -Tpng ${outputFile} -o dependencies.png"

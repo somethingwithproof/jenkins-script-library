@@ -56,6 +56,17 @@ Pipeline suspension. The caller decides whether drift fails the build.
 the controller's plugins and the archived artifacts of a build. See
 [docs/supply-chain.md](../docs/supply-chain.md).
 
+`backupJenkinsConfig` works in builds only after an administrator starts Jenkins with this Java option:
+
+```
+-Dcom.github.thomasvincent.jenkinsscripts.allowControllerFilesInBuilds=true
+```
+
+A build normally runs as the SYSTEM user, whoever wrote its Jenkinsfile, so a permission check does
+not hold it back. The option lets every job author on the controller back up and restore its
+configuration, credentials included, and read or replace files and job configurations. Set it only
+if you would trust all of them with that. Otherwise run `BackupJenkinsConfig` in the script console.
+
 Use `destination` for the exact controller-side ZIP filename or new uncompressed
 directory. Use `destinationDir` to create a uniquely named backup inside a parent
 directory, including a parent that does not exist yet. With neither option, backups

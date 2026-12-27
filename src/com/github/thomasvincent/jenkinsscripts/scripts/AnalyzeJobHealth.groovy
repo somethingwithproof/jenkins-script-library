@@ -27,6 +27,7 @@
  */
 package com.github.thomasvincent.jenkinsscripts.scripts
 
+import com.github.thomasvincent.jenkinsscripts.util.ControllerFileAccess
 import com.github.thomasvincent.jenkinsscripts.jobs.JobHealthAnalyzer
 import com.github.thomasvincent.jenkinsscripts.jobs.JobHealthReport
 import jenkins.model.Jenkins
@@ -198,7 +199,7 @@ void outputReport(JobHealthReport report, boolean jsonFormat, String outputFile)
     }
 
     if (outputFile) {
-        new File(outputFile).text = output
+        ControllerFileAccess.file(outputFile).text = output
         println "Report saved to ${outputFile}"
     } else {
         println output
@@ -249,7 +250,7 @@ void outputReports(List<JobHealthReport> reports, boolean jsonFormat, String out
     }
 
     if (outputFile) {
-        new File(outputFile).text = output
+        ControllerFileAccess.file(outputFile).text = output
         println "Report saved to ${outputFile}"
     } else {
         println output
@@ -322,7 +323,7 @@ void outputSummary(List<JobHealthReport> reports, boolean jsonFormat, String out
     }
 
     if (outputFile) {
-        new File(outputFile).text = output
+        ControllerFileAccess.file(outputFile).text = output
         println "Summary saved to ${outputFile}"
     } else {
         println output

@@ -27,6 +27,7 @@
  */
 package com.github.thomasvincent.jenkinsscripts.scripts
 
+import com.github.thomasvincent.jenkinsscripts.util.ControllerFileAccess
 import com.github.thomasvincent.jenkinsscripts.jobs.JobConfigAuditor
 import com.github.thomasvincent.jenkinsscripts.jobs.JobAuditReport
 import com.github.thomasvincent.jenkinsscripts.jobs.ConfigIssue
@@ -161,7 +162,7 @@ if (options.j) {
             String json = JsonOutput.prettyPrint(JsonOutput.toJson(reportMap))
 
             if (outputFile) {
-                new File(outputFile).text = json
+                ControllerFileAccess.file(outputFile).text = json
                 println "Report saved to ${outputFile}"
             } else {
                 println json
@@ -170,7 +171,7 @@ if (options.j) {
             String reportText = report.generateReport()
 
             if (outputFile) {
-                new File(outputFile).text = reportText
+                ControllerFileAccess.file(outputFile).text = reportText
                 println "Report saved to ${outputFile}"
             } else {
                 println reportText
@@ -211,7 +212,7 @@ if (options.j) {
         String json = JsonOutput.prettyPrint(JsonOutput.toJson(reportsMap))
 
         if (outputFile) {
-            new File(outputFile).text = json
+            ControllerFileAccess.file(outputFile).text = json
             println "Report saved to ${outputFile}"
         } else {
             println json
@@ -240,7 +241,7 @@ if (options.j) {
         String reportText = sb.toString()
 
         if (outputFile) {
-            new File(outputFile).text = reportText
+            ControllerFileAccess.file(outputFile).text = reportText
             println "Report saved to ${outputFile}"
         } else {
             println reportText
@@ -269,7 +270,7 @@ if (options.j) {
         String json = JsonOutput.prettyPrint(JsonOutput.toJson(reportMap))
 
         if (outputFile) {
-            new File(outputFile).text = json
+            ControllerFileAccess.file(outputFile).text = json
             println "Compliance report saved to ${outputFile}"
         } else {
             println json
@@ -278,7 +279,7 @@ if (options.j) {
         String reportText = report.generateReport()
 
         if (outputFile) {
-            new File(outputFile).text = reportText
+            ControllerFileAccess.file(outputFile).text = reportText
             println "Compliance report saved to ${outputFile}"
         } else {
             println reportText
@@ -320,7 +321,7 @@ if (options.j) {
         String json = JsonOutput.prettyPrint(JsonOutput.toJson(issuesMap))
 
         if (outputFile) {
-            new File(outputFile).text = json
+            ControllerFileAccess.file(outputFile).text = json
             println "Report saved to ${outputFile}"
         } else {
             println json
@@ -345,7 +346,7 @@ if (options.j) {
         String reportText = sb.toString()
 
         if (outputFile) {
-            new File(outputFile).text = reportText
+            ControllerFileAccess.file(outputFile).text = reportText
             println "Report saved to ${outputFile}"
         } else {
             println reportText

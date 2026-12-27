@@ -22,6 +22,7 @@ public class PipelineLibraryTest {
     @Rule public final RealJenkinsRule controller = new RealJenkinsRule()
         .withWar(new File(System.getProperty("jth.jenkins-war.path")))
         .includeTestClasspathPlugins(false)
+        .javaOptions("-Dcom.github.thomasvincent.jenkinsscripts.allowControllerFilesInBuilds=true")
         .javaOptions("-Dhudson.plugins.git.GitSCM.ALLOW_LOCAL_CHECKOUT=true")
         .javaOptions("-Dorg.jenkinsci.plugins.workflow.support.pickles.ExecutorPickle.timeoutForNodeMillis=1500")
         .withTimeout(180);

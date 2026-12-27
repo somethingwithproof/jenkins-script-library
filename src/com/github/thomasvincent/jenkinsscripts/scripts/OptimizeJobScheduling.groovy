@@ -27,6 +27,7 @@
  */
 package com.github.thomasvincent.jenkinsscripts.scripts
 
+import com.github.thomasvincent.jenkinsscripts.util.ControllerFileAccess
 import com.github.thomasvincent.jenkinsscripts.jobs.JobScheduler
 import com.github.thomasvincent.jenkinsscripts.jobs.ThrottleConfig
 import com.github.thomasvincent.jenkinsscripts.jobs.QueueAnalysisReport
@@ -139,7 +140,7 @@ if (options.a) {
         String json = JsonOutput.prettyPrint(JsonOutput.toJson(reportMap))
 
         if (outputFile) {
-            new File(outputFile).text = json
+            ControllerFileAccess.file(outputFile).text = json
             println "Analysis saved to ${outputFile}"
         } else {
             println json
@@ -148,7 +149,7 @@ if (options.a) {
         String reportText = report.generateReport()
 
         if (outputFile) {
-            new File(outputFile).text = reportText
+            ControllerFileAccess.file(outputFile).text = reportText
             println "Analysis saved to ${outputFile}"
         } else {
             println reportText
@@ -216,7 +217,7 @@ if (options.a) {
         String json = JsonOutput.prettyPrint(JsonOutput.toJson(recommendations))
 
         if (outputFile) {
-            new File(outputFile).text = json
+            ControllerFileAccess.file(outputFile).text = json
             println "Recommendations saved to ${outputFile}"
         } else {
             println json
@@ -236,7 +237,7 @@ if (options.a) {
         String recommendationsText = sb.toString()
 
         if (outputFile) {
-            new File(outputFile).text = recommendationsText
+            ControllerFileAccess.file(outputFile).text = recommendationsText
             println "Recommendations saved to ${outputFile}"
         } else {
             println recommendationsText
@@ -274,7 +275,7 @@ if (options.a) {
         String json = JsonOutput.prettyPrint(JsonOutput.toJson(throttlesMap))
 
         if (outputFile) {
-            new File(outputFile).text = json
+            ControllerFileAccess.file(outputFile).text = json
             println "Throttle settings saved to ${outputFile}"
         } else {
             println json
@@ -312,7 +313,7 @@ if (options.a) {
         String throttlesText = sb.toString()
 
         if (outputFile) {
-            new File(outputFile).text = throttlesText
+            ControllerFileAccess.file(outputFile).text = throttlesText
             println "Throttle settings saved to ${outputFile}"
         } else {
             println throttlesText

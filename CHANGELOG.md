@@ -18,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Helm 4 is the default Helm version. Dry runs pass `--dry-run=client`.
 - `SecurityVulnerabilityScan` reports advisories from the Jenkins update sites and judges Java versions by the Jenkins support policy.
 - CodeNarc fails the build on new violations in the library code.
+- `backupJenkinsConfig`, `JenkinsConfigBackup`, `JobTemplate`, `JobArchivalManager`, `JobMigrator` and other code that reads or writes controller files or whole job configurations need an administrator, and work in builds only after an administrator opts in. See [docs/upgrading.md](docs/upgrading.md).
 - Guides moved to `docs/`.
 - `rotateCredentials` and `ManageCredentials` only list credentials by type. Rotation, finding unused credentials and compliance checks fail with a "not implemented" error.
 

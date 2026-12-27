@@ -27,6 +27,7 @@
 
 package com.github.thomasvincent.jenkinsscripts.jobs
 
+import com.github.thomasvincent.jenkinsscripts.util.ControllerFileAccess
 import com.cloudbees.groovy.cps.NonCPS
 import jenkins.model.Jenkins
 import hudson.model.Job
@@ -478,6 +479,7 @@ class JobParameterManager {
      */
     @NonCPS
     int renameParameter(String oldName, String newName, String pattern = null) {
+        ControllerFileAccess.require()
         oldName = ValidationUtils.requireNonEmpty(oldName, "Old parameter name")
         newName = ValidationUtils.requireNonEmpty(newName, "New parameter name")
 
@@ -590,6 +592,7 @@ class JobParameterManager {
      */
     @NonCPS
     private String getJobXml(Job job) {
+        ControllerFileAccess.require()
         ByteArrayOutputStream outputStream = new ByteArrayOutputStream()
         job.writeConfigDotXml(outputStream)
         return outputStream.toString("UTF-8")
@@ -603,6 +606,7 @@ class JobParameterManager {
      */
     @NonCPS
     private void updateJobFromXml(Job job, String xml) {
+        ControllerFileAccess.require()
         ByteArrayInputStream inputStream = new ByteArrayInputStream(xml.getBytes("UTF-8"))
         job.updateByXml(inputStream)
     }

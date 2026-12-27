@@ -85,7 +85,7 @@ Some limits are worth knowing up front:
 
 - **Credentials:** `rotateCredentials` and `ManageCredentials` list the system credentials in the global domain by type. They leave out folder credentials and other domains, and age tracking, usage detection and rotation are not implemented yet. Rotation, unused-credential and compliance checks stop with an error, so they never report a result they cannot know. Listing needs the Credentials/View permission.
 - **Costs:** figures are rough estimates from built-in prices for AWS, Azure, Google Cloud and Kubernetes. The optimizer plans changes but does not apply them.
-- **Backups:** build history and the global settings of most plugins are not included. A default backup holds the credentials and the keys that decrypt them, so store it like a password. A restore writes to the controller at once unless you ask for a preview (`dryRun: true` or `--dry-run`) or a contents listing (`listContents: true` or `--list-contents`).
+- **Backups:** build history and the global settings of most plugins are not included. A default backup holds the credentials and the keys that decrypt them, so store it like a password. A restore writes to the controller at once unless you ask for a preview (`dryRun: true` or `--dry-run`) or a contents listing (`listContents: true` or `--list-contents`). Builds cannot back up or restore unless an administrator [allows it](vars/README.md#controller-administration).
 - **Helm:** pass sensitive values in a values file. `setValues` appear in the build log as part of the command. A dry run prints any Secret defined as a Helm hook in full, so do not dry-run such a chart where others can read the log.
 
 See also [cloud provider support](#cloud-provider-support).
@@ -160,7 +160,7 @@ Every `vars/<step>.groovy` file has a matching `vars/<step>.txt` help file rende
 | `auditPlugins` | Trusted controller | Inspect installed plugins and compare against a manifest | `expected` (manifest text; returns `drift`, `missing`, `extra`, `mismatched`) |
 | `auditSecurity` | Trusted controller | Audit controller security settings and optionally archive HTML report | `archive` (default `true`), `failOnCritical`, `emailReport` |
 | `buildProvenance` | Trusted controller + agent workspace | Write unsigned SLSA v1 provenance for artifacts the build has archived | `includes`, `excludes`, `file`, `archive` (default `true`), `sourceUri`, `sourceCommit` |
-| `backupJenkinsConfig` | Trusted controller | Create controller backups and preview or apply selective restores | `destination` or `destinationDir`, `includeJobs`, `includePlugins`, `includeNodes`, `compress`, `archive`; `.restore(backupFile:, files:, dryRun:, listContents:)` |
+| `backupJenkinsConfig` | Trusted controller | Create controller backups and preview or apply selective restores, after an administrator [opts in](vars/README.md#controller-administration) | `destination` or `destinationDir`, `includeJobs`, `includePlugins`, `includeNodes`, `compress`, `archive`; `.restore(backupFile:, files:, dryRun:, listContents:)` |
 | `cloudInventory` | Trusted controller | List configured clouds and their cloud agents, with online state | No parameters; returns `[clouds: [...], agents: [...]]` |
 | `controllerSbom` | Trusted controller + agent workspace | Write a CycloneDX SBOM of core and plugins with published advisories | `file`, `archive` (default `true`), `specVersion` (default `'1.7'`); returns `components`, `vulnerabilities`, `warningsAvailable` |
 | `disableJobs` | Trusted controller | Disable a job, regex-matched jobs, or jobs in a folder | `jobName`, `pattern`, `folderPath`, `dryRun`, `recursive` |
@@ -398,6 +398,8 @@ groovy OptimizeJobScheduling.groovy --recommendations
 ## Programmatic Groovy API
 
 The packaged classes under `src/com/github/thomasvincent/jenkinsscripts/` can be imported directly in Jenkins Script Console scripts, init hooks, or custom Groovy tooling.
+
+`JenkinsConfigBackup`, `JobTemplate`, `JobArchivalManager`, `JobMigrator`, `JobConfigAuditor` and `JobParameterManager.renameParameter()` use controller files or whole job configurations, so they need an administrator. Code that runs as SYSTEM, such as a build or an init hook, needs the [opt-in](vars/README.md#controller-administration).
 
 ### Jobs and Dependencies
 

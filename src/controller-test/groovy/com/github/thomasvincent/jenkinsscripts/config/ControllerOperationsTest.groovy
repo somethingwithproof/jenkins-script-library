@@ -3,6 +3,11 @@
 package com.github.thomasvincent.jenkinsscripts.config
 
 import com.github.thomasvincent.jenkinsscripts.jobs.JobMigrator
+import hudson.model.User
+import hudson.security.ACL
+import hudson.security.ACLContext
+import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -14,6 +19,18 @@ import static org.junit.Assert.*
 class ControllerOperationsTest {
     @Rule public JenkinsRule controller = new JenkinsRule()
     @Rule public TemporaryFolder backups = new TemporaryFolder()
+
+    private ACLContext administrator
+
+    // The harness runs tests as the system user, which these tools refuse as they refuse builds.
+    @Before void actAsAdministrator() {
+        controller.jenkins.securityRealm = controller.createDummySecurityRealm()
+        administrator = ACL.as(User.getById('admin', true))
+    }
+
+    @After void stopActing() {
+        administrator.close()
+    }
 
     private Object script(String file, List<String> arguments, StringWriter output) {
         def binding = new Binding(args: arguments as String[], out: new PrintWriter(output, true))

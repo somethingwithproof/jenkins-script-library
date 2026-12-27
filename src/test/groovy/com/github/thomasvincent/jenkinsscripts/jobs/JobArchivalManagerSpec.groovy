@@ -11,14 +11,19 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 import jenkins.model.Jenkins
+import org.mockito.MockedStatic
+import org.mockito.Mockito
 import spock.lang.Specification
 
 class JobArchivalManagerSpec extends Specification {
 
     private File archiveDir
     private TimeZone originalZone
+    private MockedStatic<Jenkins> controller
 
     def setup() {
+        controller = Mockito.mockStatic(Jenkins)
+        controller.when { Jenkins.get() }.thenReturn(Mockito.mock(Jenkins))
         archiveDir = Files.createTempDirectory('job-archives-').toFile()
         // A zone with a non-zero offset, so the offset and wall-clock fields are really exercised.
         originalZone = TimeZone.getDefault()
@@ -26,6 +31,7 @@ class JobArchivalManagerSpec extends Specification {
     }
 
     def cleanup() {
+        controller.close()
         TimeZone.setDefault(originalZone)
         archiveDir.deleteDir()
     }

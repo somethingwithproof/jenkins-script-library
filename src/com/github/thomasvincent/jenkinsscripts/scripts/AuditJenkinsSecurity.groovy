@@ -28,6 +28,7 @@
 
 package com.github.thomasvincent.jenkinsscripts.scripts
 
+import com.github.thomasvincent.jenkinsscripts.util.ControllerFileAccess
 import com.github.thomasvincent.jenkinsscripts.security.JenkinsSecurityAuditor
 import jenkins.model.Jenkins
 import com.github.thomasvincent.jenkinsscripts.util.CliBuilder
@@ -103,7 +104,7 @@ switch (format.toLowerCase()) {
     case 'html':
         def report = auditor.generateHtmlReport()
         if (options.o) {
-            new File(options.o).text = report
+            ControllerFileAccess.file(options.o).text = report
             println "HTML report saved to ${options.o}"
         } else {
             println report
@@ -113,7 +114,7 @@ switch (format.toLowerCase()) {
     case 'json':
         def json = generateJsonReport(findings)
         if (options.o) {
-            new File(options.o).text = json
+            ControllerFileAccess.file(options.o).text = json
             println "JSON report saved to ${options.o}"
         } else {
             println json
@@ -123,7 +124,7 @@ switch (format.toLowerCase()) {
     default:
         def report = generateTextReport(findings)
         if (options.o) {
-            new File(options.o).text = report
+            ControllerFileAccess.file(options.o).text = report
             println "Text report saved to ${options.o}"
         } else {
             println report

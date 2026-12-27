@@ -37,6 +37,7 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import groovy.xml.XmlUtil
 
+import com.github.thomasvincent.jenkinsscripts.util.ControllerFileAccess
 import com.github.thomasvincent.jenkinsscripts.util.ValidationUtils
 import com.github.thomasvincent.jenkinsscripts.util.ErrorHandler
 
@@ -82,6 +83,7 @@ class JobTemplate {
      * @param parameters Map of parameters to use when applying template
      */
     JobTemplate(Jenkins jenkins, String templateXml = null, String templateJobName = null, Map<String, String> parameters = [:]) {
+        ControllerFileAccess.require()
         this.jenkins = ValidationUtils.requireNonNull(jenkins, "Jenkins instance")
         this.parameters = parameters ?: [:]
 

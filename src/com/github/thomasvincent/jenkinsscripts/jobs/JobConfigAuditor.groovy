@@ -27,6 +27,7 @@
 
 package com.github.thomasvincent.jenkinsscripts.jobs
 
+import com.github.thomasvincent.jenkinsscripts.util.ControllerFileAccess
 import com.cloudbees.groovy.cps.NonCPS
 import jenkins.model.Jenkins
 import hudson.model.Job
@@ -74,6 +75,8 @@ class JobConfigAuditor {
      * @param jenkins Jenkins instance
      */
     JobConfigAuditor(Jenkins jenkins) {
+        // Here, because auditJob would turn a refusal into a report without issues.
+        ControllerFileAccess.require()
         this.jenkins = ValidationUtils.requireNonNull(jenkins, "Jenkins instance")
         registerDefaultRules()
     }
@@ -279,6 +282,7 @@ class JobConfigAuditor {
      */
     @NonCPS
     private String extractJobConfig(Job job) {
+        ControllerFileAccess.require()
         ValidationUtils.requireNonNull(job, "Job instance")
 
         return ErrorHandler.withErrorHandling("extracting job config for ${job.fullName}", {
