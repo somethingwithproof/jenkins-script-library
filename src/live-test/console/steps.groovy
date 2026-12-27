@@ -17,18 +17,30 @@ new File('/repo/steps').listFiles().findAll { it.name.endsWith('.jenkinsfile') }
 // One at a time: several of the steps read or change controller-wide state.
 runs.each { name, job ->
     def run
-    // A test with .optin in its name needs what an administrator would set when Jenkins starts.
-    String property = 'com.github.thomasvincent.jenkinsscripts.allowControllerFilesInBuilds'
+    // A test with .optin in its name needs what an administrator would set, and two system credentials.
+    boolean optIn = name.contains('.optin')
+    def store = com.cloudbees.plugins.credentials.SystemCredentialsProvider.instance.store
+    def domain = com.cloudbees.plugins.credentials.domains.Domain.global()
+    // Only the option the test needs, so that a tool that checks the wrong one fails.
+    String property = 'com.github.thomasvincent.jenkinsscripts.' +
+        (name.startsWith('step-credential') ? 'credentials.allowInBuilds' : 'allowControllerFilesInBuilds')
     try {
-        if (name.contains('.optin')) {
+        if (optIn) {
             System.setProperty(property, 'true')
+            ['fixture-system', 'fixture-system-next'].each { id ->
+                store.addCredentials(domain, new com.cloudbees.plugins.credentials.impl.UsernamePasswordCredentialsImpl(
+                    com.cloudbees.plugins.credentials.CredentialsScope.SYSTEM, id, 'fixture', 'tester', "placeholder-${id}".toString()))
+            }
         }
         run = job.scheduleBuild2(0).get(180, java.util.concurrent.TimeUnit.SECONDS)
     } catch (Exception e) {
         println "FAIL ${name}: ${e.class.simpleName}"
         return
     } finally {
-        System.clearProperty(property)
+        if (optIn) {
+            System.clearProperty(property)
+            store.getCredentials(domain).findAll { it.id.startsWith('fixture-system') }.each { store.removeCredentials(domain, it) }
+        }
     }
     if (run.result.toString() == 'SUCCESS') {
         println "PASS ${name}"

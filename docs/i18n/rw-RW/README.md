@@ -81,9 +81,9 @@ Build ibika urutonde rwuzuye nka `jenkins-controller.cdx.json`.
 
 ### Imbibi zizwi
 
-- **Credential**: gukurikirana imyaka yazo, gutahura aho zikoreshwa no kuzisimbuza (rotation) ntibirakorwa. `rotate`, `unused` na `compliance` bihagarara bitanga ikosa. Herekanwa gusa credential za sisitemu (system) ziri muri global domain; credential za folder n'izo mu zindi domain ntizirimo.
+- **Credential**: `rotateCredentials` ishobora gusimbuza (rotate) gusa amagambo y'ibanga n'umwandiko w'ibanga. Harebwa gusa credential za sisitemu (system) ziri muri global domain; credential za folder n'izo mu zindi domain ntizirimo. Build zishobora gusa kugaragaza urutonde rwa credential, keretse umuyobozi yemeye ibirenzeho.
 - **Ikiguzi**: imibare ni igereranya ritanonosoye rishingiye ku biciro byashyizwemo bya AWS, Azure, Google Cloud na Kubernetes. Optimizer itegura impinduka ariko ntizishyira mu bikorwa.
-- **Backup**: amateka ya build n'igenamiterere rusange rya nyinshi muri plugin ntibirimo. Backup isanzwe ishobora gukoreshwa mu gufungura (decrypt) credential zawe, bityo yirinde nk'ijambo ry'ibanga. Restore ihita yandika keretse usabye preview.
+- **Backup**: amateka ya build n'igenamiterere rusange rya nyinshi muri plugin ntibirimo. Backup isanzwe ishobora gukoreshwa mu gufungura (decrypt) credential zawe, bityo yirinde nk'ijambo ry'ibanga. Restore ihita yandika keretse usabye preview. Build ntizishobora gukora backup cyangwa restore keretse umuyobozi abyemeye.
 - **Helm**: shyira agaciro k'ibanga muri dosiye ya values. `setValues` zigaragara muri log ya build nk'igice cya command. Dry run yandika byuzuye muri log ya build Secret zasobanuwe nka Helm hook.
 
 ## Byageragejwe kuri Jenkins nyayo

@@ -83,7 +83,7 @@ The build archives the full inventory as `jenkins-controller.cdx.json`.
 
 Some limits are worth knowing up front:
 
-- **Credentials:** `rotateCredentials` and `ManageCredentials` list the system credentials in the global domain by type. They leave out folder credentials and other domains, and age tracking, usage detection and rotation are not implemented yet. Rotation, unused-credential and compliance checks stop with an error, so they never report a result they cannot know. Listing needs the Credentials/View permission.
+- **Credentials:** `rotateCredentials` and `ManageCredentials` list the system credentials in the global domain, find those without a recorded use, check them against your own limits and rotate passwords and secret text. A rotation copies the new secret from a second Jenkins credential, so it never appears in a script, and changes nothing until you ask for it. Folder credentials and other domains are left out. Builds can only list credentials unless an administrator [allows more](docs/credentials.md#use-in-pipelines).
 - **Costs:** figures are rough estimates from built-in prices for AWS, Azure, Google Cloud and Kubernetes. The optimizer plans changes but does not apply them.
 - **Backups:** build history and the global settings of most plugins are not included. A default backup holds the credentials and the keys that decrypt them, so store it like a password. A restore writes to the controller at once unless you ask for a preview (`dryRun: true` or `--dry-run`) or a contents listing (`listContents: true` or `--list-contents`). Builds cannot back up or restore unless an administrator [allows it](vars/README.md#controller-administration).
 - **Helm:** pass sensitive values in a values file. `setValues` appear in the build log as part of the command. A dry run prints any Secret defined as a Helm hook in full, so do not dry-run such a chart where others can read the log.
@@ -165,7 +165,7 @@ Every `vars/<step>.groovy` file has a matching `vars/<step>.txt` help file rende
 | `controllerSbom` | Trusted controller + agent workspace | Write a CycloneDX SBOM of core and plugins with published advisories | `file`, `archive` (default `true`), `specVersion` (default `'1.7'`); returns `components`, `vulnerabilities`, `warningsAvailable` |
 | `disableJobs` | Trusted controller | Disable a job, regex-matched jobs, or jobs in a folder | `jobName`, `pattern`, `folderPath`, `dryRun`, `recursive` |
 | `optimizeCloudCosts` | Trusted controller | Estimate agent costs, check budgets, allocate costs, and plan actions | `action` (`analyze`, `optimize`, `allocate`, `budget`) or `.analyze()`, `.optimize(dryRun:)`, `.getAllocations()`, `.checkBudgets(Map)`, `.generateReport()` |
-| `rotateCredentials` | Trusted controller | List global-domain system credentials by type. Rotation, unused-credential and compliance checks are not implemented and fail the build | `action` (`analyze`) or `.analyze()` |
+| `rotateCredentials` | Trusted controller | List global-domain system credentials. After an administrator [opts in](docs/credentials.md#use-in-pipelines): find unused ones, check them against your limits and rotate them | `.analyze()`, `.findUnused(days:)`, `.checkPolicy(maxAgeDays:, maxUnusedDays:)`, `.rotate(id:, from:, dryRun:)` |
 | `selfHealingAgents` | Trusted controller | Run a single-pass offline-agent health check and recovery cycle | `call(config)`, `.healthCheck(config)`, `.statistics(config)`, `.agentStatuses(config)` |
 
 ### Pipeline Examples
@@ -373,9 +373,11 @@ groovy AuditPlugins.groovy --expected config/plugins.txt --format json
 # Scan specific security areas at a minimum severity threshold
 groovy SecurityVulnerabilityScan.groovy --areas plugins,credentials,scripts --severity critical --detailed
 
-# List global-domain system credentials by type, in the controller log
-# (rotate, unused and compliance are not implemented and stop with an error)
+# List, check and rotate global-domain system credentials; the output goes to the controller log
 groovy ManageCredentials.groovy analyze --format text
+groovy ManageCredentials.groovy unused --days 60
+groovy ManageCredentials.groovy policy --max-age 180 --max-unused 90
+groovy ManageCredentials.groovy rotate --id deploy --from deploy-next   # preview; add --apply to rotate
 
 # Back up Jenkins configuration and retain the 5 newest archives
 groovy BackupJenkinsConfig.groovy --destination /var/backups/jenkins --keep 5
@@ -527,7 +529,7 @@ Planned work not yet implemented:
 - Dedicated GCP `CloudNodesManager` subclass for GCE node lifecycle management outside `provisionSpot`.
 - AWS ECS/Fargate container-agent management.
 - Direct cloud-provider mutation backends for `CloudCostOptimizer.optimizeResources(false)`.
-- Credential age tracking, usage detection and rotation in `CredentialRotationManager`.
+- Rotation of SSH keys and certificates, and of credentials in folders.
 - Enforced job throttling in `JobScheduler`; it only records limits in memory today.
 
 ## Development, Testing, and Releases
@@ -616,7 +618,7 @@ jenkins-script-library/
 │   │   ├── cloud/                        # AWS, Azure, Kubernetes, OCI managers and CloudInventory
 │   │   ├── config/                       # Controller backup, selective restore, and PluginInventory
 │   │   ├── cost/                         # Cloud cost estimation, allocation, and budgets (CostReport helper)
-│   │   ├── credentials/                  # Global-domain system credential inventory
+│   │   ├── credentials/                  # Inventory, checks and rotation of global system credentials
 │   │   ├── dsl/                          # Groovy Pipeline DSL builder
 │   │   ├── groovydoc/                    # Package-level GroovyDoc summary
 │   │   ├── healing/                      # Single-pass and scheduled offline-agent recovery manager (AgentResourceThresholds helper)

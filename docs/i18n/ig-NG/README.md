@@ -81,9 +81,9 @@ Build ahụ na-echekwa ndepụta zuru ezu dị ka `jenkins-controller.cdx.json`.
 
 ### Oke ndị a maara
 
-- **Credential**: ịgbaso afọ ole ha dị, ịchọpụta ojiji na ịgbanwe ha (rotation) ka emebeghị. `rotate`, `unused` na `compliance` na-akwụsị site na njehie. Naanị credential sistemụ (system) dị na global domain ka a na-edepụta; e tinyeghị credential nke folder na nke domain ndị ọzọ.
+- **Credential**: `rotateCredentials` nwere ike ịgbanwe (rotate) naanị paswọọdụ na ederede nzuzo. Naanị credential sistemụ (system) dị na global domain ka ọ na-emetụta; e tinyeghị credential nke folder na nke domain ndị ọzọ. Build nwere ike naanị ịdepụta credential, belụsọ ma onye nchịkwa kwere ka ha mee karịa.
 - **Ọnụ ego**: ọnụọgụ ndị a bụ naanị estimate a na-ejighị n'aka, nke sitere na ọnụahịa etinyere n'ime ya maka AWS, Azure, Google Cloud na Kubernetes. Optimizer na-eme atụmatụ mgbanwe mana ọ naghị etinye ha n'ọrụ.
-- **Backup**: akụkọ build na ntọala global nke ihe ka ọtụtụ na plugin esoghị. Enwere ike iji backup ndabara mepee (decrypt) credential gị, ya mere chekwaa ya dị ka paswọọdụ. Restore na-ede ozugbo belụsọ ma ị rịọrọ preview.
+- **Backup**: akụkọ build na ntọala global nke ihe ka ọtụtụ na plugin esoghị. Enwere ike iji backup ndabara mepee (decrypt) credential gị, ya mere chekwaa ya dị ka paswọọdụ. Restore na-ede ozugbo belụsọ ma ị rịọrọ preview. Build enweghị ike ime backup ma ọ bụ restore belụsọ ma onye nchịkwa kwere ya.
 - **Helm**: tinye ụkpụrụ nzuzo n'ime faịlụ values. `setValues` na-apụta na log build dị ka akụkụ nke command ahụ. Dry run na-ebipụta Secret ndị akọwara dị ka Helm hook n'uju na log build.
 
 ## Anwalere ya na ezigbo Jenkins

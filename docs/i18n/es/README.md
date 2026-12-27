@@ -81,9 +81,9 @@ La compilación archiva el inventario completo como `jenkins-controller.cdx.json
 
 ### Limitaciones conocidas
 
-- **Credenciales**: el seguimiento de antigüedad, la detección de uso y la rotación aún no están implementados. `rotate`, `unused` y `compliance` se detienen con un error. Solo se listan las credenciales del sistema en el dominio global; las credenciales de carpetas y las de otros dominios quedan fuera.
+- **Credenciales**: `rotateCredentials` solo puede rotar contraseñas y texto secreto. Solo se incluyen las credenciales del sistema en el dominio global; las credenciales de carpetas y las de otros dominios quedan fuera. Las compilaciones solo pueden listar las credenciales, salvo que un administrador permita más.
 - **Costes**: las cifras son estimaciones aproximadas a partir de precios integrados para AWS, Azure, Google Cloud y Kubernetes. El optimizador planifica cambios, pero no los aplica.
-- **Copias de seguridad**: no se incluyen el historial de compilaciones ni la configuración global de la mayoría de los plugins. Una copia de seguridad predeterminada permite descifrar tus credenciales, así que protégela como una contraseña. Una restauración escribe de inmediato, salvo que pidas una vista previa.
+- **Copias de seguridad**: no se incluyen el historial de compilaciones ni la configuración global de la mayoría de los plugins. Una copia de seguridad predeterminada permite descifrar tus credenciales, así que protégela como una contraseña. Una restauración escribe de inmediato, salvo que pidas una vista previa. Las compilaciones no pueden hacer copias de seguridad ni restaurarlas, salvo que un administrador lo permita.
 - **Helm**: pasa los valores sensibles en un archivo de valores. Los `setValues` aparecen en el registro de compilación como parte del comando. Una ejecución de prueba (dry run) muestra completos en el registro de compilación los Secrets definidos como hooks de Helm.
 
 ## Probado en un Jenkins real

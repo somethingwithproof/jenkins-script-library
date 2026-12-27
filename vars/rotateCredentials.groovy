@@ -27,20 +27,29 @@
 
 import com.cloudbees.groovy.cps.NonCPS
 import com.github.thomasvincent.jenkinsscripts.credentials.CredentialRotationManager
-import jenkins.model.Jenkins
+import com.github.thomasvincent.jenkinsscripts.credentials.CredentialUsage
 
 /**
- * Pipeline step that lists the system credentials in the global domain by type.
- *
- * Rotation, finding unused credentials and compliance checks are not implemented. Those actions
- * fail the build, so that no pipeline acts on a result the library cannot know.
+ * Pipeline step that lists, checks and rotates the system credentials in the global domain.
  *
  * Usage in Pipeline:
  *
  * @Library('jenkins-script-library') _
  *
- * def inventory = rotateCredentials.analyze()
- * echo "Credentials: ${inventory.summary.totalCredentials}, by type: ${inventory.summary.byType}"
+ * rotateCredentials()   // list credentials by type
+ *
+ * The rest works in builds only after an administrator starts Jenkins with the system property
+ * com.github.thomasvincent.jenkinsscripts.credentials.allowInBuilds=true. That lets every job
+ * author on the controller use it, so prefer the ManageCredentials script if you do not trust them all.
+ *
+ * // Credentials without a recorded use in 90 days. Review them before you delete any.
+ * def candidates = rotateCredentials.findUnused(days: 90).credentials
+ *
+ * // Your own limits. "unknown" never counts as a pass.
+ * def policy = rotateCredentials.checkPolicy(maxAgeDays: 180, maxUnusedDays: 90)
+ *
+ * // Put the secret of deploy-next into deploy. Without dryRun: false this only checks.
+ * rotateCredentials.rotate(id: 'deploy', from: 'deploy-next', dryRun: false)
  */
 def call(Map args = [:]) {
     String action = (args.action ?: 'analyze') as String
@@ -48,27 +57,47 @@ def call(Map args = [:]) {
     try {
         switch (action.toLowerCase()) {
             case 'analyze':
-                if (args.includeUsage) {
-                    error notImplemented('Credential usage tracking')
-                }
-                echo "[rotateCredentials] Listing credentials..."
-                Map analysis = analyzeCredentialsNonCps()
+                Map analysis = analyzeCredentialsNonCps(args.includeUsage == true)
 
-                echo "  Total credentials: ${analysis.summary.totalCredentials}"
+                echo "[rotateCredentials] Total credentials: ${analysis.summary.totalCredentials}"
                 echo "  By type: ${analysis.summary.byType}"
 
                 return analysis
 
             case 'rotate':
-                error notImplemented('Credential rotation')
-                break
+                if (!args.id || !args.from) {
+                    error 'rotate needs id (the credential to rotate) and from (the credential with the new secret)'
+                }
+                Map result = rotateCredentialNonCps(args.id as String, args.from as String, args.dryRun != false)
+
+                echo "[rotateCredentials] ${result.rotated ? 'Rotated' : 'Would rotate'} ${result.id} from ${result.from}"
+                if (result.usernameChanged) {
+                    echo '  The user name changes too'
+                }
+                if (result.historySaved == false) {
+                    echo '  WARNING: the rotation date could not be saved, so the age of this credential is not updated'
+                }
+
+                return result
 
             case 'unused':
-                error notImplemented('Finding unused credentials')
-                break
+                int days = (args.days == null ? 90 : args.days) as int
+                List unused = findUnusedCredentialsNonCps(days)
+
+                echo "[rotateCredentials] ${unused.size()} credentials have no recorded use in ${days} days"
+                echo "  ${CredentialUsage.NOTE}"
+
+                return [days: days, note: CredentialUsage.NOTE, credentials: unused]
+
+            case 'policy':
+                Map policy = checkPolicyNonCps([maxAgeDays: args.maxAgeDays, maxUnusedDays: args.maxUnusedDays])
+
+                echo "[rotateCredentials] Policy ${policy.passed ? 'passed' : 'not passed'}: ${policy.summary}"
+
+                return policy
 
             default:
-                error "Unknown credential action: ${action}. Valid action: analyze"
+                error "Unknown credential action: ${action}. Valid actions: analyze, rotate, unused, policy"
         }
 
     } catch (InterruptedException e) {
@@ -82,40 +111,56 @@ def call(Map args = [:]) {
 }
 
 @NonCPS
-private Map analyzeCredentialsNonCps() {
-    def manager = new CredentialRotationManager(Jenkins.get())
-    return manager.analyzeCredentials()
+private Map analyzeCredentialsNonCps(boolean includeUsage) {
+    return new CredentialRotationManager().analyzeCredentials(includeUsage)
 }
 
 @NonCPS
-private String notImplemented(String feature) {
-    return "${feature} is not implemented. No credential was checked or changed.".toString()
+private Map rotateCredentialNonCps(String id, String from, boolean dryRun) {
+    return new CredentialRotationManager().rotateCredential(id, from, dryRun)
+}
+
+@NonCPS
+private List findUnusedCredentialsNonCps(int days) {
+    return new CredentialRotationManager().findUnusedCredentials(days)
+}
+
+@NonCPS
+private Map checkPolicyNonCps(Map limits) {
+    return new CredentialRotationManager().checkPolicy(limits)
 }
 
 /**
- * List credentials (default action).
+ * List credentials (default action). includeUsage: true adds the last recorded use.
  */
 def analyze(Map args = [:]) {
     return call(args + [action: 'analyze'])
 }
 
 /**
- * Not implemented: always fails.
+ * List credentials without a recorded use in the last days (default: 90).
  */
 def findUnused(Map args = [:]) {
     return call(args + [action: 'unused'])
 }
 
 /**
- * Not implemented: always fails, for a dry run too.
+ * Put the secret of one credential into another. Checks only, unless dryRun is false.
  */
 def rotate(Map args = [:]) {
     return call(args + [action: 'rotate'])
 }
 
 /**
- * Not implemented: always fails.
+ * Check credentials against maxAgeDays, maxUnusedDays or both.
+ */
+def checkPolicy(Map args = [:]) {
+    return call(args + [action: 'policy'])
+}
+
+/**
+ * Removed: Jenkins cannot show SOX, HIPAA or PCI-DSS compliance. Always fails.
  */
 def checkCompliance() {
-    error notImplemented('Credential compliance checking')
+    error 'checkCompliance is gone. Use checkPolicy(maxAgeDays:, maxUnusedDays:) with your own limits'
 }

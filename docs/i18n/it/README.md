@@ -81,9 +81,9 @@ La build archivia l'inventario completo come `jenkins-controller.cdx.json`.
 
 ### Limiti noti
 
-- **Credenziali**: il tracciamento dell'età, il rilevamento dell'utilizzo e la rotazione non sono ancora implementati. `rotate`, `unused` e `compliance` si interrompono con un errore. Vengono elencate solo le credenziali di sistema nel dominio globale; le credenziali delle cartelle e gli altri domini sono esclusi.
+- **Credenziali**: `rotateCredentials` può ruotare solo password e testo segreto. Sono incluse solo le credenziali di sistema nel dominio globale; le credenziali delle cartelle e gli altri domini sono esclusi. Le build possono solo elencare le credenziali, a meno che un amministratore non consenta di più.
 - **Costi**: le cifre sono stime approssimative basate su prezzi integrati per AWS, Azure, Google Cloud e Kubernetes. L'ottimizzatore pianifica le modifiche ma non le applica.
-- **Backup**: la cronologia delle build e le impostazioni globali della maggior parte dei plugin non sono incluse. Un backup predefinito permette di decifrare le tue credenziali, quindi proteggilo come una password. Un ripristino scrive subito, a meno che tu non chieda un'anteprima.
+- **Backup**: la cronologia delle build e le impostazioni globali della maggior parte dei plugin non sono incluse. Un backup predefinito permette di decifrare le tue credenziali, quindi proteggilo come una password. Un ripristino scrive subito, a meno che tu non chieda un'anteprima. Le build non possono eseguire backup né ripristini, a meno che un amministratore non lo consenta.
 - **Helm**: passa i valori sensibili in un file di valori. I `setValues` compaiono nel log di build come parte del comando. Un dry run stampa per intero nel log di build i Secret definiti come hook di Helm.
 
 ## Testato su un Jenkins vero

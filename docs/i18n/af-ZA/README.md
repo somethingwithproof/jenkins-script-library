@@ -81,9 +81,9 @@ Die bou argiveer die volledige inventaris as `jenkins-controller.cdx.json`.
 
 ### Bekende beperkings
 
-- **Credentials**: ouderdomsnasporing, gebruiksopsporing en rotasie is nog nie geïmplementeer nie. `rotate`, `unused` en `compliance` stop met 'n fout. Slegs stelsel-credentials in die globale domein word gelys; vouer-credentials en ander domeine word uitgelaat.
+- **Credentials**: `rotateCredentials` kan slegs wagwoorde en geheime teks roteer. Slegs stelsel-credentials in die globale domein word gedek; vouer-credentials en ander domeine word uitgelaat. Bouprosesse kan credentials net lys, tensy 'n administrateur meer toelaat.
 - **Koste**: die syfers is rowwe ramings uit ingeboude pryse vir AWS, Azure, Google Cloud en Kubernetes. Die optimeerder beplan veranderinge, maar pas hulle nie toe nie.
-- **Rugsteun**: bougeskiedenis en die globale instellings van die meeste plugins is nie ingesluit nie. 'n Verstekrugsteun kan jou credentials dekripteer, so beskerm dit soos 'n wagwoord. 'n Herstel skryf dadelik, tensy jy 'n voorskou vra.
+- **Rugsteun**: bougeskiedenis en die globale instellings van die meeste plugins is nie ingesluit nie. 'n Verstekrugsteun kan jou credentials dekripteer, so beskerm dit soos 'n wagwoord. 'n Herstel skryf dadelik, tensy jy 'n voorskou vra. Bouprosesse kan nie rugsteun of herstel nie, tensy 'n administrateur dit toelaat.
 - **Helm**: gee sensitiewe waardes in 'n waardeslêer. `setValues` verskyn in die boulog as deel van die opdrag. 'n Dry run druk Secrets wat as Helm-hooks gedefinieer is, volledig in die boulog.
 
 ## Getoets op 'n regte Jenkins

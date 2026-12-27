@@ -43,20 +43,23 @@ def run = { String name, List<String> arguments, Closure<Boolean> check ->
     }
 }
 
-// Commands without an implementation must say so rather than report a result.
-[['rotate'], ['rotate', '--dry-run'], ['unused'], ['compliance'], ['analyze', '--include-usage']].each { arguments ->
+// Commands that are gone, incomplete or mistyped must fail rather than report a result.
+[['compliance'], ['policy'], ['rotate', '--apply'], ['rotate', '--id', 'test-cred', '--from', 'no-such-id', '--apply'],
+ ['unused', '--dais', '5'], ['unused', '--days', 'x']].each { arguments ->
     try {
         new GroovyShell(loader, new Binding(args: arguments as String[], out: new PrintWriter(new StringWriter())))
             .evaluate(new File(directory, 'ManageCredentials.groovy'))
         println "FAIL ManageCredentials ${arguments.join(' ')}: ended without an error"
-    } catch (hudson.AbortException e) {
-        println "${e.message.contains('not implemented') ? 'PASS' : 'FAIL'} ManageCredentials ${arguments.join(' ')} is refused"
+    } catch (hudson.AbortException | IllegalArgumentException e) {
+        println "PASS ManageCredentials ${arguments.join(' ')} is refused"
     }
 }
 
 // This script writes to its logger, not to the console, so read what it logs.
 def credentialLogger = java.util.logging.Logger.getLogger('com.github.thomasvincent.jenkinsscripts.ManageCredentials')
-[summary: { it.contains('Total Credentials: 1') && it.contains('PASSWORD: 1') && !it.contains('test-cred') },
+[unused: { it.contains('credentials have no recorded use in 0 days') && it.contains('test-cred') },
+ policy: { it.contains('Policy not passed') && it.contains('UNKNOWN test-cred') },
+ summary: { it.contains('Total Credentials: 1') && it.contains('PASSWORD: 1') && !it.contains('test-cred') },
  text: { it.contains('Total Credentials: 1') && it.contains('Credential: test-cred') && it.contains('Type: PASSWORD') },
  json: {
      def report = new groovy.json.JsonSlurper().parseText(it.substring(it.indexOf('{'), it.lastIndexOf('}') + 1))
@@ -69,7 +72,9 @@ def credentialLogger = java.util.logging.Logger.getLogger('com.github.thomasvinc
     }
     credentialLogger.addHandler(handler)
     try {
-        run('ManageCredentials', ['analyze', '--format', format]) { check(logged.toString()) }
+        List arguments = format == 'unused' ? ['unused', '--days', '0'] :
+            (format == 'policy' ? ['policy', '--max-age', '30'] : ['analyze', '--format', format])
+        run('ManageCredentials', arguments) { check(logged.toString()) }
     } finally {
         credentialLogger.removeHandler(handler)
     }

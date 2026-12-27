@@ -81,9 +81,9 @@ Build náà ń fi àkójọ kíkún pamọ́ gẹ́gẹ́ bí `jenkins-controlle
 
 ### Àwọn ààlà tí a mọ̀
 
-- **Credential**: títọpinpin ọjọ́ orí, ṣíṣàwárí ìlò àti pípàrọ̀ wọn (rotation) kò tíì sí. `rotate`, `unused` àti `compliance` máa ń dúró pẹ̀lú àṣìṣe. Àwọn credential ti ẹ̀rọ (system) tí ó wà nínú global domain nìkan ni a ń tò; a kò fi àwọn credential ti folder àti ti àwọn domain mìíràn kún un.
+- **Credential**: Ọ̀rọ̀ aṣínà àti ọ̀rọ̀ àṣírí (secret text) nìkan ni `rotateCredentials` lè pàrọ̀ (rotate). Àwọn credential ti ẹ̀rọ (system) tí ó wà nínú global domain nìkan ni ó kàn; a kò fi àwọn credential ti folder àti ti àwọn domain mìíràn kún un. Àwọn build lè to àwọn credential nìkan, àyàfi tí alábòójútó bá gbà láàyè jù bẹ́ẹ̀ lọ.
 - **Ìnáwó**: àwọn iye náà jẹ́ àfojúdíwọ̀n lásán láti inú àwọn owó tí a kọ́ sínú rẹ̀ fún AWS, Azure, Google Cloud àti Kubernetes. Optimizer ń ṣètò àwọn àyípadà ṣùgbọ́n kì í fi wọ́n sílò.
-- **Backup**: ìtàn build àti ètò gbogbogbò ti ọ̀pọ̀ jùlọ nínú àwọn plugin kò sí nínú rẹ̀. A lè fi backup àkọ́kọ́ṣe tú ìpàrokò (decrypt) àwọn credential rẹ, nítorí náà dáàbò bò ó bí ọ̀rọ̀ aṣínà. Restore máa ń kọ lẹ́sẹ̀kẹsẹ̀ àyàfi tí o bá béèrè fún preview.
+- **Backup**: ìtàn build àti ètò gbogbogbò ti ọ̀pọ̀ jùlọ nínú àwọn plugin kò sí nínú rẹ̀. A lè fi backup àkọ́kọ́ṣe tú ìpàrokò (decrypt) àwọn credential rẹ, nítorí náà dáàbò bò ó bí ọ̀rọ̀ aṣínà. Restore máa ń kọ lẹ́sẹ̀kẹsẹ̀ àyàfi tí o bá béèrè fún preview. Àwọn build kò lè ṣe backup tàbí restore àyàfi tí alábòójútó bá gbà á láàyè.
 - **Helm**: fi àwọn iye aláṣìírí sínú fáìlì values. `setValues` máa ń hàn nínú log build gẹ́gẹ́ bí apá kan àṣẹ náà. Dry run máa ń tẹ àwọn Secret tí a ṣàlàyé gẹ́gẹ́ bí Helm hook jáde ní kíkún sínú log build.
 
 ## A ti dán an wò lórí Jenkins gidi

@@ -81,9 +81,9 @@ I-build igcina uhlu oluphelele njenge-`jenkins-controller.cdx.json`.
 
 ### Imikhawulo eyaziwayo
 
-- **Ama-credential**: ukulandelela ubudala, ukuthola ukusetshenziswa nokushintshwa (rotation) akukakenziwa. I-`rotate`, i-`unused` ne-`compliance` kuma ngephutha. Kufakwa ohlwini kuphela ama-credential esistimu (system) aku-global domain; ama-credential amafolda namanye ama-domain awafakiwe.
+- **Ama-credential**: I-`rotateCredentials` ingashintsha (rotate) kuphela amaphasiwedi nombhalo oyimfihlo. Kufakwa kuphela ama-credential esistimu (system) aku-global domain; ama-credential amafolda namanye ama-domain awafakiwe. Ama-build angabhala kuphela uhlu lwama-credential, ngaphandle kokuthi umphathi avumele okwengeziwe.
 - **Izindleko**: izibalo ziyizilinganiso ezimahhadla ezivela emananini akhelwe ngaphakathi e-AWS, Azure, Google Cloud ne-Kubernetes. I-optimizer ihlela izinguquko kodwa ayizisebenzisi.
-- **Ama-backup**: umlando we-build nezilungiselelo ze-global zeningi lama-plugin akufakiwe. I-backup ezenzakalelayo ingasetshenziswa ukususa ukubethela (decrypt) kwama-credential akho, ngakho yivikele njengephasiwedi. I-restore ibhala ngokushesha ngaphandle kokuthi ucele i-preview.
+- **Ama-backup**: umlando we-build nezilungiselelo ze-global zeningi lama-plugin akufakiwe. I-backup ezenzakalelayo ingasetshenziswa ukususa ukubethela (decrypt) kwama-credential akho, ngakho yivikele njengephasiwedi. I-restore ibhala ngokushesha ngaphandle kokuthi ucele i-preview. Ama-build awakwazi ukwenza i-backup noma i-restore ngaphandle kokuthi umphathi akuvumele.
 - **Helm**: dlulisa amanani abucayi efayeleni le-values. I-`setValues` ivela ku-log ye-build njengengxenye yomyalo. I-dry run iphrinta ngokugcwele ku-log ye-build ama-Secret achazwe njenge-Helm hook.
 
 ## Kuhlolwe ku-Jenkins yangempela
