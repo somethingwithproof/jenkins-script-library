@@ -43,6 +43,18 @@ def run = { String name, List<String> arguments, Closure<Boolean> check ->
     }
 }
 
+// Commands without an implementation must say so rather than report a result.
+[['rotate'], ['rotate', '--dry-run'], ['unused'], ['compliance'], ['analyze', '--include-usage']].each { arguments ->
+    try {
+        new GroovyShell(loader, new Binding(args: arguments as String[], out: new PrintWriter(new StringWriter())))
+            .evaluate(new File(directory, 'ManageCredentials.groovy'))
+        println "FAIL ManageCredentials ${arguments.join(' ')}: ended without an error"
+    } catch (hudson.AbortException e) {
+        println "${e.message.contains('not implemented') ? 'PASS' : 'FAIL'} ManageCredentials ${arguments.join(' ')} is refused"
+    }
+}
+['summary', 'text', 'json'].each { run('ManageCredentials', ['analyze', '--format', it]) { true } }
+
 // pipe-a has a Build stage and a Test stage that sleeps for ten seconds. The threshold sits well
 // above what a Build stage takes on a busy machine.
 run('AnalyzePipelinePerformance', ['--job', 'pipe-a']) {

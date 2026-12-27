@@ -19,12 +19,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `SecurityVulnerabilityScan` reports advisories from the Jenkins update sites and judges Java versions by the Jenkins support policy.
 - CodeNarc fails the build on new violations in the library code.
 - Guides moved to `docs/`.
+- `rotateCredentials` and `ManageCredentials` only list credentials by type. Rotation, finding unused credentials and compliance checks fail with a "not implemented" error.
 
 ### Fixed
 
+- `rotateCredentials` no longer reports credentials as not due for rotation without knowing their age, lists credentials in use as unused, or gives compliance results without evidence.
 - Four console scripts no longer stop the Jenkins controller when their arguments are wrong.
 
 ### Removed
 
+- `CredentialComplianceReport`, `RotationPolicy` and `SecureCredentialGenerator`, which only served the credential features that were never implemented.
 - The advice to enable the Java Security Manager, which Java 24 permanently disabled.
 - Test sources, Compose services, scripts, Gradle plugins and documents that nothing used.

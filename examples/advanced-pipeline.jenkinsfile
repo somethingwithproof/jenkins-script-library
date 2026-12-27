@@ -19,10 +19,6 @@ pipeline {
         TOTAL_BUDGET = '5000'
         TEAM_PLATFORM_BUDGET = '2000'
         TEAM_APPS_BUDGET = '3000'
-
-        // Credential rotation policy (days)
-        PASSWORD_ROTATION = '60'
-        API_KEY_ROTATION = '90'
     }
 
     stages {
@@ -76,7 +72,7 @@ pipeline {
             }
         }
 
-        stage('Security & Compliance') {
+        stage('Credential Inventory') {
             when {
                 anyOf {
                     triggeredBy 'TimerTrigger'  // Daily runs
@@ -85,74 +81,13 @@ pipeline {
             }
             steps {
                 script {
-                    echo "=== Credential Security Analysis ==="
+                    echo "=== Credential Inventory ==="
 
-                    // Analyze credential health
-                    def credAnalysis = rotateCredentials.analyze()
+                    def inventory = rotateCredentials.analyze()
 
-                    echo "Credential Status:"
-                    echo "  Total Credentials: ${credAnalysis.summary.totalCredentials}"
-                    echo "  Needing Rotation: ${credAnalysis.summary.needingRotation}"
-                    echo "  Compliance: ${credAnalysis.compliance.overall}"
-
-                    // Check compliance
-                    if (!credAnalysis.isCompliant()) {
-                        def violations = credAnalysis.getViolations()
-                        echo "COMPLIANCE VIOLATIONS FOUND:"
-                        violations.each { violation ->
-                            echo "  - ${violation}"
-                        }
-
-                        // Send compliance alert
-                        emailext(
-                            to: 'security@company.com',
-                            subject: 'Jenkins Credential Compliance Violation',
-                            body: """
-                                Credential compliance check failed.
-
-                                Violations:
-                                ${violations.join('\n')}
-
-                                Please review and remediate immediately.
-                            """
-                        )
-
-                        currentBuild.result = 'UNSTABLE'
-                    }
-
-                    // Rotate old credentials if this is a scheduled run
-                    if (currentBuild.getBuildCauses('hudson.triggers.TimerTrigger$TimerTriggerCause')) {
-                        echo "Performing scheduled credential rotation..."
-
-                        def rotationPolicy = [
-                            PASSWORD: env.PASSWORD_ROTATION as Integer,
-                            API_KEY: env.API_KEY_ROTATION as Integer
-                        ]
-
-                        // First do a dry run
-                        def dryRunResults = rotateCredentials.rotate(
-                            policy: rotationPolicy,
-                            dryRun: true
-                        )
-
-                        if (dryRunResults.rotated.size() > 0) {
-                            echo "Would rotate ${dryRunResults.rotated.size()} credentials"
-
-                            // In production, you might want manual approval here
-                            // input message: "Approve credential rotation?", ok: "Rotate"
-
-                            // Perform actual rotation
-                            def results = rotateCredentials.rotate(
-                                policy: rotationPolicy,
-                                dryRun: false
-                            )
-
-                            echo "Rotated ${results.rotated.size()} credentials successfully"
-
-                            if (results.failed.size() > 0) {
-                                error "Failed to rotate ${results.failed.size()} credentials"
-                            }
-                        }
+                    echo "Total credentials: ${inventory.summary.totalCredentials}"
+                    inventory.summary.byType.each { type, count ->
+                        echo "  ${type}: ${count}"
                     }
                 }
             }
@@ -294,7 +229,7 @@ pipeline {
 
                     Please check:
                     - Pipeline performance metrics
-                    - Credential compliance status
+                    - Credential inventory
                     - Cloud cost alerts
 
                     Build URL: ${env.BUILD_URL}
