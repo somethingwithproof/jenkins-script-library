@@ -24,6 +24,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Fixed
 
 - `rotateCredentials` no longer reports credentials as not due for rotation without knowing their age, lists credentials in use as unused, or gives compliance results without evidence.
+- Listing credentials with `rotateCredentials` or `ManageCredentials` needs the Credentials/View permission.
 - Four console scripts no longer stop the Jenkins controller when their arguments are wrong.
 
 ### Removed

@@ -24,15 +24,19 @@
 
 package com.github.thomasvincent.jenkinsscripts.credentials
 
+import com.cloudbees.plugins.credentials.CredentialsProvider
 import com.cloudbees.plugins.credentials.CredentialsScope
 import com.cloudbees.plugins.credentials.common.StandardCredentials
+import hudson.security.AccessDeniedException3
 import jenkins.model.Jenkins
+import org.springframework.security.authentication.TestingAuthenticationToken
 import spock.lang.Specification
 
 class CredentialRotationManagerSpec extends Specification {
 
     static class TestableCredentialRotationManager extends CredentialRotationManager {
         List<StandardCredentials> stubCredentials
+        boolean storeRead = false
 
         TestableCredentialRotationManager(Jenkins jenkins, List<StandardCredentials> creds) {
             super(jenkins)
@@ -41,6 +45,7 @@ class CredentialRotationManagerSpec extends Specification {
 
         @Override
         protected List<StandardCredentials> getAllCredentials() {
+            storeRead = true
             return stubCredentials
         }
     }
@@ -74,6 +79,24 @@ class CredentialRotationManagerSpec extends Specification {
         analysis.summary == [totalCredentials: 2, byType: [OTHER: 2]]
         analysis.credentials[0] == [id: 'a', type: 'OTHER', description: 'Test credential a', scope: 'SYSTEM']
         analysis.credentials*.id == ['a', 'b']
+    }
+
+    def "listing is refused without the credential view permission"() {
+        given:
+        Jenkins jenkins = Mock(Jenkins) {
+            checkPermission(CredentialsProvider.VIEW) >> {
+                throw new AccessDeniedException3(new TestingAuthenticationToken('reader', ''), CredentialsProvider.VIEW)
+            }
+        }
+        def manager = new TestableCredentialRotationManager(jenkins, [credential('a')])
+
+        when:
+        manager.analyzeCredentials()
+
+        then:
+        RuntimeException e = thrown()
+        e.cause instanceof AccessDeniedException3
+        !manager.storeRead
     }
 
     def "#feature throws instead of reporting a result"() {

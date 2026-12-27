@@ -66,7 +66,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
     private final Jenkins jenkins
     private final ErrorHandler errorHandler
 
-    private static final Permission VIEW_PERMISSION = Jenkins.READ
+    private static final Permission VIEW_PERMISSION = CredentialsProvider.VIEW
 
     @DataBoundConstructor
     CredentialRotationManager() {
@@ -90,7 +90,7 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
 
     /**
      * Lists the credentials with their type, description and scope, and counts them by type.
-     * Requires Jenkins/Read permission.
+     * Requires Credentials/View permission, because the list is read as the system user.
      *
      * @param includeUsageAnalysis must be false: usage tracking is not implemented
      */
