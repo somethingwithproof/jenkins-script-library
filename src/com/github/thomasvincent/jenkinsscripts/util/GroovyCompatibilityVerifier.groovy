@@ -42,7 +42,7 @@ import com.cloudbees.groovy.cps.NonCPS
 class GroovyCompatibilityVerifier {
 
     static final String MINIMUM_GROOVY_VERSION = "2.4.0"
-    static final String MINIMUM_JAVA_VERSION = "11.0.0"
+    static final String MINIMUM_JAVA_VERSION = "21.0.0"
 
     // String constants to avoid duplication
     private static final String JAVA_VERSION_PROPERTY = "java.version"
@@ -114,7 +114,7 @@ class GroovyCompatibilityVerifier {
      * Compares current Groovy version against the minimum required version.
      *
      * ```groovy
-     * GroovyCompatibilityVerifier.isCompatibleGroovyVersion()  // true if Groovy 4.0.0+
+     * GroovyCompatibilityVerifier.isCompatibleGroovyVersion()  // true if Groovy 2.4.0+
      * ```
      */
     @NonCPS
@@ -129,7 +129,7 @@ class GroovyCompatibilityVerifier {
      * Compares current Java version against the minimum required version.
      *
      * ```groovy
-     * GroovyCompatibilityVerifier.isCompatibleJavaVersion()  // true if Java 17.0.0+
+     * GroovyCompatibilityVerifier.isCompatibleJavaVersion()  // true if Java 21.0.0+
      * ```
      */
     @NonCPS

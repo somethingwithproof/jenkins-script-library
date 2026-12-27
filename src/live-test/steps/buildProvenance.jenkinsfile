@@ -1,0 +1,21 @@
+@Library('jenkins-script-library') _
+
+@NonCPS
+void setRootUrl(String url) { jenkins.model.JenkinsLocationConfiguration.get().url = url }
+
+setRootUrl('https://jenkins.example.org/')
+node {
+  writeFile file: 'app.txt', text: 'abc'
+  archiveArtifacts 'app.txt'
+  def result = buildProvenance()
+  sleep 1
+  assert result.subjects*.name == ['app.txt']
+  // A second call leaves the first statement out of its subjects.
+  assert buildProvenance().subjects*.name == ['app.txt']
+  try {
+    buildProvenance(includes: 'missing/**')
+    assert false: 'provenance without a subject must fail'
+  } catch (IllegalArgumentException expected) {
+    echo "failed as intended: ${expected.message}"
+  }
+}

@@ -29,7 +29,7 @@ if (j.getItem('free-a') == null) {
     inner.buildersList.add(new Shell('echo inner'))
     inner.save()
     def pipeline = j.createProject(WorkflowJob, 'pipe-a')
-    pipeline.definition = new CpsFlowDefinition("node { stage('Build') { echo 'build' }; stage('Test') { sleep 1 } }", true)
+    pipeline.definition = new CpsFlowDefinition("node { stage('Build') { echo 'build' }; stage('Test') { sleep 10 } }", true)
     pipeline.save()
     // A placeholder value for a throwaway test controller, not a real secret.
     def credential = new UsernamePasswordCredentialsImpl(

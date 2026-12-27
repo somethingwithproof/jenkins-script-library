@@ -27,20 +27,16 @@
  */
 package com.github.thomasvincent.jenkinsscripts.scripts
 
-import com.github.thomasvincent.jenkinsscripts.helm.HelmHelper
 import jenkins.model.Jenkins
 import com.github.thomasvincent.jenkinsscripts.util.CliBuilder
 
 /**
- * Installs and configures Helm versions for use in Jenkins.
+ * Lists the Helm versions in the controller tools directory. Pipelines install Helm with helmDeploy.setup.
  *
  * '''Usage:'''
  * ```groovy
- * # Install default Helm version (2.12.3)
- * ./ManageHelmInstallation.groovy
- *
- * # Install specific Helm version
- * ./ManageHelmInstallation.groovy --version 3.9.0
+ * # List installed versions
+ * ./ManageHelmInstallation.groovy --list
  *
  * # Show help
  * ./ManageHelmInstallation.groovy --help
@@ -57,7 +53,7 @@ def cli = new CliBuilder(usage: 'groovy ManageHelmInstallation [options]',
                          header: 'Options:')
 cli.with {
     h(longOpt: 'help', 'Show usage information')
-    v(longOpt: 'version', args: 1, argName: 'version', 'Helm version to install (default: 2.12.3)')
+    v(longOpt: 'version', args: 1, argName: 'version', 'Not supported: use helmDeploy.setup(version) in a Pipeline')
     l(longOpt: 'list', 'List all installed Helm versions')
 }
 
@@ -108,28 +104,6 @@ if (options.l) {
     return
 }
 
-/**
- * Get the Helm version to install.
- */
-def helmVersion = options.v ?: '2.12.3'
-println "Installing Helm version: ${helmVersion}"
-
-/**
- * Create a script execution environment for the HelmHelper.
- */
-def binding = new Binding()
-def script = new GroovyShell(binding).parse('class Script { def getContext(Class c) { return null } }')
-
-/**
- * Use the HelmHelper to ensure the specified Helm version is installed.
- */
-def helmHelper = new HelmHelper(script)
-
-try {
-    helmHelper.use(helmVersion)
-    println "Successfully installed Helm ${helmVersion}"
-} catch (Exception e) {
-    println "Failed to install Helm ${helmVersion}: ${e.message}"
-    e.printStackTrace()
-    System.exit(1)
-}
+// Helm runs on a build agent, so only a Pipeline can install it there.
+throw new hudson.AbortException('Helm is installed by a Pipeline. Call helmDeploy.setup(version) in a Jenkinsfile, ' +
+    'or use --list to list the versions in the controller tools directory')

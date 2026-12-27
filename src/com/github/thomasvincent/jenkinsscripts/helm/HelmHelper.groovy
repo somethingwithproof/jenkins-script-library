@@ -48,7 +48,7 @@ import java.util.regex.Pattern
 class HelmHelper implements Serializable {
 
     private static final long serialVersionUID = 1L
-    private static final String DEFAULT_VERSION = '3.17.0'
+    static final String DEFAULT_VERSION = '4.3.3'
     private static final Pattern VERSION_PATTERN = Pattern.compile(/^v?[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?$/)
     private static final Pattern RELEASE_PATTERN = Pattern.compile(/^[a-z0-9]([-a-z0-9]{0,51}[a-z0-9])?$/)
     private static final Pattern NAMESPACE_PATTERN = Pattern.compile(/^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$/)
@@ -88,7 +88,7 @@ class HelmHelper implements Serializable {
     /**
      * Installs and activates a Helm version on the current build agent.
      *
-     * @param version Semantic version (for example, '3.17.0' or 'v3.17.0')
+     * @param version Semantic version (for example, '4.3.3' or 'v4.3.3')
      * @return Agent directory containing the installed helm executable
      */
     String use(String version = DEFAULT_VERSION) {
@@ -314,13 +314,14 @@ class HelmHelper implements Serializable {
             parts.add(unix ? '--create-namespace' : powershellQuote('--create-namespace'))
         }
         if (atomic) {
+            // Helm 4 prefers --rollback-on-failure, but still accepts --atomic. Helm 3 knows only --atomic.
             parts.add(unix ? '--atomic' : powershellQuote('--atomic'))
         }
         if (wait) {
             parts.add(unix ? '--wait' : powershellQuote('--wait'))
         }
         if (dryRun) {
-            parts.add(unix ? '--dry-run' : powershellQuote('--dry-run'))
+            parts.add(unix ? '--dry-run=client' : powershellQuote('--dry-run=client'))
             // A dry run prints the rendered manifests to the build log. --hide-secret (Helm 3.15
             // and later) keeps Secret data out of them; older versions reject the flag and fail.
             parts.add(unix ? '--hide-secret' : powershellQuote('--hide-secret'))

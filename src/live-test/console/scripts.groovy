@@ -31,7 +31,20 @@ def run = { String name, List<String> arguments, Closure<Boolean> check ->
     }
 }
 
-// pipe-a has a Build stage and a Test stage that sleeps for a second.
+// A mistake in the arguments must fail the script and leave the controller running.
+[AnalyzePipelineMetrics: ['pipe-a', '0'], ManageCredentials: ['no-such-command'],
+ OptimizeCloudCosts: ['no-such-command'], ManageHelmInstallation: ['--version', '4.3.3']].each { name, arguments ->
+    try {
+        new GroovyShell(loader, new Binding(args: arguments as String[], out: new PrintWriter(new StringWriter())))
+            .evaluate(new File(directory, "${name}.groovy"))
+        println "FAIL ${name} ${arguments.join(' ')}: ended without an error"
+    } catch (Exception e) {
+        println "${e.toString().contains('AbortException') ? 'PASS' : 'FAIL'} ${name} ${arguments.join(' ')} is refused: ${e.class.simpleName}"
+    }
+}
+
+// pipe-a has a Build stage and a Test stage that sleeps for ten seconds. The threshold sits well
+// above what a Build stage takes on a busy machine.
 run('AnalyzePipelinePerformance', ['--job', 'pipe-a']) {
     it.contains('PIPELINE: pipe-a') && it.contains('Build:') && it.contains('Test:')
 }
@@ -40,7 +53,7 @@ run('AnalyzePipelinePerformance', ['--job', 'pipe-a', '--json']) {
     new groovy.json.JsonSlurper().parseText(it)
     it.contains('pipe-a') && it.contains('"Test"')
 }
-run('AnalyzePipelinePerformance', ['--job', 'pipe-a', '--threshold', '1']) {
+run('AnalyzePipelinePerformance', ['--job', 'pipe-a', '--threshold', '8']) {
     it.contains('Test:') && !it.contains('Build:')
 }
 // A trend needs a second build to compare with; the queue merges the two that setup asks for.
@@ -55,5 +68,14 @@ run('AnalyzePipelinePerformance', ['--pattern', 'pipe-.*', '--trends']) {
 run('AuditJenkinsSecurity', ['--format', 'json']) {
     // A progress line comes before the document.
     new groovy.json.JsonSlurper().parseText(it.substring(it.indexOf('{'))).report.timestamp ==~ /\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ/
+}
+run('AuditJavaRuntimes', ['--format', 'json']) {
+    new groovy.json.JsonSlurper().parseText(it).runtimes[0].major == 25
+}
+run('GenerateControllerSbom', ['--spec-version', '1.6']) {
+    new groovy.json.JsonSlurper().parseText(it).specVersion == '1.6'
+}
+run('SecurityVulnerabilityScan', ['--areas', 'plugins,jvm', '--severity', 'info']) {
+    !it.contains('Security Manager')
 }
 println 'DONE scripts'

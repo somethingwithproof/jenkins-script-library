@@ -81,10 +81,10 @@ class PackageSummary {
      */
     static Map<String, String> getCompatibilityInfo() {
         return [
-            'groovyVersion': '4.0+',
-            'javaVersion': '17+',
-            'jenkinsVersion': '2.361.1+',
-            'lastTested': 'May 2025'
+            'groovyVersion': '2.4 (bundled with Jenkins)',
+            'javaVersion': '21, 25',
+            'jenkinsVersion': '2.580.3 LTS',
+            'lastTested': 'December 2026'
         ]
     }
 }

@@ -10,6 +10,6 @@ node {
   assert installed.startsWith("v${HelmHelper.DEFAULT_VERSION}")
 
   // A second version sits next to the first and takes over the PATH.
-  helm.use('3.17.3')
-  assert sh(script: 'helm version --short', returnStdout: true).trim().startsWith('v3.17.3')
+  helm.use('3.22.2')
+  assert sh(script: 'helm version --short', returnStdout: true).trim().startsWith('v3.22.2')
 }
