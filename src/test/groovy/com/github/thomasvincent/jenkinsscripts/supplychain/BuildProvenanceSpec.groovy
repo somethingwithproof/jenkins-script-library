@@ -44,6 +44,8 @@ class BuildProvenanceSpec extends Specification {
         'example.org:team/app.git?access=s3cret'        || 'git+ssh://example.org/team/app.git'
         'git@[::1]:repo'                                || 'git+ssh://[::1]/repo'
         '[2001:db8::1]:/srv/app.git'                    || 'git+ssh://[2001:db8::1]/srv/app.git'
+        'git@[fe80::1%eth0]:repo'                       || 'git+ssh://[fe80::1%25eth0]/repo'
+        'git@[fe80::1%br-1a2b]:repo'                    || 'git+ssh://[fe80::1%25br-1a2b]/repo'
         'git@[example.org:2222]:team/app.git'           || 'git+ssh://example.org:2222/team/app.git'
         'git@[git_server]:team/app.git'                 || 'git+ssh://git_server/team/app.git'
         '[git@example.org:2222]:team/app.git'           || 'git+ssh://example.org:2222/team/app.git'
@@ -63,7 +65,7 @@ class BuildProvenanceSpec extends Specification {
         address << ['https://user:s3cret/x@example.org/a.git', 'https://user:s3cret%@example.org/a.git', // pragma: allowlist secret
                     'https://user:s3cret @example.org/a.git', 'user:s3cret@example.org/a.git', // pragma: allowlist secret
                     'user:s3cret#1@example.org/a.git', 's3cret@example.org/a.git', // pragma: allowlist secret
-                    'git@[s3cret:a.git', '[user:s3cret@example.org]:a.git'] // pragma: allowlist secret
+                    'git@[s3cret:a.git', 'git@[:::]:repo', 'git@[dead:beef]:repo', '[user:s3cret@example.org]:a.git'] // pragma: allowlist secret
     }
 
     def "a source needs both an address and a full commit hash"() {
