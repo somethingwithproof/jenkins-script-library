@@ -22,7 +22,7 @@
 
 `jenkins-script-library` is a Groovy library, Jenkins Pipeline shared library (`vars/`), and controller-side script suite for automating Jenkins operations. It is built for Jenkins administrators and platform engineers who manage jobs, plugins, credentials, backups, metrics, and cloud agents across AWS, Azure, Google Cloud, Kubernetes, and Oracle Cloud without maintaining ad-hoc Script Console snippets.
 
-The Gradle build compiles the Groovy source files under `src/com/` and packages `resources/` against the Jenkins LTS release and Groovy version pinned in `build.gradle` (`jenkinsLtsVersion`). [ci.yml](.github/workflows/ci.yml) runs the unit tests and CodeNarc with a JaCoCo coverage gate, release archive verification and the controller acceptance tests (`./gradlew integrationTest`) on Java 21, the unit tests on Java 25 in Docker, and the live suite (`./gradlew liveTest`) on a real Jenkins controller. [security-scan.yml](.github/workflows/security-scan.yml) runs the source scans and the OWASP dependency scan, CodeQL and OpenSSF Scorecard have their own workflows, and SonarCloud analyzes each pull request through its GitHub integration.
+The Gradle build compiles the Groovy source files under `src/com/` and packages `resources/` against the Jenkins LTS release and Groovy version pinned in `build.gradle` (`jenkinsLtsVersion`). [ci.yml](.github/workflows/ci.yml) runs the unit tests and CodeNarc with a JaCoCo coverage gate, release archive verification and the controller acceptance tests (`./gradlew integrationTest`) on Java 21, the unit tests on Java 25 in Docker, and the live suite (`./gradlew liveTest`) on a Java 25 Jenkins controller. [security-scan.yml](.github/workflows/security-scan.yml) runs the source scans and the OWASP dependency scan. CodeQL (workflows and Python helpers) and OpenSSF Scorecard have their own workflows, and SonarCloud analyzes each pull request through its GitHub integration.
 
 ## Architectural Boundaries
 
@@ -38,6 +38,7 @@ Jenkins enforces distinct execution models for Pipeline builds, controller admin
 
 - **Job lifecycle and pipelines**: Clean build history, disable jobs or triggers, copy and templatize jobs, audit job XML configurations, analyze job health and pipeline performance, inspect dependency graphs, manage job parameters, archive inactive jobs, and generate Declarative Pipelines from templates or Groovy DSL.
 - **Controller operations and security**: Audit Jenkins security configuration and plugin drift against a manifest, run area-scoped vulnerability scans, evaluate credential age and usage for rotation, and create or selectively restore controller backups.
+- **Supply chain and runtime support**: Write a CycloneDX SBOM of the controller with its published security advisories (`controllerSbom`), write SLSA v1 provenance for archived artifacts (`buildProvenance`), and find controller and agent Java versions that Jenkins no longer supports or soon will not (`auditJavaRuntimes`). See [docs/supply-chain.md](docs/supply-chain.md).
 - **Cloud agents and spot capacity**: Inventory configured cloud providers and active agents, manage agents on AWS EC2, Azure VMs, Kubernetes, and Oracle Cloud, estimate agent spend and allocations, request interruptible compute capacity (`provisionSpot`), and run builds on verified spot agents (`withSpotAgent`).
 - **Observability and agent recovery**: Export build-scoped Prometheus metrics (`exportPrometheusMetrics`) without global static state and run single-pass offline-agent health checks and recovery (`selfHealingAgents`).
 - **Build-scoped Helm workflows**: Lint, configure, and deploy Helm charts on build agents with validated, shell-escaped arguments (`helmDeploy` and `HelmHelper`).
@@ -66,32 +67,34 @@ jenkins-script-library/
 │   │   ├── helm/                         # Build-scoped Helm CLI helper
 │   │   ├── jobs/                         # Cleaning, disabling, templating, auditing, dependencies, scheduling
 │   │   ├── monitoring/                   # Prometheus metrics exporter
-│   │   ├── nodes/                        # Node inspection and offline launcher utilities
+│   │   ├── nodes/                        # Node inspection, Java runtime audit, and offline launcher utilities
 │   │   ├── pipeline/                     # Template-based Jenkinsfile generator
 │   │   ├── scripts/                      # CLI / Script Console entry points (top-level files only)
 │   │   │   └── securityscan/             # SecurityComplianceReports and SecurityScanFormatter helpers for SecurityVulnerabilityScan
-│   │   ├── security/                     # Jenkins security configuration auditor
+│   │   ├── security/                     # Security configuration auditor and update-site advisories
+│   │   ├── supplychain/                  # Controller SBOM and build provenance
 │   │   ├── util/                         # Static ErrorHandler, validation, string, and compatibility utilities
 │   │   └── utils/                        # Instance-based ErrorHandler with java.util.logging.Logger
 │   ├── test/
 │   │   ├── groovy/                       # Spock and JenkinsPipelineUnit test specs
 │   │   └── python/                       # Unittest suite for spot provisioning and verification
 │   ├── controller-test/                  # Jenkins controller acceptance tests (jenkins-test-harness)
-│   ├── integration-test/                 # Integration test suite
 │   └── live-test/                        # Live suite: Testcontainers specs, console checks, and the controller image and plugin list
+├── docs/                                 # Guides: scripts, supply chain, testing, compatibility, upgrading, troubleshooting
 ├── templates/                            # Reusable Jenkinsfile templates
 ├── examples/
 │   ├── Jenkinsfile                       # Build-scoped Declarative Pipeline using @Library steps
 │   ├── advanced-pipeline.jenkinsfile     # Scheduled operations pipeline example
 │   ├── jcasc/jenkins.yaml                # Declarative JCasC Global Trusted Pipeline Library config
 │   └── job-dsl/seed.groovy               # Declarative Job DSL multibranch pipeline seed
-├── config/                               # CodeNarc rules, plugin manifests, dependency-check suppressions, and init.groovy.d examples
+├── config/                               # CodeNarc rules, the controller-test plugin manifest, and dependency-check suppressions
 ├── scripts/                              # Repository maintenance, release verification, and plugin update scripts
 ├── build-logic/                          # Included build with the Gradle convention plugins (JaCoCo gate, dependency scan)
 ├── .github/workflows/                    # ci.yml, security-scan.yml, update-jenkins-plugins.yml, dependabot-auto-merge.yml, release, CodeQL, Scorecard, Docker
 ├── build.gradle                          # Gradle build, test, CodeNarc, and distribution config
 ├── docker-compose.test.yml               # Java 21 and Java 25 Docker test services
-├── Dockerfile*                           # Controller and test images (Dockerfile.java21, Dockerfile.test, Dockerfile.integration)
+├── Dockerfile                            # Local controller image (Java 25)
+├── Dockerfile.test                       # Unit test image, built once per Java version
 ├── docker-compose.yml                    # Local Jenkins controller setup
 ├── VERSION                               # Library version
 ├── LICENSE                               # MIT License
@@ -102,7 +105,7 @@ jenkins-script-library/
 
 ### 1. Jenkins Global Shared Library
 
-Configure this repository under **Manage Jenkins -> System -> Global Trusted Pipeline Libraries** (for example, named `jenkins-script-library`, pointing at `https://github.com/somethingwithproof/jenkins-script-library.git` on a pinned tag or `main`). For declarative setup, use [examples/jcasc/jenkins.yaml](examples/jcasc/jenkins.yaml); see [config/init.groovy.d/02-global-library.groovy](config/init.groovy.d/02-global-library.groovy) for a Groovy init script alternative.
+Configure this repository under **Manage Jenkins -> System -> Global Trusted Pipeline Libraries** (for example, named `jenkins-script-library`, pointing at `https://github.com/somethingwithproof/jenkins-script-library.git` on a pinned tag or `main`). For declarative setup, use [examples/jcasc/jenkins.yaml](examples/jcasc/jenkins.yaml).
 
 Load the library at the top of a `Jenkinsfile`:
 
@@ -145,10 +148,13 @@ Every `vars/<step>.groovy` file has a matching `vars/<step>.txt` help file rende
 | `provisionSpot` | Build agent | Preview or submit a single interruptible VM or Kubernetes Pod request | `provider`, `apply` (default `false`), plus provider-specific inputs |
 | `withSpotAgent` | Build + controller | Run a closure once on an existing agent with verified spot capacity | `provider`, `label` (default `'spot'`), `pool` (required for `kubernetes`) |
 | `analyzePipelineMetrics` | Trusted controller | Collect build and stage metrics, anomalies, and recommendations | `jobName` (defaults to `env.JOB_NAME`), `historyLimit` (default `100`), `includeRecommendations` (default `true`) |
+| `auditJavaRuntimes` | Trusted controller | Compare controller and agent Java versions with the Jenkins support policy | `warnDays` (default `365`), `asOf`; returns `runtimes`, `counts`, `actionRequired` |
 | `auditPlugins` | Trusted controller | Inspect installed plugins and compare against a manifest | `expected` (manifest text; returns `drift`, `missing`, `extra`, `mismatched`) |
 | `auditSecurity` | Trusted controller | Audit controller security settings and optionally archive HTML report | `archive` (default `true`), `failOnCritical`, `emailReport` |
+| `buildProvenance` | Trusted controller + agent workspace | Write unsigned SLSA v1 provenance for artifacts the build has archived | `includes`, `excludes`, `file`, `archive` (default `true`), `sourceUri`, `sourceCommit` |
 | `backupJenkinsConfig` | Trusted controller | Create controller backups and preview or apply selective restores | `destination` or `destinationDir`, `includeJobs`, `includePlugins`, `includeNodes`, `compress`, `archive`; `.restore(backupFile:, files:, dryRun:, listContents:)` |
 | `cloudInventory` | Trusted controller | List configured clouds and online cloud agents | No parameters; returns `[clouds: [...], agents: [...]]` |
+| `controllerSbom` | Trusted controller + agent workspace | Write a CycloneDX SBOM of core and plugins with published advisories | `file`, `archive` (default `true`), `specVersion` (default `'1.7'`); returns `components`, `vulnerabilities`, `warningsAvailable` |
 | `disableJobs` | Trusted controller | Disable a job, regex-matched jobs, or jobs in a folder | `jobName`, `pattern`, `folderPath`, `dryRun`, `recursive` |
 | `optimizeCloudCosts` | Trusted controller | Estimate agent costs, check budgets, allocate costs, and plan actions | `action` (`analyze`, `optimize`, `allocate`, `budget`) or `.analyze()`, `.optimize(dryRun:)`, `.getAllocations()`, `.checkBudgets(Map)`, `.generateReport()` |
 | `rotateCredentials` | Trusted controller | Analyze credential compliance, detect unused credentials, and rotate | `action` (`analyze`, `rotate`, `unused`) or `.analyze(includeUsage:)`, `.rotate(dryRun:, policy:)`, `.findUnused(days:)`, `.checkCompliance()` |
@@ -258,7 +264,7 @@ def entries = backupJenkinsConfig.restore(
 echo "Selected ${entries.size()} entries"
 ```
 
-`auditPlugins()` returns a read-only inventory. The expected manifest accepts plugin IDs, `id:latest`, and `id:version`. The controller-side `AuditPlugins.groovy` script accepts `--expected` and `--format json` and exits non-zero when drift is found.
+`auditPlugins()` returns a read-only inventory. `config/plugins.txt` stands for a manifest in your own repository. The expected manifest accepts plugin IDs, `id:latest`, and `id:version`. The controller-side `AuditPlugins.groovy` script accepts `--expected` and `--format json` and exits non-zero when drift is found.
 
 For Pipeline backups, `destination` selects the exact output file or directory and `destinationDir` selects the parent directory for generated names (default: `JENKINS_HOME/backups`). Originals of files overwritten during a non-dry-run restore are saved under a private recovery directory in `JENKINS_HOME`; reloading restored configuration is a separate administrator action. See [backup options and artifact access](vars/README.md#controller-administration).
 
@@ -342,9 +348,8 @@ groovy ManageKubernetesAgents.groovy --list
 groovy ManageKubernetesAgents.groovy --provision "my-k8s-template"
 groovy ManageKubernetesAgents.groovy --terminate jenkins-agent-xyz123
 
-# Helm tool installations
+# List Helm versions in the controller tools directory
 groovy ManageHelmInstallation.groovy --list
-groovy ManageHelmInstallation.groovy --version 3.14.0
 ```
 
 ### Security, Credentials, Backup, and Scheduling
@@ -353,6 +358,12 @@ groovy ManageHelmInstallation.groovy --version 3.14.0
 # Audit Jenkins security settings and export HTML
 groovy AuditJenkinsSecurity.groovy --format html --output security-report.html
 groovy AuditJenkinsSecurity.groovy --categories authentication,csrf,agents
+
+# List Java versions that Jenkins no longer supports, or will not in 180 days
+groovy AuditJavaRuntimes.groovy --warn-days 180
+
+# Print a CycloneDX SBOM of the controller
+groovy GenerateControllerSbom.groovy
 
 # Compare installed plugins against a manifest
 groovy AuditPlugins.groovy --expected config/plugins.txt --format json
@@ -544,30 +555,28 @@ Planned work not yet implemented:
 # Load every source, script and step on a real Jenkins controller in Docker (needs Docker)
 ./gradlew liveTest
 
-# Run CodeNarc static analysis reports (HTML reports under build/reports/codenarc/)
+# Run CodeNarc (HTML reports under build/reports/codenarc/)
 ./gradlew codenarcMain codenarcTest
 
 # Assemble and verify versioned release distributions (.zip, .tar.gz) and JAR
 ./gradlew verifyRelease -PreleaseTag=v1.0.0
 ```
 
-`codenarc` is configured with `ignoreFailures = true` in [build.gradle](build.gradle) so lint findings produce HTML reports without blocking compilation. The coverage gate does fail `check`; the minimums are in [JacocoConventionPlugin.groovy](build-logic/src/main/groovy/com/github/thomasvincent/gradle/JacocoConventionPlugin.groovy). The OWASP dependency scan runs in CI (`./gradlew dependencyCheckAnalyze`, Java 21) with OWASP's daily copy of the NVD, or NIST's feeds if that is not available, with suppressions in [config/dependency-check-suppressions.xml](config/dependency-check-suppressions.xml).
+CodeNarc fails the build on any priority 1 violation and when the library code has more violations than the limits in [build.gradle](build.gradle). The coverage gate also fails `check`; the minimums are in [JacocoConventionPlugin.groovy](build-logic/src/main/groovy/com/github/thomasvincent/gradle/JacocoConventionPlugin.groovy). The OWASP dependency scan runs in CI (`./gradlew dependencyCheckAnalyze`, Java 21) with OWASP's daily copy of the NVD, or NIST's feeds if that is not available, with suppressions in [config/dependency-check-suppressions.xml](config/dependency-check-suppressions.xml).
 
 ### Docker Testing and Local Jenkins Environment
 
 Run the Gradle unit test suite inside pinned JDK containers using [docker-compose.test.yml](docker-compose.test.yml):
 
-- `java25` ([Dockerfile.test](Dockerfile.test)): `eclipse-temurin:25-jdk`
-- `java21` ([Dockerfile.java21](Dockerfile.java21)): `eclipse-temurin:21-jdk`
+- `java25`: `eclipse-temurin:25-jdk`
+- `java21`: `eclipse-temurin:21-jdk`
 
-Both images run the project's `./gradlew`. `./test-java-compatibility.sh` runs both services in turn. See [COMPATIBILITY_TESTING.md](COMPATIBILITY_TESTING.md).
+Both build from [Dockerfile.test](Dockerfile.test) and run the project's `./gradlew`. `./test-java-compatibility.sh` runs both services in turn. See [docs/testing.md](docs/testing.md).
 
 ```bash
 docker compose -f docker-compose.test.yml run --rm java25
 docker compose -f docker-compose.test.yml run --rm java21
 ```
-
-A `java17` service remains under the `legacy` Compose profile only as an alias of `java25` for older invocations; it does not run Java 17.
 
 [docker-compose.yml](docker-compose.yml) runs a local Jenkins controller. From a clone:
 
@@ -575,7 +584,7 @@ A `java17` service remains under the `legacy` Compose profile only as an alias o
 docker compose up -d --build
 ```
 
-The first build downloads the base image, Gradle and plugins. When the controller has started, open `http://localhost:8080/jenkins/`. The agent port is `50000`.
+The first build downloads the base image and plugins. When the controller has started, open `http://localhost:8080/jenkins/`. The agent port is `50000`.
 
 The controller has no login, so both ports are published on `127.0.0.1` only. Do not expose it to a network.
 

@@ -13,7 +13,7 @@ The following versions of Jenkins Script Library are currently supported with se
 
 To report a security vulnerability, please follow these steps:
 
-1. **Do NOT disclose the vulnerability publicly** 
+1. **Do NOT disclose the vulnerability publicly**
 2. Email security details to thomas.vincent@gmail.com
 3. Include as much information as possible:
    - Description of the vulnerability
@@ -41,4 +41,4 @@ When using this library:
 
 MIT License
 
-Copyright (c) 2023-2025 Thomas Vincent
+Copyright (c) 2023-2026 Thomas Vincent
