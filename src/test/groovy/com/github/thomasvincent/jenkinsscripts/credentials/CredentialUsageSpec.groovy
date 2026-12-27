@@ -31,6 +31,20 @@ class CredentialUsageSpec extends Specification {
         }
     }
 
+    def "the later of the Jenkins record and the saved date counts"() {
+        expect:
+        CredentialVault.lastUse([lastUsed: recorded], [lastUsedBefore: saved]) == result
+
+        where:
+        recorded                   | saved                  || result
+        '2027-01-01T00:00:00Z'     | '2027-05-01T00:00:00Z' || '2027-05-01T00:00:00Z'
+        '2027-05-01T00:00:00Z'     | '2027-01-01T00:00:00Z' || '2027-05-01T00:00:00Z'
+        '2027-05-01T00:00:00.500Z' | '2027-05-01T00:00:00Z' || '2027-05-01T00:00:00.500Z'
+        null                       | '2027-01-01T00:00:00Z' || '2027-01-01T00:00:00Z'
+        '2027-01-01T00:00:00Z'     | null                   || '2027-01-01T00:00:00Z'
+        null                       | null                   || null
+    }
+
     def "no record gives no date"() {
         expect:
         CredentialUsage.read(null, Stub(Jenkins)) == [lastUsed: null, usedBy: []]

@@ -3,7 +3,8 @@
 // loads and ends without an error.
 import jenkins.model.Jenkins
 
-def loader = new GroovyClassLoader(Jenkins.get().pluginManager.uberClassLoader)
+// The way the README and docs/credentials.md load the library.
+def loader = new GroovyClassLoader(getClass().classLoader)
 loader.addClasspath('/tmp/lib/src')
 def directory = new File('/tmp/lib/src/com/github/thomasvincent/jenkinsscripts/scripts')
 directory.listFiles().findAll { it.name.endsWith('.groovy') }.sort { it.name }.each { script ->
@@ -16,6 +17,14 @@ directory.listFiles().findAll { it.name.endsWith('.groovy') }.sort { it.name }.e
         println "FAIL ${script.name} --help: ${t.class.simpleName}: ${(t.message ?: '').readLines().take(2).join(' | ').take(260)}"
     }
 }
+
+// The two calls that the README and docs/credentials.md show.
+def shown = new StringWriter()
+new GroovyShell(loader, new Binding(out: new PrintWriter(shown)))
+    .run(new File(directory, 'AuditPlugins.groovy'), ['--format', 'json'])
+println "${shown.toString().contains('credentials') ? 'PASS' : 'FAIL'} script with options as documented"
+def credentials = loader.loadClass('com.github.thomasvincent.jenkinsscripts.credentials.CredentialRotationManager').newInstance()
+println "${credentials.findUnusedCredentials(0)*.id == ['test-cred'] ? 'PASS' : 'FAIL'} credential examples as documented"
 
 // Runs one script with arguments and hands its output to the check.
 def run = { String name, List<String> arguments, Closure<Boolean> check ->

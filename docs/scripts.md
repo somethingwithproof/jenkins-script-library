@@ -1,6 +1,6 @@
 # Console scripts
 
-The files directly under `src/com/github/thomasvincent/jenkinsscripts/scripts/` are entry points for the Script Console and `jenkins-cli.jar groovy =`. The library classes must be on the controller classpath. Every script prints its options with `--help`. The [README](../README.md#command-line-and-script-console-entry-points) shows example commands.
+The files directly under `src/com/github/thomasvincent/jenkinsscripts/scripts/` are entry points for the Script Console. Every script prints its options with `--help`. The [README](../README.md#command-line-and-script-console-entry-points) shows how to load the library there and pass options, with examples. The `groovy =` command of the Jenkins CLI rejects options that start with a dash.
 
 ## Jobs and builds
 

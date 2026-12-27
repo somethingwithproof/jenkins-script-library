@@ -102,8 +102,8 @@ final class CredentialVault {
                     }
                 }
                 if (current == null || source == null) {
-                    throw new IllegalArgumentException(
-                        "No system credential '${current == null ? id : sourceId}' in the global domain")
+                    String missing = current == null ? id : sourceId
+                    throw new IllegalArgumentException("No system credential '${missing}' in the global domain")
                 }
                 // Jobs cannot read these, so a job must not decide where their secrets go.
                 if (build && (current.scope == CredentialsScope.SYSTEM || source.scope == CredentialsScope.SYSTEM)) {
@@ -128,12 +128,12 @@ final class CredentialVault {
             usernameChanged: CredentialReplacement.usernameDiffers(current, source),
             rotated: false
         ] as Map<String, Object>
+        // Read first: a history that cannot be read also stops the preview.
+        String lastUsed = lastUse(CredentialUsage.of(current, Jenkins.get()), history.read()[current.id])
         if (dryRun) {
             return result
         }
 
-        // Read first: a history that cannot be read stops here, before anything changes.
-        String lastUsed = lastUse(CredentialUsage.of(current, Jenkins.get()), history.read()[current.id])
         save(store, current, replacement)
         String now = Instant.now().toString()
         result.rotated = true
@@ -201,10 +201,18 @@ final class CredentialVault {
         return entry
     }
 
-    /** Jenkins files uses under the content of a credential, so a rotation starts a new record. */
+    /**
+     * Jenkins files uses under the content of a credential, so a rotation starts a new record, and going
+     * back to an old secret brings back its old one. The later date counts.
+     */
     @NonCPS
     private static String lastUse(Map<String, Object> usage, Map<String, String> past) {
-        return (usage.lastUsed as String) ?: past?.lastUsedBefore
+        String recorded = usage.lastUsed as String
+        String before = past?.lastUsedBefore
+        if (!recorded || !before) {
+            return recorded ?: before
+        }
+        return Instant.parse(before).isAfter(Instant.parse(recorded)) ? before : recorded
     }
 
     @NonCPS

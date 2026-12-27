@@ -104,7 +104,7 @@ Jenkins runs shared libraries with its own Groovy 2.4, so code that compiles in 
 ## How it fits into Jenkins
 
 - **Pipeline steps** (`vars/`) run inside builds. Build-scoped steps such as `helmDeploy` and `provisionSpot` leave global controller state alone. Steps marked *Trusted controller* below read or change the controller, so load the library as a trusted library.
-- **Console scripts** ([admin-scripts/](admin-scripts/README.md) and `src/com/.../scripts/`) handle privileged work from the Script Console or `jenkins-cli.jar groovy =`.
+- **Console scripts** ([admin-scripts/](admin-scripts/README.md) and `src/com/.../scripts/`) handle privileged work from the Script Console.
 - **Configuration as code**: register the library with JCasC ([example](examples/jcasc/jenkins.yaml)) and seed multibranch jobs with Job DSL ([example](examples/job-dsl/seed.groovy)).
 
 It is a library, not a plugin: Jenkins only discovers `@Extension` classes inside installed `.hpi` plugins, so global tools, periodic background work and custom pages are out of scope.
@@ -141,7 +141,7 @@ dependencies {
 
 ### 3. Controller-Side Admin Scripts
 
-Run thin administrative scripts from [admin-scripts/](admin-scripts/) (`backup-controller.groovy`, `audit-security.groovy`, `cleanup-jobs.groovy`, `optimize-agents.groovy`) or CLI scripts in `src/com/github/thomasvincent/jenkinsscripts/scripts/` via the Jenkins Script Console or `jenkins-cli.jar groovy =` when the library classes are on the controller classpath.
+Run thin administrative scripts from [admin-scripts/](admin-scripts/) (`backup-controller.groovy`, `audit-security.groovy`, `cleanup-jobs.groovy`, `optimize-agents.groovy`) or CLI scripts in `src/com/github/thomasvincent/jenkinsscripts/scripts/` in the Script Console. See [how to load the library there](#command-line-and-script-console-entry-points).
 
 ## Shared Library Pipeline Steps (`vars/`)
 
@@ -272,7 +272,17 @@ For Pipeline backups, `destination` selects the exact output file or directory a
 
 ## Command-Line and Script Console Entry Points
 
-The scripts directly under `src/com/github/thomasvincent/jenkinsscripts/scripts/` support `--help` (or `-h`) to print usage. Commands below assume the compiled library JAR and Jenkins runtime classpath are available (for example via `jenkins-cli groovy` on the controller).
+The scripts directly under `src/com/github/thomasvincent/jenkinsscripts/scripts/` support `--help` (or `-h`) to print usage. Run them in the Script Console, from a copy of this repository on the controller. There, `groovy AuditPlugins.groovy --format json` from the examples below becomes:
+
+```groovy
+def library = '/path/on/controller/jenkins-script-library/src'
+def loader = new GroovyClassLoader(getClass().classLoader)
+loader.addClasspath(library)
+new GroovyShell(loader, binding)
+    .run(new File("${library}/com/github/thomasvincent/jenkinsscripts/scripts/AuditPlugins.groovy"), ['--format', 'json'])
+```
+
+The `groovy =` command of the Jenkins CLI works only for scripts without options, because it rejects arguments that start with a dash.
 
 ### Job Management
 
@@ -373,7 +383,7 @@ groovy AuditPlugins.groovy --expected config/plugins.txt --format json
 # Scan specific security areas at a minimum severity threshold
 groovy SecurityVulnerabilityScan.groovy --areas plugins,credentials,scripts --severity critical --detailed
 
-# List, check and rotate global-domain system credentials; the output goes to the controller log
+# List, check and rotate global-domain system credentials. The output goes to the controller log
 groovy ManageCredentials.groovy analyze --format text
 groovy ManageCredentials.groovy unused --days 60
 groovy ManageCredentials.groovy policy --max-age 180 --max-unused 90

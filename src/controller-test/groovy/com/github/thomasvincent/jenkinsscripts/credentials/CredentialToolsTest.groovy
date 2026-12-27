@@ -6,9 +6,11 @@ import com.cloudbees.plugins.credentials.CredentialsProvider
 import com.cloudbees.plugins.credentials.CredentialsScope
 import com.cloudbees.plugins.credentials.SystemCredentialsProvider
 import com.cloudbees.plugins.credentials.domains.Domain
+import hudson.FilePath
 import hudson.model.User
 import hudson.security.ACL
 import hudson.security.AccessDeniedException3
+import hudson.util.RemotingDiagnostics
 import hudson.util.Secret
 import jenkins.model.Jenkins
 import org.jenkinsci.plugins.plaincredentials.impl.StringCredentialsImpl
@@ -180,10 +182,41 @@ class CredentialToolsTest {
 
         assertTrue(directory.delete() && directory.mkdir())
         new File(directory, 'credential-rotations.json').text = '{broken'
-        assertThrows(RuntimeException) { as('admin') { manager.rotateCredential('b', 'hidden', false) } }
-        assertThrows(RuntimeException) { as('admin') { manager.rotateCredential('hidden', 'b', false) } }
+        [true, false].each { dryRun ->
+            def refusal = assertThrows(RuntimeException) { as('admin') { manager.rotateCredential('hidden', 'b', dryRun) } }
+            assertTrue(refusal.message, refusal.message.contains('history cannot be read'))
+        }
         assertEquals(['two', 'three'], [secret('b'), secret('hidden')])
         assertThrows(RuntimeException) { as('admin') { manager.checkPolicy([maxAgeDays: 1]) } }
+    }
+
+    /** Runs the examples of docs/credentials.md and the call that the README shows for scripts with options. */
+    @Test void documentedConsoleExamplesWork() {
+        add('deploy', 'old')
+        add('deploy-next', 'new')
+        def console = { String script ->
+            as('admin') { RemotingDiagnostics.executeGroovy(script, FilePath.localChannel) }
+        }
+        String library = new File('src').absolutePath
+        def blocks = { String file -> (new File(file).text =~ /(?s)```groovy\n(.*?)```/).collect { it[1].stripIndent() as String } }
+        List<String> guide = blocks('docs/credentials.md')*.replace('/path/on/controller/jenkins-script-library/src', library)
+        String setup = guide.find { it.contains('CredentialRotationManager') }
+        List<String> examples = guide.findAll { it.startsWith('println credentials.') }
+        assertEquals(3, examples.size())
+        examples.each { example ->
+            String output = console(setup + example)
+            assertTrue(output, output.contains('deploy'))
+            assertFalse(output, output.contains('Exception'))
+        }
+        assertEquals('old', secret('deploy'))
+
+        String call = blocks('README.md').find { it.contains('new GroovyShell(loader, binding)') }
+            .replace('/path/on/controller/jenkins-script-library/src', library)
+            .replace('AuditPlugins.groovy', 'ManageCredentials.groovy')
+            .replace("['--format', 'json']", "['rotate', '--id', 'deploy', '--from', 'deploy-next', '--apply']")
+        String output = console(call)
+        assertFalse(output, output.contains('Exception'))
+        assertEquals('new', secret('deploy'))
     }
 
     @Test void historyKeepsOneEntryPerCredential() {

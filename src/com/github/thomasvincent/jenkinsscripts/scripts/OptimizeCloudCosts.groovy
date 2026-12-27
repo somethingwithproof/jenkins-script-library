@@ -45,7 +45,7 @@ import java.util.logging.Logger
  * - Budget monitoring
  *
  * Usage:
- *   jenkins-cli groovy = < OptimizeCloudCosts.groovy <command> [options]
+ *   OptimizeCloudCosts.groovy <command> [options]
  *
  * Commands:
  *   analyze   - Analyze current cloud costs
@@ -55,10 +55,10 @@ import java.util.logging.Logger
  *   help      - Show this help message
  *
  * Examples:
- *   jenkins-cli groovy = < OptimizeCloudCosts.groovy analyze
- *   jenkins-cli groovy = < OptimizeCloudCosts.groovy optimize --dry-run
- *   jenkins-cli groovy = < OptimizeCloudCosts.groovy allocate --format json
- *   jenkins-cli groovy = < OptimizeCloudCosts.groovy budget --budgets '{"total":5000,"team:dev":2000}'
+ *   OptimizeCloudCosts.groovy analyze
+ *   OptimizeCloudCosts.groovy optimize --dry-run
+ *   OptimizeCloudCosts.groovy allocate --format json
+ *   OptimizeCloudCosts.groovy budget --budgets '{"total":5000,"team:dev":2000}'
  *
  * @author Thomas Vincent
  * @since 1.4.0
@@ -115,7 +115,7 @@ Cloud Cost Optimizer
 
 Comprehensive cloud cost management for Jenkins across AWS, Azure, GCP, and Kubernetes.
 
-Usage: jenkins-cli groovy = < OptimizeCloudCosts.groovy <command> [options]
+Usage: OptimizeCloudCosts.groovy <command> [options]
 
 Commands:
   analyze   Analyze current cloud costs and identify savings opportunities
@@ -133,16 +133,16 @@ Options:
 
 Examples:
   Analyze cloud costs with allocations:
-    jenkins-cli groovy = < OptimizeCloudCosts.groovy analyze --include-allocations
+    OptimizeCloudCosts.groovy analyze --include-allocations
 
   Preview cost optimizations:
-    jenkins-cli groovy = < OptimizeCloudCosts.groovy optimize --dry-run
+    OptimizeCloudCosts.groovy optimize --dry-run
 
   Export cost allocations as JSON:
-    jenkins-cli groovy = < OptimizeCloudCosts.groovy allocate --format json > allocations.json
+    OptimizeCloudCosts.groovy allocate --format json
 
   Monitor budgets:
-    jenkins-cli groovy = < OptimizeCloudCosts.groovy budget --budgets '{"total":5000,"team:dev":2000}'
+    OptimizeCloudCosts.groovy budget --budgets '{"total":5000,"team:dev":2000}'
 
 Cost Optimization Features:
 - Idle Agent Detection: Identifies agents idle for >30 minutes

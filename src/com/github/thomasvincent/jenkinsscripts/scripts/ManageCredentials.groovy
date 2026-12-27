@@ -34,16 +34,17 @@ import groovy.json.JsonBuilder
 import java.util.logging.Logger
 
 /**
- * Jenkins CLI script that lists, checks and rotates the system credentials in the global domain.
+ * Script Console script that lists, checks and rotates the system credentials in the global domain.
  *
  * Usage:
- *   jenkins-cli groovy = < ManageCredentials.groovy <command> [options]
+ *   ManageCredentials.groovy <command> [options]
+ *   The README shows how to pass options in the Script Console.
  *
- * Examples:
- *   jenkins-cli groovy = < ManageCredentials.groovy analyze --format text
- *   jenkins-cli groovy = < ManageCredentials.groovy unused --days 60
- *   jenkins-cli groovy = < ManageCredentials.groovy policy --max-age 180 --max-unused 90
- *   jenkins-cli groovy = < ManageCredentials.groovy rotate --id deploy --from deploy-next --apply
+ * Commands and options:
+ *   analyze --format text
+ *   unused --days 60
+ *   policy --max-age 180 --max-unused 90
+ *   rotate --id deploy --from deploy-next --apply
  *
  * @author Thomas Vincent
  * @since 1.4.0
@@ -103,7 +104,7 @@ Credential Management Tool
 Lists, checks and rotates the system credentials in the global domain. Folder
 credentials and other domains are left out. The output goes to the controller log.
 
-Usage: jenkins-cli groovy = < ManageCredentials.groovy <command> [options]
+Usage: ManageCredentials.groovy <command> [options]
 
 Commands:
   analyze      List credentials by type
@@ -128,10 +129,10 @@ Options:
   --apply               Change the credential (rotate)
 
 Examples:
-  jenkins-cli groovy = < ManageCredentials.groovy analyze --format text
-  jenkins-cli groovy = < ManageCredentials.groovy unused --days 60
-  jenkins-cli groovy = < ManageCredentials.groovy policy --max-age 180 --max-unused 90
-  jenkins-cli groovy = < ManageCredentials.groovy rotate --id deploy --from deploy-next --apply
+  ManageCredentials.groovy analyze --format text
+  ManageCredentials.groovy unused --days 60
+  ManageCredentials.groovy policy --max-age 180 --max-unused 90
+  ManageCredentials.groovy rotate --id deploy --from deploy-next --apply
 """
 }
 
