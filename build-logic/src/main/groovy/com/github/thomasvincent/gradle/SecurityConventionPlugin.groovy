@@ -12,6 +12,13 @@ import org.owasp.dependencycheck.gradle.extension.DependencyCheckExtension
  * Sets up standard OWASP dependency check settings.
  */
 class SecurityConventionPlugin implements Plugin<Project> {
+    /**
+     * OWASP's daily copy of the NVD. NIST's own feeds can answer 404 while NIST rebuilds them.
+     * Set the nvdDatafeedUrl Gradle property to use another source.
+     */
+    private static final String NVD_MIRROR =
+        'https://dependency-check.github.io/DependencyCheck_Builder/nvd_cache/nvdcve-{0}.json.gz'
+
     void apply(Project project) {
         project.plugins.apply('org.owasp.dependencycheck')
         
@@ -20,7 +27,7 @@ class SecurityConventionPlugin implements Plugin<Project> {
             extension.failBuildOnCVSS = 7.0
             // Each suppression names one package and CVE with its reason.
             extension.suppressionFile = project.rootProject.file('config/dependency-check-suppressions.xml').path
-            extension.nvd.datafeedUrl = 'https://nvd.nist.gov/feeds/json/cve/2.0/nvdcve-2.0-{0}.json.gz'
+            extension.nvd.datafeedUrl = project.findProperty('nvdDatafeedUrl') ?: NVD_MIRROR
             extension.analyzers {
                 assemblyEnabled = false
                 nugetconfEnabled = false

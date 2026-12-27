@@ -182,6 +182,14 @@ jobs:
             echo "No unsafe system calls found"
           fi
 
+      - name: Download the vulnerability data
+        run: |
+          ./gradlew dependencyCheckUpdate --no-daemon || {
+            echo "::warning::The OWASP copy of the NVD is not available. Using the NIST feeds."
+            ./gradlew dependencyCheckUpdate --no-daemon \
+              '-PnvdDatafeedUrl=https://nvd.nist.gov/feeds/json/cve/2.0/nvdcve-2.0-{0}.json.gz'
+          }
+
       - name: Run OWASP Dependency Check
         run: |
           ./gradlew dependencyCheckAnalyze --no-daemon
