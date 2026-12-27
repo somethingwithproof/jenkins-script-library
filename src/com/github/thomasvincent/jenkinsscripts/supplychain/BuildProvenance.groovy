@@ -107,10 +107,17 @@ class BuildProvenance {
     /** The address without user, password, query and fragment, or null if they cannot be told apart. */
     @NonCPS
     private static String withoutCredentials(String uri) {
-        // Git also accepts host:path and user@host:path, which are SSH locations.
-        def scp = uri =~ /^(?:[^\/@:]+@)?([^\/@:]+):(?!\/\/)([^@]+)$/
+        // Git also accepts host:path and user@host:path, which are SSH locations. Brackets hold an
+        // IPv6 address, or a host with an optional user and port; only the address keeps them in a URL.
+        def scp = uri.replaceFirst(/^\[[^\/@:\[\]]+@/, '[') =~ /^(?:[^\/@:]+@)?(\[(?=[^\]]*:)[0-9A-Fa-f:.]+(?:%[\w.-]+)?\]|\[[\w.-]+(?::\d+)?\]|[^\/@:\[\]]+):(?!\/\/)([^@]+)$/
         if (scp.matches()) {
-            return "ssh://${scp.group(1)}/${scp.group(2).replaceFirst('^/+', '').replaceFirst(/[?#].*/, '')}".toString()
+            String host = scp.group(1).replaceFirst(/^\[([\w.-]+(?::\d+)?)\]$/, '$1')
+            if (host.startsWith('[') && !validAddress(host)) {
+                return null
+            }
+            // A URL writes the % before an IPv6 zone as %25 (RFC 6874).
+            host = host.replace('%', '%25')
+            return "ssh://${host}/${scp.group(2).replaceFirst('^/+', '').replaceFirst(/[?#].*/, '')}".toString()
         }
         URI parsed
         try {
@@ -125,6 +132,17 @@ class BuildProvenance {
         String authority = (parsed.rawAuthority ?: '').replaceFirst(/^.*@/, '')
         boolean valid = parsed.scheme && authority ==~ /(?:[\w.-]+|\[[0-9A-Fa-f:.]+\])(?::\d+)?/
         return valid ? "${parsed.scheme}://${authority}${parsed.rawPath ?: ''}".toString() : null
+    }
+
+    /** Whether the brackets hold a well-formed IPv6 address, with or without a zone. */
+    @NonCPS
+    private static boolean validAddress(String host) {
+        try {
+            // java.net.URI refuses a hyphen in the zone, but interface names such as br-1a2b have one.
+            return new URI("ssh://${host.replaceFirst(/%[\w.-]+\]$/, ']')}/").host != null
+        } catch (URISyntaxException ignored) {
+            return false
+        }
     }
 
     /** Build parameters. Only the names of sensitive ones are recorded. */
