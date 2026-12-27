@@ -10,6 +10,7 @@ on:
       - 'Dockerfile'
       - 'docker-compose.yml'
       - 'docker-entrypoint.sh'
+      - 'version.sh'
       - '.github/workflows/docker.yml'
   pull_request:
     branches: [ main ]
@@ -17,6 +18,7 @@ on:
       - 'Dockerfile'
       - 'docker-compose.yml'
       - 'docker-entrypoint.sh'
+      - 'version.sh'
       - '.github/workflows/docker.yml'
   workflow_dispatch: # Allow manual execution
 
@@ -53,7 +55,36 @@ jobs:
 
     - name: Test Docker image
       run: |
-        docker run --rm jenkins-script-library:latest --version
+        docker run --rm jenkins-script-library:latest --version | tee "$RUNNER_TEMP/versions.txt"
+        for name in 'Jenkins Script Library' Jenkins Java Groovy; do
+          grep -Eq "^$name version: [0-9]" "$RUNNER_TEMP/versions.txt" || { echo "No version for $name"; exit 1; }
+        done
+
+    - name: Run a Pipeline on a controller started with an option
+      run: |
+        docker create --name with-option -e JAVA_OPTS=-Djenkins.install.runSetupWizard=false \
+          jenkins-script-library:latest --httpPort=8080
+        mkdir -p "$RUNNER_TEMP/ref/init.groovy.d"
+        cat > "$RUNNER_TEMP/ref/init.groovy.d/run-pipeline.groovy" <<'GROOVY'
+        import jenkins.model.Jenkins
+        import org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition
+        import org.jenkinsci.plugins.workflow.job.WorkflowJob
+
+        def job = Jenkins.get().createProject(WorkflowJob, 'check')
+        job.definition = new CpsFlowDefinition("echo 'pipeline ran'", true)
+        job.save()
+        job.scheduleBuild2(0)
+        GROOVY
+        docker cp "$RUNNER_TEMP/ref/." with-option:/usr/share/jenkins/ref/
+        docker start with-option
+        log=/var/jenkins_home/jobs/check/builds/1/log
+        for _ in $(seq 1 60); do
+          docker exec with-option grep -q '^Finished: ' "$log" 2>/dev/null && break
+          sleep 5
+        done
+        docker exec with-option grep -q '^Finished: SUCCESS' "$log" ||
+          { docker logs with-option; docker exec with-option cat "$log"; exit 1; }
+        docker rm -f with-option
 
     - name: Test the Compose quick start
       run: |
