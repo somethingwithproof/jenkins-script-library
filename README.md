@@ -20,92 +20,100 @@
 [![License](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/somethingwithproof/jenkins-script-library/badge)](https://scorecard.dev/viewer/?uri=github.com/somethingwithproof/jenkins-script-library)
 
-`jenkins-script-library` is a Groovy library, Jenkins Pipeline shared library (`vars/`), and controller-side script suite for automating Jenkins operations. It is built for Jenkins administrators and platform engineers who manage jobs, plugins, credentials, backups, metrics, and cloud agents across AWS, Azure, Google Cloud, Kubernetes, and Oracle Cloud without maintaining ad-hoc Script Console snippets.
+**Run Jenkins like a product, not a pile of Script Console snippets.** Audit your controller, record what you built, back up its core configuration, and put spot capacity to work, straight from a `Jenkinsfile`.
 
-The Gradle build compiles the Groovy source files under `src/com/` and packages `resources/` against the Jenkins LTS release and Groovy version pinned in `build.gradle` (`jenkinsLtsVersion`). [ci.yml](.github/workflows/ci.yml) runs the unit tests and CodeNarc with a JaCoCo coverage gate, release archive verification and the controller acceptance tests (`./gradlew integrationTest`) on Java 21, the unit tests on Java 25 in Docker, and the live suite (`./gradlew liveTest`) on a Java 25 Jenkins controller. [security-scan.yml](.github/workflows/security-scan.yml) runs the source scans and the OWASP dependency scan. CodeQL (workflows and Python helpers) and OpenSSF Scorecard have their own workflows, and SonarCloud analyzes each pull request through its GitHub integration.
+`jenkins-script-library` gives Jenkins administrators and platform engineers 18 ready-to-call Pipeline steps and more than 25 console scripts, covering AWS, Azure, Google Cloud, Kubernetes and Oracle Cloud. There is nothing to compile: point a current Jenkins LTS at this repository and start calling steps.
 
-## Architectural Boundaries
+**[Quick start](#quick-start)** · **[All steps](#shared-library-pipeline-steps-vars)** · **[Console scripts](#command-line-and-script-console-entry-points)** · **[Supply chain guide](docs/supply-chain.md)** · **[Changelog](CHANGELOG.md)**
 
-Jenkins enforces distinct execution models for Pipeline builds, controller administration, declarative configuration, and core extensions. This repository separates those layers explicitly:
+## Ready for 2027
 
-1. **Shared Library (`@Library`)**: `src/com/`, `vars/*.groovy` (each paired with a `vars/*.txt` Pipeline Syntax Global Variables Reference help file), and `resources/`. Build-scoped steps such as `helmDeploy`, `generatePipeline`, `pipelineDSL`, `exportPrometheusMetrics`, `provisionSpot`, and `withSpotAgent` run within Pipeline builds without mutating global controller state or spawning long-lived background threads.
-2. **Controller Admin Scripts (`admin-scripts/` and `src/com/.../scripts/`)**: Thin entry scripts for privileged controller-level operations (`Jenkins.get()`, controller backups, security audits, job cleanup, and agent fleet inspection) meant for the Jenkins Script Console (`Manage Jenkins -> Script Console`) or `jenkins-cli.jar groovy =`. See [admin-scripts/README.md](admin-scripts/README.md).
-3. **JCasC, Job DSL, and Maven `.hpi` Plugins**:
-   - Register the shared library declaratively with JCasC ([examples/jcasc/jenkins.yaml](examples/jcasc/jenkins.yaml)) and define multibranch seed jobs with Job DSL ([examples/job-dsl/seed.groovy](examples/job-dsl/seed.groovy)).
-   - Jenkins only discovers `@Extension` classes compiled with annotation processing inside installed `.hpi` plugins, never from a Shared Library or Script Console. Components that require `ToolInstallation`, `AsyncPeriodicWork`, or `RootAction` belong in a dedicated Maven `.hpi` plugin rather than a Shared Library. For that reason, the former non-functional `hudson.tools.HelmInstallation` extension stub was removed, `HelmHelper` / `helmDeploy` operate directly on build agents, `selfHealingAgents` executes a single-pass check per invocation instead of spawning a daemon thread pool, and `exportPrometheusMetrics` keeps state scoped to each build script instance.
+Jenkins [ends Java 21 support in September 2027](https://www.jenkins.io/doc/book/platform-information/support-policy-java/), and [Helm 3 gets no releases after 10 February 2027](https://helm.sh/blog/helm-v3-end-of-life). Get ahead of both:
 
-## Capabilities
+- **Find outdated Java before it breaks an upgrade.** `auditJavaRuntimes` checks the controller and every connected agent against the Jenkins support policy.
+- **Know exactly what your controller runs.** `controllerSbom` writes a CycloneDX inventory of Jenkins core and every plugin, with the security advisories published for those versions.
+- **Show where your artifacts came from.** `buildProvenance` hashes archived artifacts on the controller and writes SLSA v1 provenance, ready for you to sign.
+- **Move to Helm 4.** `helmDeploy.setup()` installs it on the build agent, and you can still name a 3.x version while you migrate.
 
-- **Job lifecycle and pipelines**: Clean build history, disable jobs or triggers, copy and templatize jobs, audit job XML configurations, analyze job health and pipeline performance, inspect dependency graphs, manage job parameters, archive inactive jobs, and generate Declarative Pipelines from templates or Groovy DSL.
-- **Controller operations and security**: Audit Jenkins security configuration and plugin drift against a manifest, run area-scoped vulnerability scans, evaluate credential age and usage for rotation, and create or selectively restore controller backups.
-- **Supply chain and runtime support**: Write a CycloneDX SBOM of the controller with its published security advisories (`controllerSbom`), write SLSA v1 provenance for archived artifacts (`buildProvenance`), and find controller and agent Java versions that Jenkins no longer supports or soon will not (`auditJavaRuntimes`). See [docs/supply-chain.md](docs/supply-chain.md).
-- **Cloud agents and spot capacity**: Inventory configured cloud providers and active agents, manage agents on AWS EC2, Azure VMs, Kubernetes, and Oracle Cloud, estimate agent spend and allocations, request interruptible compute capacity (`provisionSpot`), and run builds on verified spot agents (`withSpotAgent`).
-- **Observability and agent recovery**: Export build-scoped Prometheus metrics (`exportPrometheusMetrics`) without global static state and run single-pass offline-agent health checks and recovery (`selfHealingAgents`).
-- **Build-scoped Helm workflows**: Lint, configure, and deploy Helm charts on build agents with validated, shell-escaped arguments (`helmDeploy` and `HelmHelper`).
+## Quick start
 
-## Project Structure
+1. In **Manage Jenkins > System > Global Trusted Pipeline Libraries**, add a library named `jenkins-script-library` with the Git URL `https://github.com/somethingwithproof/jenkins-script-library.git` and the default version `main`.
+2. Run this Pipeline. It gives you a first health report and changes no controller settings.
 
-The repository follows the Jenkins Shared Library directory layout so Jenkins loads `vars/`, `resources/`, and `src/` from the same source tree that Gradle compiles:
+```groovy
+@Library('jenkins-script-library') _
 
-```text
-jenkins-script-library/
-├── vars/                                 # Pipeline shared library steps (<step>.groovy + <step>.txt help file) and vars/README.md
-├── resources/
-│   └── com/github/thomasvincent/jenkinsscripts/cloud/
-│                                         # Python helpers and pool metadata for spot capacity
-├── admin-scripts/                        # Thin Script Console / jenkins-cli controller admin scripts and README
-├── src/
-│   ├── com/github/thomasvincent/jenkinsscripts/
-│   │   ├── analytics/                    # Pipeline metrics collection and anomaly detection
-│   │   ├── cloud/                        # AWS, Azure, Kubernetes, OCI managers and CloudInventory
-│   │   ├── config/                       # Controller backup, selective restore, and PluginInventory
-│   │   ├── cost/                         # Cloud cost estimation, allocation, and budgets (CostReport helper)
-│   │   ├── credentials/                  # Credential usage analysis and rotation (CredentialComplianceReport, RotationPolicy, SecureCredentialGenerator helpers)
-│   │   ├── dsl/                          # Groovy Pipeline DSL builder
-│   │   ├── groovydoc/                    # Package-level GroovyDoc summary
-│   │   ├── healing/                      # Single-pass and scheduled offline-agent recovery manager (AgentResourceThresholds helper)
-│   │   ├── helm/                         # Build-scoped Helm CLI helper
-│   │   ├── jobs/                         # Cleaning, disabling, templating, auditing, dependencies, scheduling
-│   │   ├── monitoring/                   # Prometheus metrics exporter
-│   │   ├── nodes/                        # Node inspection, Java runtime audit, and offline launcher utilities
-│   │   ├── pipeline/                     # Template-based Jenkinsfile generator
-│   │   ├── scripts/                      # CLI / Script Console entry points (top-level files only)
-│   │   │   └── securityscan/             # SecurityComplianceReports and SecurityScanFormatter helpers for SecurityVulnerabilityScan
-│   │   ├── security/                     # Security configuration auditor and update-site advisories
-│   │   ├── supplychain/                  # Controller SBOM and build provenance
-│   │   ├── util/                         # Static ErrorHandler, validation, string, and compatibility utilities
-│   │   └── utils/                        # Instance-based ErrorHandler with java.util.logging.Logger
-│   ├── test/
-│   │   ├── groovy/                       # Spock and JenkinsPipelineUnit test specs
-│   │   └── python/                       # Unittest suite for spot provisioning and verification
-│   ├── controller-test/                  # Jenkins controller acceptance tests (jenkins-test-harness)
-│   └── live-test/                        # Live suite: Testcontainers specs, console checks, and the controller image and plugin list
-├── docs/                                 # Guides: scripts, supply chain, testing, compatibility, upgrading, troubleshooting
-├── templates/                            # Reusable Jenkinsfile templates
-├── examples/
-│   ├── Jenkinsfile                       # Build-scoped Declarative Pipeline using @Library steps
-│   ├── advanced-pipeline.jenkinsfile     # Scheduled operations pipeline example
-│   ├── jcasc/jenkins.yaml                # Declarative JCasC Global Trusted Pipeline Library config
-│   └── job-dsl/seed.groovy               # Declarative Job DSL multibranch pipeline seed
-├── config/                               # CodeNarc rules, the controller-test plugin manifest, and dependency-check suppressions
-├── scripts/                              # Repository maintenance, release verification, and plugin update scripts
-├── build-logic/                          # Included build with the Gradle convention plugins (JaCoCo gate, dependency scan)
-├── .github/workflows/                    # ci.yml, security-scan.yml, update-jenkins-plugins.yml, dependabot-auto-merge.yml, release, CodeQL, Scorecard, Docker
-├── build.gradle                          # Gradle build, test, CodeNarc, and distribution config
-├── docker-compose.test.yml               # Java 21 and Java 25 Docker test services
-├── Dockerfile                            # Local controller image (Java 25)
-├── Dockerfile.test                       # Unit test image, built once per Java version
-├── docker-compose.yml                    # Local Jenkins controller setup
-├── VERSION                               # Library version
-├── LICENSE                               # MIT License
-└── SECURITY.md                           # Security reporting policy
+pipeline {
+    agent any
+    stages {
+        stage('Controller health') {
+            steps {
+                script {
+                    def java = auditJavaRuntimes(warnDays: 180)
+                    java.runtimes.each { echo "${it.node}: Java ${it.version} is ${it.status}" }
+
+                    def sbom = controllerSbom()
+                    echo "${sbom.components} plugins, published advisories: ${sbom.vulnerabilities}"
+                    if (!sbom.warningsAvailable) {
+                        echo 'No update site data yet, so advisories may be missing'
+                    }
+                }
+            }
+        }
+    }
+}
 ```
+
+The build archives the full inventory as `jenkins-controller.cdx.json`.
+
+> [!IMPORTANT]
+> Use `main` or a commit SHA for now. The `v1.0.0` tag has only 7 of the 18 steps and none of the 2027 features.
+
+## What you can do
+
+| Goal | What you get |
+| --- | --- |
+| **Lock down the controller** | Security audits, plugin drift checks against a manifest, and vulnerability scans based on Jenkins' own advisories |
+| **Recover with confidence** | Backups of core settings, credentials, users, jobs, nodes and plugins, selective restores with a preview, and copies of every file a restore replaces |
+| **Cut cloud spend** | Cost estimates, budgets and allocations, plus `provisionSpot` to request interruptible capacity and `withSpotAgent` to run builds only on agents verified as interruptible |
+| **Tame job sprawl** | Template, copy, archive, audit and disable jobs in bulk, and find circular dependencies |
+| **Speed up pipelines** | Stage timings, bottlenecks, trends and anomalies, and Prometheus output for the timings you record |
+| **Ship with Helm** | Lint and deploy charts with validated, shell-escaped arguments. Dry runs hide the Secret data in rendered manifests |
+| **Bring agents back** | Single-pass health checks that can reconnect offline agents, with no background threads |
+
+Some limits are worth knowing up front:
+
+- **Credentials:** `rotateCredentials` and `ManageCredentials` list credentials by type, but age tracking, usage detection and rotation are not implemented yet. `unused` lists every credential, so never delete credentials based on it, and do not rely on the SOX, HIPAA or PCI-DSS compliance results.
+- **Costs:** figures are rough estimates from built-in prices for AWS, Azure, Google Cloud and Kubernetes. The optimizer plans changes but does not apply them.
+- **Backups:** build history and the global settings of most plugins are not included.
+- **Helm:** pass sensitive values in a values file. `setValues` appear in the build log as part of the command.
+
+See also [cloud provider support](#cloud-provider-support).
+
+## Tested on a real Jenkins
+
+Jenkins runs shared libraries with its own Groovy 2.4, so code that compiles in a build can still fail on a controller. Every pull request to `main` therefore faces the real thing:
+
+- **A live Jenkins controller on Java 25** in Docker compiles every library source with Jenkins' own Groovy, runs most of the steps and loads every console script, with a Kubernetes cluster and an EC2-compatible API beside it.
+- **A restart test** checks that Pipelines keep their results when the controller restarts mid-build.
+- **Unit tests on Java 21 and 25**, with coverage and lint limits that fail the build.
+- **CodeQL (workflows and Python), dependency and secret scans**, with GitHub Actions pinned to full commit SHAs.
+
+[docs/testing.md](docs/testing.md) shows how to run the suites yourself, and [docs/compatibility.md](docs/compatibility.md) lists what is supported.
+
+## How it fits into Jenkins
+
+- **Pipeline steps** (`vars/`) run inside builds. Build-scoped steps such as `helmDeploy` and `provisionSpot` leave global controller state alone. Steps marked *Trusted controller* below read or change the controller, so load the library as a trusted library.
+- **Console scripts** ([admin-scripts/](admin-scripts/README.md) and `src/com/.../scripts/`) handle privileged work from the Script Console or `jenkins-cli.jar groovy =`.
+- **Configuration as code**: register the library with JCasC ([example](examples/jcasc/jenkins.yaml)) and seed multibranch jobs with Job DSL ([example](examples/job-dsl/seed.groovy)).
+
+It is a library, not a plugin: Jenkins only discovers `@Extension` classes inside installed `.hpi` plugins, so global tools, periodic background work and custom pages are out of scope.
 
 ## Installation
 
 ### 1. Jenkins Global Shared Library
 
-Configure this repository under **Manage Jenkins -> System -> Global Trusted Pipeline Libraries** (for example, named `jenkins-script-library`, pointing at `https://github.com/somethingwithproof/jenkins-script-library.git` on a pinned tag or `main`). For declarative setup, use [examples/jcasc/jenkins.yaml](examples/jcasc/jenkins.yaml).
+Configure this repository under **Manage Jenkins > System > Global Trusted Pipeline Libraries** (for example, named `jenkins-script-library`, pointing at `https://github.com/somethingwithproof/jenkins-script-library.git` on `main` or a pinned commit SHA; the `v1.0.0` tag has only 7 of the 18 steps). For declarative setup, use [examples/jcasc/jenkins.yaml](examples/jcasc/jenkins.yaml).
 
 Load the library at the top of a `Jenkinsfile`:
 
@@ -117,7 +125,7 @@ Jenkins loads callable steps and Pipeline Syntax help files from `vars/`, helper
 
 ### 2. Compiled JAR or Release Archive
 
-The release workflow builds and verifies `jenkins-script-library-<version>.zip`, `.tar.gz`, and `.jar` artifacts and attaches them to the GitHub release. The `v1.0.0` release has no attached files, so build from a clone. To install the compiled JAR into your local Maven repository from a clone:
+The release workflow builds and verifies `jenkins-script-library-<version>.zip`, `.tar.gz`, and `.jar` artifacts and attaches them to the GitHub release with checksums and a [provenance attestation](docs/supply-chain.md#verify-a-release-of-this-library). The `v1.0.0` release predates that and has no attached files, so build from a clone. To install the compiled JAR into your local Maven repository from a clone:
 
 ```bash
 ./gradlew publishToMavenLocal
@@ -146,18 +154,18 @@ Every `vars/<step>.groovy` file has a matching `vars/<step>.txt` help file rende
 | `pipelineDSL` | Build agent | Generate Declarative Pipeline source via Groovy DSL | Closure builder or `.simpleCIPipeline(Map)`, `.javaPipeline()`, `.mavenPipeline()`, `.nodePipeline()`, `.pythonPipeline()`, `.goPipeline()`, `.multiBranchPipeline(Map)` |
 | `exportPrometheusMetrics` | Build-scoped | Record build/stage timings per build instance and render Prometheus text format | `call(namespace:, subsystem:, histogramBuckets:)`, `.recordBuild(...)`, `.recordStage(...)`, `.summary()`, `.reset()` |
 | `provisionSpot` | Build agent | Preview or submit a single interruptible VM or Kubernetes Pod request | `provider`, `apply` (default `false`), plus provider-specific inputs |
-| `withSpotAgent` | Build + controller | Run a closure once on an existing agent with verified spot capacity | `provider`, `label` (default `'spot'`), `pool` (required for `kubernetes`) |
+| `withSpotAgent` | Trusted controller + agent | Run a closure on an existing agent with verified spot capacity | `provider`, `label` (default `'spot'`), `pool` (required for `kubernetes`), `maxAttempts` (default `1`) |
 | `analyzePipelineMetrics` | Trusted controller | Collect build and stage metrics, anomalies, and recommendations | `jobName` (defaults to `env.JOB_NAME`), `historyLimit` (default `100`), `includeRecommendations` (default `true`) |
 | `auditJavaRuntimes` | Trusted controller | Compare controller and agent Java versions with the Jenkins support policy | `warnDays` (default `365`), `asOf`; returns `runtimes`, `counts`, `actionRequired` |
 | `auditPlugins` | Trusted controller | Inspect installed plugins and compare against a manifest | `expected` (manifest text; returns `drift`, `missing`, `extra`, `mismatched`) |
 | `auditSecurity` | Trusted controller | Audit controller security settings and optionally archive HTML report | `archive` (default `true`), `failOnCritical`, `emailReport` |
 | `buildProvenance` | Trusted controller + agent workspace | Write unsigned SLSA v1 provenance for artifacts the build has archived | `includes`, `excludes`, `file`, `archive` (default `true`), `sourceUri`, `sourceCommit` |
 | `backupJenkinsConfig` | Trusted controller | Create controller backups and preview or apply selective restores | `destination` or `destinationDir`, `includeJobs`, `includePlugins`, `includeNodes`, `compress`, `archive`; `.restore(backupFile:, files:, dryRun:, listContents:)` |
-| `cloudInventory` | Trusted controller | List configured clouds and online cloud agents | No parameters; returns `[clouds: [...], agents: [...]]` |
+| `cloudInventory` | Trusted controller | List configured clouds and their cloud agents, with online state | No parameters; returns `[clouds: [...], agents: [...]]` |
 | `controllerSbom` | Trusted controller + agent workspace | Write a CycloneDX SBOM of core and plugins with published advisories | `file`, `archive` (default `true`), `specVersion` (default `'1.7'`); returns `components`, `vulnerabilities`, `warningsAvailable` |
 | `disableJobs` | Trusted controller | Disable a job, regex-matched jobs, or jobs in a folder | `jobName`, `pattern`, `folderPath`, `dryRun`, `recursive` |
 | `optimizeCloudCosts` | Trusted controller | Estimate agent costs, check budgets, allocate costs, and plan actions | `action` (`analyze`, `optimize`, `allocate`, `budget`) or `.analyze()`, `.optimize(dryRun:)`, `.getAllocations()`, `.checkBudgets(Map)`, `.generateReport()` |
-| `rotateCredentials` | Trusted controller | Analyze credential compliance, detect unused credentials, and rotate | `action` (`analyze`, `rotate`, `unused`) or `.analyze(includeUsage:)`, `.rotate(dryRun:, policy:)`, `.findUnused(days:)`, `.checkCompliance()` |
+| `rotateCredentials` | Trusted controller | List credentials by type. Age, usage and rotation are placeholders (see [What you can do](#what-you-can-do)) | `action` (`analyze`, `rotate`, `unused`) or `.analyze(includeUsage:)`, `.rotate(dryRun:, policy:)`, `.findUnused(days:)`, `.checkCompliance()` |
 | `selfHealingAgents` | Trusted controller | Run a single-pass offline-agent health check and recovery cycle | `call(config)`, `.healthCheck(config)`, `.statistics(config)`, `.agentStatuses(config)` |
 
 ### Pipeline Examples
@@ -168,7 +176,7 @@ Every `vars/<step>.groovy` file has a matching `vars/<step>.txt` help file rende
 pipeline {
     agent any
     stages {
-        stage('Metrics, Security, and Credentials') {
+        stage('Metrics and Security') {
             steps {
                 script {
                     def metrics = analyzePipelineMetrics(
@@ -180,12 +188,6 @@ pipeline {
 
                     def audit = auditSecurity(archive: false, failOnCritical: true)
                     echo "Critical findings: ${audit.summary.critical}"
-
-                    def rotation = rotateCredentials.rotate(
-                        dryRun: true,
-                        policy: [PASSWORD: 60, API_KEY: 90]
-                    )
-                    echo "Planned rotations: ${rotation.rotated.size()}"
                 }
             }
         }
@@ -235,9 +237,9 @@ String generated = pipelineDSL.simpleCIPipeline([
 
 A trusted Pipeline can call `cloudInventory()` to list configured clouds and their agents. Each agent reports its provider, configured cloud name, Jenkins node ID, and online state. Static agents and agents whose configured cloud no longer exists are omitted. Multiple configurations of the same provider remain distinct. Controllers with the optional Google Compute Engine plugin also report GCE agents and configured instance templates.
 
-`optimizeCloudCosts.optimize(dryRun: true)` returns planned actions and estimated savings. Setting `dryRun: false` reports a per-action status; the bundled cost providers currently report unsupported operations for direct mutation and record action counts in the build description. Estimated savings are projections based on configured model rates.
+`optimizeCloudCosts.optimize(dryRun: true)` returns planned actions and estimated savings. Setting `dryRun: false` reports a per-action status; the bundled cost providers currently report unsupported operations for direct mutation and record action counts in the build description. Estimated savings are projections based on built-in prices.
 
-To request interruptible capacity, call `provisionSpot` from a Unix agent with Python 3.9+ and the relevant authenticated cloud CLI. It supports EC2 Spot, Azure Spot VMs, Google Spot VMs, OCI preemptible instances, and Kubernetes Pods on managed interruptible pools (`eks`, `aks`, `gke`, `oke`). Preview (`apply: false`) is the default. To run a build on existing agents, call `withSpotAgent` outside a `node` block; it verifies the allocated worker's interruptible capacity before invoking the body. See [provisioning inputs](vars/README.md#spot-capacity) and [existing-agent scheduling](vars/README.md#schedule-a-build-on-existing-spot-agents).
+To request interruptible capacity, call `provisionSpot` from a Unix agent with Python 3.9+ and the relevant authenticated cloud CLI. It supports EC2 Spot, Azure Spot VMs, Google Spot VMs, OCI preemptible instances, and Kubernetes Pods on managed interruptible pools (`eks`, `aks`, `gke`, `oke`, `doks`). Preview (`apply: false`) is the default. To run a build on existing agents, call `withSpotAgent` outside a `node` block; it verifies the allocated worker's interruptible capacity before invoking the body. See [provisioning inputs](vars/README.md#spot-capacity) and [existing-agent scheduling](vars/README.md#schedule-a-build-on-existing-spot-agents).
 
 ### Controller Operations from a Trusted Pipeline
 
@@ -371,10 +373,8 @@ groovy AuditPlugins.groovy --expected config/plugins.txt --format json
 # Scan specific security areas at a minimum severity threshold
 groovy SecurityVulnerabilityScan.groovy --areas plugins,credentials,scripts --severity critical --detailed
 
-# Analyze, preview rotation, or find unused credentials
-groovy ManageCredentials.groovy analyze --include-usage
-groovy ManageCredentials.groovy rotate --dry-run
-groovy ManageCredentials.groovy unused --days 60
+# List credentials by type (age, usage and rotation are not implemented yet)
+groovy ManageCredentials.groovy analyze
 
 # Back up Jenkins configuration and retain the 5 newest archives
 groovy BackupJenkinsConfig.groovy --destination /var/backups/jenkins --keep 5
@@ -389,9 +389,8 @@ groovy OptimizeAgentResources.groovy --scale --provider aws --min 2 --max 10 --d
 groovy OptimizeCloudCosts.groovy analyze --include-allocations
 groovy OptimizeCloudCosts.groovy optimize --dry-run
 
-# Analyze build queue load or throttle concurrent builds for a job
+# Analyze build queue load and print recommendations
 groovy OptimizeJobScheduling.groovy --analyze
-groovy OptimizeJobScheduling.groovy --throttle-job my-job --max 3
 groovy OptimizeJobScheduling.groovy --recommendations
 ```
 
@@ -516,7 +515,7 @@ def safeResult = ErrorHandler.withErrorHandling('load job count', {
 | --- | --- | --- | --- | --- |
 | AWS (EC2) | Available | `AWSNodeManager` | Available (EC2 Spot) | Available (IMDSv2) |
 | Azure (VMs) | Available | `AzureNodeManager` | Available (Spot VMs) | Available (IMDS) |
-| Kubernetes | Available | `KubernetesNodeManager` | Available (`eks`, `aks`, `gke`, `oke`) | Available (Pod UID + worker label) |
+| Kubernetes | Available | `KubernetesNodeManager` | Available (`eks`, `aks`, `gke`, `oke`, `doks`) | Available (Pod UID + worker label) |
 | Oracle Cloud (OCI) | Available | `OracleCloudNodeManager` | Available (preemptible instances) | Available (OCI metadata + CLI) |
 | Google Cloud (GCP) | Available (optional GCE plugin) | Planned | Available (GCE Spot VMs) | Available (GCE metadata) |
 
@@ -525,6 +524,8 @@ Planned work not yet implemented:
 - Dedicated GCP `CloudNodesManager` subclass for GCE node lifecycle management outside `provisionSpot`.
 - AWS ECS/Fargate container-agent management.
 - Direct cloud-provider mutation backends for `CloudCostOptimizer.optimizeResources(false)`.
+- Credential age tracking, usage detection and rotation in `CredentialRotationManager`.
+- Enforced job throttling in `JobScheduler`; it only records limits in memory today.
 
 ## Development, Testing, and Releases
 
@@ -594,9 +595,70 @@ The image holds a copy of this repository in `/var/jenkins_library`, but the con
 
 [Dependabot](.github/dependabot.yml) updates GitHub Actions, Gradle (`/` and `/build-logic`), Docker (`/` and `/src/live-test`), Docker Compose, and pre-commit. It does not take major `eclipse-temurin` bumps, so Java moves to a new LTS by hand. Dependabot cannot read the pinned Jenkins plugin manifests, `config/controller-test-plugins.txt` and `src/live-test/plugins.txt`. The weekly [update-jenkins-plugins.yml](.github/workflows/update-jenkins-plugins.yml) workflow runs [scripts/update_jenkins_plugins.py](scripts/update_jenkins_plugins.py) against the Jenkins update center and opens one pull request with the new versions.
 
+## Project structure
+
+<details>
+<summary>Show the directory tree</summary>
+
+```text
+jenkins-script-library/
+├── vars/                                 # Pipeline shared library steps (<step>.groovy + <step>.txt help file) and vars/README.md
+├── resources/
+│   └── com/github/thomasvincent/jenkinsscripts/cloud/
+│                                         # Python helpers and pool metadata for spot capacity
+├── admin-scripts/                        # Thin Script Console / jenkins-cli controller admin scripts and README
+├── src/
+│   ├── com/github/thomasvincent/jenkinsscripts/
+│   │   ├── analytics/                    # Pipeline metrics collection and anomaly detection
+│   │   ├── cloud/                        # AWS, Azure, Kubernetes, OCI managers and CloudInventory
+│   │   ├── config/                       # Controller backup, selective restore, and PluginInventory
+│   │   ├── cost/                         # Cloud cost estimation, allocation, and budgets (CostReport helper)
+│   │   ├── credentials/                  # Credential inventory; age, usage and rotation are placeholders (CredentialComplianceReport, RotationPolicy, SecureCredentialGenerator helpers)
+│   │   ├── dsl/                          # Groovy Pipeline DSL builder
+│   │   ├── groovydoc/                    # Package-level GroovyDoc summary
+│   │   ├── healing/                      # Single-pass and scheduled offline-agent recovery manager (AgentResourceThresholds helper)
+│   │   ├── helm/                         # Build-scoped Helm CLI helper
+│   │   ├── jobs/                         # Cleaning, disabling, templating, auditing, dependencies, scheduling
+│   │   ├── monitoring/                   # Prometheus metrics exporter
+│   │   ├── nodes/                        # Node inspection, Java runtime audit, and offline launcher utilities
+│   │   ├── pipeline/                     # Template-based Jenkinsfile generator
+│   │   ├── scripts/                      # CLI / Script Console entry points (top-level files only)
+│   │   │   └── securityscan/             # SecurityComplianceReports and SecurityScanFormatter helpers for SecurityVulnerabilityScan
+│   │   ├── security/                     # Security configuration auditor and update-site advisories
+│   │   ├── supplychain/                  # Controller SBOM and build provenance
+│   │   ├── util/                         # Static ErrorHandler, validation, string, and compatibility utilities
+│   │   └── utils/                        # Instance-based ErrorHandler with java.util.logging.Logger
+│   ├── test/
+│   │   ├── groovy/                       # Spock and JenkinsPipelineUnit test specs
+│   │   └── python/                       # Unittest suite for spot provisioning and verification
+│   ├── controller-test/                  # Jenkins controller acceptance tests (jenkins-test-harness)
+│   └── live-test/                        # Live suite: Testcontainers specs, console checks, and the controller image and plugin list
+├── docs/                                 # Guides: scripts, supply chain, testing, compatibility, upgrading, troubleshooting
+├── templates/                            # Reusable Jenkinsfile templates
+├── examples/
+│   ├── Jenkinsfile                       # Build-scoped Declarative Pipeline using @Library steps
+│   ├── advanced-pipeline.jenkinsfile     # Scheduled operations pipeline example
+│   ├── jcasc/jenkins.yaml                # Declarative JCasC Global Trusted Pipeline Library config
+│   └── job-dsl/seed.groovy               # Declarative Job DSL multibranch pipeline seed
+├── config/                               # CodeNarc rules, the controller-test plugin manifest, and dependency-check suppressions
+├── scripts/                              # Repository maintenance, release verification, and plugin update scripts
+├── build-logic/                          # Included build with the Gradle convention plugins (JaCoCo gate, dependency scan)
+├── .github/workflows/                    # ci.yml, security-scan.yml, update-jenkins-plugins.yml, dependabot-auto-merge.yml, release, CodeQL, Scorecard, Docker
+├── build.gradle                          # Gradle build, test, CodeNarc, and distribution config
+├── docker-compose.test.yml               # Java 21 and Java 25 Docker test services
+├── Dockerfile                            # Local controller image (Java 25)
+├── Dockerfile.test                       # Unit test image, built once per Java version
+├── docker-compose.yml                    # Local Jenkins controller setup
+├── VERSION                               # Library version
+├── LICENSE                               # MIT License
+└── SECURITY.md                           # Security reporting policy
+```
+
+</details>
+
 ## Contributing
 
-Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request, and sign off commits with `git commit -s` for DCO verification. CONTRIBUTING.md also lists the Groovy and Pipeline rules for library code, some of which the live suite enforces.
+Have a Script Console snippet you keep pasting? Turn it into a step for everyone. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request, and sign off commits with `git commit -s` for DCO verification. CONTRIBUTING.md also lists the Groovy and Pipeline rules for library code, some of which the live suite enforces.
 
 ## Security
 
