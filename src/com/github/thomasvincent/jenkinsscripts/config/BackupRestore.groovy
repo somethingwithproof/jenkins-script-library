@@ -173,7 +173,26 @@ class BackupRestore {
             report.recoveryDirectory = recovery?.toString()
             return report
         } catch (IOException | RuntimeException failure) {
-            rollBack(home, recovery, changed, directories, failure)
+            // Part of this method, not one of its own: a check of its own could stop it halfway.
+            changed.reverseEach { path ->
+                try {
+                    Path original = recovery?.resolve(path.toString() + ORIGINAL_SUFFIX)
+                    if (original != null && Files.exists(original)) {
+                        Files.copy(original, home.resolve(path), COPY_ATTRIBUTES, REPLACE_EXISTING)
+                    } else {
+                        Files.deleteIfExists(home.resolve(path))
+                    }
+                } catch (IOException rollback) {
+                    failure.addSuppressed(rollback)
+                }
+            }
+            directories.reverseEach { dir ->
+                try {
+                    Files.deleteIfExists(dir)
+                } catch (IOException rollback) {
+                    failure.addSuppressed(rollback)
+                }
+            }
             throw failure
         } finally {
             BackupFiles.withStream(Files.walk(staging)) { paths -> paths.sorted(Comparator.reverseOrder()).forEach { path -> Files.delete(path) } }
@@ -210,30 +229,4 @@ class BackupRestore {
             Files.deleteIfExists(next)
         }
     }
-
-    @NonCPS
-    private static void rollBack(Path home, Path recovery, List<Path> changed, List<Path> directories,
-                                 Exception failure) {
-        ControllerFileAccess.require()
-        changed.reverseEach { path ->
-            try {
-                Path original = recovery?.resolve(path.toString() + ORIGINAL_SUFFIX)
-                if (original != null && Files.exists(original)) {
-                    Files.copy(original, home.resolve(path), COPY_ATTRIBUTES, REPLACE_EXISTING)
-                } else {
-                    Files.deleteIfExists(home.resolve(path))
-                }
-            } catch (IOException rollback) {
-                failure.addSuppressed(rollback)
-            }
-        }
-        directories.reverseEach { dir ->
-            try {
-                Files.deleteIfExists(dir)
-            } catch (IOException rollback) {
-                failure.addSuppressed(rollback)
-            }
-        }
-    }
-
 }

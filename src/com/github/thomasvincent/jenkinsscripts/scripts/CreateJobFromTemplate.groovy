@@ -121,8 +121,10 @@ if (options.tj) {
     def templateFile = options.tf
     println "Using template file: ${templateFile}"
 
+    // Before the try block, so that a refusal ends the script.
+    File source = ControllerFileAccess.file(templateFile)
     try {
-        String templateXml = ControllerFileAccess.file(templateFile).text
+        String templateXml = source.text
         template = new JobTemplate(jenkins, templateXml, null, parameters)
     } catch (Exception e) {
         println "Error loading template file: ${e.message}"

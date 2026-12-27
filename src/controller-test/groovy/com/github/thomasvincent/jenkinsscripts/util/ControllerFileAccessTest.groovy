@@ -84,6 +84,19 @@ class ControllerFileAccessTest {
         }
     }
 
+    @Test void refusedScriptsEndWithTheRefusal() {
+        [ManageJobParameters: ['--standards-file', 'none.json', '--inventory'],
+         CreateJobFromTemplate: ['--template-file', 'none.xml', '--job', 'new-job']].each { name, arguments ->
+            def run = {
+                new GroovyShell(getClass().classLoader, new Binding(args: arguments as String[], out: new PrintWriter(new StringWriter())))
+                    .evaluate(new File("src/com/github/thomasvincent/jenkinsscripts/scripts/${name}.groovy"))
+            }
+            def refusal = assertThrows(name, SecurityException) { as('SYSTEM', run) }
+            assertTrue(refusal.message.contains(ControllerFileAccess.BUILD_OPT_IN))
+            as('admin', run)
+        }
+    }
+
     @Test void consoleScriptsOpenFilesOnlyThroughTheCheck() {
         def scripts = []
         new File('src/com/github/thomasvincent/jenkinsscripts/scripts').eachFileRecurse(FileType.FILES) { scripts << it }

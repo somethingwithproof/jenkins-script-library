@@ -135,8 +135,9 @@ def manager = new JobParameterManager(jenkins)
 
 // Load standards from file if specified
 if (options.sf) {
+    // Before the try block, so that a refusal ends the script.
+    File standardsFile = ControllerFileAccess.file(options.sf)
     try {
-        File standardsFile = ControllerFileAccess.file(options.sf)
         if (standardsFile.exists()) {
             def standards = new JsonSlurper().parse(standardsFile)
 
