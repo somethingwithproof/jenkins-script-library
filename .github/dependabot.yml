@@ -62,7 +62,7 @@ updates:
       - dependency-type: "all"
     ignore:
       # Java moves to a new LTS by hand: a major bump here would put the
-      # Java 21 images on a short-lived non-LTS JDK (as #179 did with 24).
+      # test images on a short-lived non-LTS JDK (as #179 did with 24).
       - dependency-name: "eclipse-temurin"
         update-types: ["version-update:semver-major"]
 

@@ -19,33 +19,16 @@ repositories {
 }
 
 dependencies {
-    implementation 'org.codenarc:CodeNarc:4.0.0'
     implementation 'org.jacoco:org.jacoco.core:0.8.16'
-    implementation 'io.github.gradle-nexus:publish-plugin:2.0.0'
-    implementation 'com.github.ben-manes:gradle-versions-plugin:0.54.0'
-    implementation 'com.github.spotbugs.snom:spotbugs-gradle-plugin:6.5.15'
     implementation 'org.owasp:dependency-check-gradle:13.1.0'
-    implementation 'org.gradle.test-retry:org.gradle.test-retry.gradle.plugin:1.6.6'
 }
 
 gradlePlugin {
     // Define the plugins provided by this library
     plugins {
-        codenarcConvention {
-            id = 'com.github.thomasvincent.codenarc-convention'
-            implementationClass = 'com.github.thomasvincent.gradle.CodeNarcConventionPlugin'
-        }
         jacocoConvention {
             id = 'com.github.thomasvincent.jacoco-convention'
             implementationClass = 'com.github.thomasvincent.gradle.JacocoConventionPlugin'
-        }
-        testConvention {
-            id = 'com.github.thomasvincent.test-convention'
-            implementationClass = 'com.github.thomasvincent.gradle.TestConventionPlugin'
-        }
-        publishingConvention {
-            id = 'com.github.thomasvincent.publishing-convention'
-            implementationClass = 'com.github.thomasvincent.gradle.PublishingConventionPlugin'
         }
         securityConvention {
             id = 'com.github.thomasvincent.security-convention'
@@ -53,4 +36,3 @@ gradlePlugin {
         }
     }
 }
-

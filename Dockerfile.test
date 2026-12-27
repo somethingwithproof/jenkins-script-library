@@ -4,9 +4,11 @@
 # Jenkins Script Library Testing Image
 #
 # This Dockerfile creates an environment for testing the Jenkins Script Library.
+# docker-compose.test.yml builds it once per supported Java version.
 # Gradle itself comes from the project's wrapper.
 
-FROM eclipse-temurin:25-jdk
+ARG JAVA_VERSION=25
+FROM eclipse-temurin:${JAVA_VERSION}-jdk
 
 # Install required packages
 RUN apt-get update && apt-get install -y \

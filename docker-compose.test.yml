@@ -1,73 +1,42 @@
 # SPDX-FileCopyrightText: 2025-2026 Thomas Vincent <thomasvincent@gmail.com>
 # SPDX-License-Identifier: MIT
 
+# Unit tests on each Java version that Jenkins supports.
+x-tests: &tests
+  volumes:
+    # Mount project directory into container
+    - ./:/app
+    # Use named volume for Gradle cache for better performance
+    - gradle-cache:/app/.gradle
+    # Bind mount build directories to persist test results on host
+    - ./build/test-results:/app/build/test-results
+    - ./build/reports:/app/build/reports
+    - ./build/classes:/app/build/classes
+    - ./build/tmp:/app/build/tmp
+  environment:
+    - DOCKER_USER_ID=${DOCKER_USER_ID:-1000}
+    - DOCKER_GROUP_ID=${DOCKER_GROUP_ID:-1000}
+    - GRADLE_OPTS=-Dorg.gradle.daemon=false -Dorg.gradle.parallel=true
+  working_dir: /app
+  command: ["./gradlew", "test", "--no-daemon"]
+
 services:
-  java25: &java25
+  java25:
+    <<: *tests
     build:
       context: .
       dockerfile: Dockerfile.test
-    volumes:
-      # Mount project directory into container
-      - ./:/app
-      # Use named volume for Gradle cache for better performance
-      - gradle-cache:/app/.gradle
-      # Bind mount build directories to persist test results on host
-      - ./build/test-results:/app/build/test-results
-      - ./build/reports:/app/build/reports
-      - ./build/classes:/app/build/classes
-      - ./build/tmp:/app/build/tmp
-    environment:
-      - DOCKER_USER_ID=${DOCKER_USER_ID:-1000}
-      - DOCKER_GROUP_ID=${DOCKER_GROUP_ID:-1000}
-      - GRADLE_OPTS=-Dorg.gradle.daemon=false -Dorg.gradle.parallel=true
-      - CREATE_DIRS=true  # Create directories with proper permissions
-      - SKIP_CLEAN=true   # Skip clean task to avoid permission issues
-    working_dir: /app
-    command: ["./gradlew", "test", "--no-daemon"]
+      args:
+        JAVA_VERSION: "25"
 
-  # Preserve the previous service name for existing callers.
-  java17:
-    <<: *java25
-    profiles: [legacy]
-
-  # Controller baseline
   java21:
+    <<: *tests
     build:
       context: .
-      dockerfile: Dockerfile.java21
-    volumes:
-      # Mount project directory into container
-      - ./:/app
-      # Use named volume for Gradle cache for better performance
-      - gradle-cache:/app/.gradle
-      # Bind mount build directories to persist test results on host
-      - ./build/test-results:/app/build/test-results
-      - ./build/reports:/app/build/reports
-      - ./build/classes:/app/build/classes
-      - ./build/tmp:/app/build/tmp
-    environment:
-      - DOCKER_USER_ID=${DOCKER_USER_ID:-1000}
-      - DOCKER_GROUP_ID=${DOCKER_GROUP_ID:-1000}
-      - GRADLE_OPTS=-Dorg.gradle.daemon=false -Dorg.gradle.parallel=true
-      - CREATE_DIRS=true  # Create directories with proper permissions
-      - SKIP_CLEAN=true   # Skip clean task to avoid permission issues
-    working_dir: /app
-    command: ["./gradlew", "test", "--no-daemon"]
-
-  # Code Quality Analysis
-  sonarqube:
-    image: sonarqube:lts
-    ports:
-      - "9000:9000"
-    volumes:
-      - sonarqube_data:/opt/sonarqube/data
-      - sonarqube_logs:/opt/sonarqube/logs
-      - sonarqube_extensions:/opt/sonarqube/extensions
+      dockerfile: Dockerfile.test
+      args:
+        JAVA_VERSION: "21"
 
 volumes:
   # Persistent named volume for Gradle cache to speed up builds
   gradle-cache:
-  # SonarQube persistent volumes
-  sonarqube_data:
-  sonarqube_logs:
-  sonarqube_extensions:

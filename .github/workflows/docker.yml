@@ -33,7 +33,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: write
 
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -102,13 +101,3 @@ jobs:
     - name: Stop the Compose quick start
       if: always()
       run: docker compose down -v
-
-    - name: Build and push (on main branch only)
-      if: github.ref == 'refs/heads/main'
-      uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
-      with:
-        context: .
-        push: false
-        tags: |
-          jenkins-script-library:latest
-          jenkins-script-library:${{ github.sha }}

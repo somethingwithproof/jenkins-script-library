@@ -4,40 +4,25 @@
 # Jenkins Script Library Development and Testing Image
 #
 # This Dockerfile creates an environment for developing and testing the Jenkins
-# Script Library. It includes Jenkins, Groovy, and necessary tools.
+# Script Library. The library is built with ./gradlew on the host, not in this image.
 #
 # Build: docker build -t jenkins-script-library:latest .
 # Run:   docker run -d -p 8080:8080 -p 50000:50000 --name jenkins-script-library jenkins-script-library:latest
-# Dockerfile
 
-FROM jenkins/jenkins:2.580.3-lts-jdk21
+FROM jenkins/jenkins:2.580.3-lts-jdk25
 
 LABEL maintainer="Thomas Vincent"
 LABEL description="Jenkins Script Library Dev Environment"
 
 USER root
 
-# Set env vars
-ENV GRADLE_VERSION=8.14.2 \
-    JENKINS_HOME=/var/jenkins_home \
-    GRADLE_HOME=/opt/gradle
-
 # Install tools
-RUN apt-get update && apt-get install -y \
+RUN apt-get update && apt-get install -y --no-install-recommends \
         curl \
-        unzip \
         git \
-        wget \
         jq \
+        unzip \
     && rm -rf /var/lib/apt/lists/*
-
-# Install Gradle
-RUN wget -q https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip -O /tmp/gradle.zip \
-    && unzip /tmp/gradle.zip -d /opt \
-    && ln -s /opt/gradle-${GRADLE_VERSION} /opt/gradle \
-    && rm /tmp/gradle.zip
-
-ENV PATH="${PATH}:${GRADLE_HOME}/bin"
 
 # Copy source library
 COPY --chown=jenkins:jenkins . /var/jenkins_library

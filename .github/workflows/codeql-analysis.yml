@@ -1,13 +1,15 @@
 # SPDX-FileCopyrightText: 2025-2026 Thomas Vincent <thomasvincent@gmail.com>
 # SPDX-License-Identifier: MIT
 
-name: "CodeQL Status Check"
+# CodeQL has no Groovy support. It covers the workflows and the Python helpers here;
+# CodeNarc covers the Groovy code in ci.yml.
+name: CodeQL
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ main ]
   pull_request:
-    branches: [ "main" ]
+    branches: [ main ]
   schedule:
     - cron: '30 1 * * 0'
   workflow_dispatch:
@@ -17,50 +19,34 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+permissions:
+  contents: read
 
 jobs:
-  codeql-status:
-    name: CodeQL Compatibility Status
+  analyze:
+    name: Analyze (${{ matrix.language }})
     runs-on: ubuntu-latest
-    timeout-minutes: 15  # Prevent hung jobs
+    timeout-minutes: 15
     permissions:
-      actions: read
       contents: read
-      security-events: write
+      security-events: write  # upload the results
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [ actions, python ]
 
     steps:
-    - name: Checkout repository
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       with:
         persist-credentials: false
 
-    - name: CodeQL Status
-      run: |
-        echo "::notice title=CodeQL Status::CodeQL is disabled for this repository as it does not support Groovy properly"
-        echo "Please see .github/codeql/README.md for more information"
-
-        # Create empty SARIF file to satisfy code scanning
-        mkdir -p sarif-output
-        echo '{
-          "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json",
-          "version": "2.1.0",
-          "runs": [
-            {
-              "tool": {
-                "driver": {
-                  "name": "CodeQL",
-                  "semanticVersion": "2.11.2",
-                  "rules": []
-                }
-              },
-              "results": [],
-              "columnKind": "utf16CodeUnits"
-            }
-          ]
-        }' > sarif-output/no-results.sarif
-
-    - name: Upload SARIF file
-      uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
-      continue-on-error: true  # Don't fail if code scanning is not enabled
+    - name: Initialize CodeQL
+      uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
       with:
-        sarif_file: sarif-output/no-results.sarif
+        languages: ${{ matrix.language }}
+        build-mode: none
+
+    - name: Analyze
+      uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+      with:
+        category: /language:${{ matrix.language }}
