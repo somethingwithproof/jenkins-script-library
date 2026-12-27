@@ -24,16 +24,19 @@
 
 package com.github.thomasvincent.jenkinsscripts.credentials
 
+import com.cloudbees.plugins.credentials.CredentialsProvider
+import com.cloudbees.plugins.credentials.CredentialsScope
 import com.cloudbees.plugins.credentials.common.StandardCredentials
-import hudson.model.Item
+import hudson.security.AccessDeniedException3
 import jenkins.model.Jenkins
+import org.springframework.security.authentication.TestingAuthenticationToken
 import spock.lang.Specification
 
 class CredentialRotationManagerSpec extends Specification {
 
     static class TestableCredentialRotationManager extends CredentialRotationManager {
-        List<StandardCredentials> stubCredentials = []
-        int trackUsageCalls = 0
+        List<StandardCredentials> stubCredentials
+        boolean storeRead = false
 
         TestableCredentialRotationManager(Jenkins jenkins, List<StandardCredentials> creds) {
             super(jenkins)
@@ -42,53 +45,77 @@ class CredentialRotationManagerSpec extends Specification {
 
         @Override
         protected List<StandardCredentials> getAllCredentials() {
-            return stubCredentials ?: []
-        }
-
-        @Override
-        Map<String, Object> trackCredentialUsage() {
-            trackUsageCalls++
-            return [:]
+            storeRead = true
+            return stubCredentials
         }
     }
 
-    def "handles empty credential store without division by zero in generateSummary"() {
-        given:
-        Jenkins jenkins = Mock(Jenkins) {
-            getAllItems() >> []
+    private StandardCredentials credential(String credentialId) {
+        return Mock(StandardCredentials) {
+            getId() >> credentialId
+            getDescription() >> "Test credential ${credentialId}"
+            getScope() >> CredentialsScope.SYSTEM
         }
-        TestableCredentialRotationManager manager = new TestableCredentialRotationManager(jenkins, [])
+    }
 
+    def "an empty store gives an empty inventory"() {
         when:
-        Map<String, Object> analysis = manager.analyzeCredentials(true)
+        Map<String, Object> analysis = new TestableCredentialRotationManager(Mock(Jenkins), []).analyzeCredentials()
 
         then:
-        analysis.summary.totalCredentials == 0
-        analysis.summary.averageAge == 0.0d
-        analysis.compliance.overall == 'COMPLIANT'
-        !analysis.recommendations.any { it.type == 'COMPLIANCE' }
+        analysis.summary == [totalCredentials: 0, byType: [:]]
+        analysis.credentials == []
     }
 
-    def "computes trackCredentialUsage only once across multiple credentials and flags NON_COMPLIANT properly"() {
+    def "the inventory lists known facts and no age, usage or compliance verdict"() {
+        given:
+        def manager = new TestableCredentialRotationManager(Mock(Jenkins), [credential('a'), credential('b')])
+
+        when:
+        Map<String, Object> analysis = manager.analyzeCredentials()
+
+        then:
+        analysis.keySet() == ['analysisTimestamp', 'summary', 'credentials'] as Set
+        analysis.summary == [totalCredentials: 2, byType: [OTHER: 2]]
+        analysis.credentials[0] == [id: 'a', type: 'OTHER', description: 'Test credential a', scope: 'SYSTEM']
+        analysis.credentials*.id == ['a', 'b']
+    }
+
+    def "listing is refused without the credential view permission"() {
         given:
         Jenkins jenkins = Mock(Jenkins) {
-            getAllItems() >> ([] as List<Item>)
-        }
-        List<StandardCredentials> creds = (1..5).collect { i ->
-            Mock(StandardCredentials) {
-                getId() >> "cred-${i}"
-                getDescription() >> "Test credential ${i}"
+            checkPermission(CredentialsProvider.VIEW) >> {
+                throw new AccessDeniedException3(new TestingAuthenticationToken('reader', ''), CredentialsProvider.VIEW)
             }
         }
-        TestableCredentialRotationManager manager = new TestableCredentialRotationManager(jenkins, creds)
+        def manager = new TestableCredentialRotationManager(jenkins, [credential('a')])
 
         when:
-        Map<String, Object> analysis = manager.analyzeCredentials(true)
+        manager.analyzeCredentials()
 
         then:
-        manager.trackUsageCalls == 1
-        analysis.summary.totalCredentials == 5
-        analysis.compliance.overall == 'NON_COMPLIANT'
-        analysis.recommendations.any { it.type == 'COMPLIANCE' }
+        RuntimeException e = thrown()
+        e.cause instanceof AccessDeniedException3
+        !manager.storeRead
+    }
+
+    def "#feature throws instead of reporting a result"() {
+        given:
+        def manager = new TestableCredentialRotationManager(Mock(Jenkins), [credential('a')])
+
+        when:
+        action.call(manager)
+
+        then:
+        UnsupportedOperationException e = thrown()
+        e.message.contains('not implemented')
+
+        where:
+        feature            | action
+        'rotation'         | { it.rotateCredentials(false) }
+        'rotation preview' | { it.rotateCredentials(true, [PASSWORD: 1]) }
+        'unused search'    | { it.findUnusedCredentials(30) }
+        'usage tracking'   | { it.trackCredentialUsage() }
+        'usage analysis'   | { it.analyzeCredentials(true) }
     }
 }

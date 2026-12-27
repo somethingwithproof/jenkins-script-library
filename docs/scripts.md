@@ -44,7 +44,7 @@ The files directly under `src/com/github/thomasvincent/jenkinsscripts/scripts/` 
 | `AuditPlugins` | List plugins and compare them with a manifest. `--expected` needs administrator permission. Fails on drift |
 | `BackupJenkinsConfig` | Back up the controller, and preview or apply a selective restore |
 | `GenerateControllerSbom` | Print a CycloneDX bill of materials for the controller |
-| `ManageCredentials` | Analyze, rotate and report on credentials |
+| `ManageCredentials` | List global-domain system credentials by type |
 | `SecurityVulnerabilityScan` | Scan plugins, the JVM, credentials, scripts and configuration for security problems |
 
 To preview a restore, run `BackupJenkinsConfig` with `--restore ARCHIVE --list-contents` or `--restore ARCHIVE --files config.xml --dry-run`. Omit the preview flag to apply the selection. The command keeps the originals in the recovery directory that it prints.

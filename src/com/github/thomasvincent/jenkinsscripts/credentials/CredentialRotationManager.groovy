@@ -37,9 +37,6 @@ import com.cloudbees.plugins.credentials.domains.Domain
 import org.jenkinsci.plugins.plaincredentials.impl.StringCredentialsImpl
 import hudson.Extension
 import hudson.model.AbstractDescribableImpl
-import hudson.model.Item
-import hudson.model.Job
-import hudson.model.PeriodicWork
 import hudson.security.ACL
 import hudson.security.ACLContext
 import hudson.security.Permission
@@ -47,23 +44,16 @@ import jenkins.model.Jenkins
 import org.kohsuke.stapler.DataBoundConstructor
 import groovy.transform.CompileStatic
 import java.time.Instant
-import java.time.temporal.ChronoUnit
-import java.util.concurrent.TimeUnit
-import java.util.logging.Level
 import java.util.logging.Logger
 import com.github.thomasvincent.jenkinsscripts.utils.ErrorHandler
 
 /**
- * Manages credential rotation, tracking, and compliance for Jenkins.
+ * Lists the system credentials in the global domain by type.
  *
- * This class provides advanced credential management features not available in core Jenkins:
- * - Automated credential rotation based on age policies
- * - Usage tracking to identify unused credentials
- * - Compliance reporting (SOC2, HIPAA, PCI-DSS)
- * - Integration with external secret management systems
- * - Audit trails for all credential operations
- *
- * Integrates with Jenkins security model and periodic work scheduler.
+ * Rotation, usage tracking and compliance checks are not implemented. Jenkins records no
+ * creation date or usage that covers every credential, and the library keeps no history of its
+ * own, so any answer would be a guess. Those methods throw
+ * {@link UnsupportedOperationException} rather than report a result.
  *
  * @author Thomas Vincent
  * @since 1.4.0
@@ -74,18 +64,13 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
     private static final Logger LOGGER = Logger.getLogger(CredentialRotationManager.class.name)
 
     private final Jenkins jenkins
-    private final Map<String, CredentialMetadata> credentialMetadata = [:]
     private final ErrorHandler errorHandler
 
-    // Jenkins permissions
-    private static final Permission ROTATE_PERMISSION = Jenkins.ADMINISTER
-    private static final Permission VIEW_PERMISSION = Jenkins.READ
+    private static final Permission VIEW_PERMISSION = CredentialsProvider.VIEW
 
     @DataBoundConstructor
     CredentialRotationManager() {
-        this.jenkins = Jenkins.get()
-        this.errorHandler = new ErrorHandler(LOGGER)
-        loadCredentialMetadata()
+        this(Jenkins.get())
     }
 
     /**
@@ -101,242 +86,76 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
     CredentialRotationManager(Jenkins jenkins, ErrorHandler errorHandler) {
         this.jenkins = jenkins
         this.errorHandler = errorHandler
-        loadCredentialMetadata()
     }
 
     /**
-     * Analyzes all credentials and returns a report.
-     * Requires Jenkins/Read permission.
+     * Lists the credentials with their type, description and scope, and counts them by type.
+     * Requires Credentials/View permission, because the list is read as the system user.
+     *
+     * @param includeUsageAnalysis must be false: usage tracking is not implemented
      */
     @NonCPS
-    Map<String, Object> analyzeCredentials(boolean includeUsageAnalysis = true) {
+    Map<String, Object> analyzeCredentials(boolean includeUsageAnalysis = false) {
+        if (includeUsageAnalysis) {
+            throw notImplemented('Credential usage tracking')
+        }
         return errorHandler.withErrorHandling("Failed to analyze credentials") {
             jenkins.checkPermission(VIEW_PERMISSION)
 
-            List<StandardCredentials> allCredentials = getAllCredentials()
-
-            // Compute usage map once before iterating credentials (O(C + I))
-            Map<String, Map<String, Object>> usageByCredId = includeUsageAnalysis
-                    ? (Map<String, Map<String, Object>>) trackCredentialUsage()
-                    : [:]
-
-            List<Map<String, Object>> analyzedCredentials = []
-            allCredentials.each { StandardCredentials cred ->
-                analyzedCredentials.add(analyzeCredential(cred, includeUsageAnalysis, usageByCredId))
+            List<Map<String, Object>> credentials = []
+            Map<String, Integer> byType = [:]
+            getAllCredentials().each { StandardCredentials cred ->
+                String type = getCredentialType(cred)
+                byType[type] = (byType[type] ?: 0) + 1
+                credentials.add([
+                    id: cred.id,
+                    type: type,
+                    description: cred.description,
+                    scope: cred.scope?.toString() ?: 'GLOBAL'
+                ] as Map<String, Object>)
             }
-
-            Map<String, Object> summary = generateSummary(analyzedCredentials)
-            Map<String, Object> compliance = checkCompliance(analyzedCredentials)
-            List<Map<String, Object>> recommendations = generateRecommendations(analyzedCredentials, compliance)
 
             return [
                 analysisTimestamp: Instant.now().toString(),
-                summary: summary,
-                credentials: analyzedCredentials,
-                compliance: compliance,
-                recommendations: recommendations
+                summary: [totalCredentials: credentials.size(), byType: byType],
+                credentials: credentials
             ] as Map<String, Object>
         }
     }
 
     /**
-     * Rotates credentials that are due for rotation.
-     * Requires Jenkins/Administer permission.
+     * Not implemented, for a dry run too: without a known age, no credential can be shown as due.
+     *
+     * @throws UnsupportedOperationException always
      */
     @NonCPS
     Map<String, Object> rotateCredentials(boolean dryRun = true, Map<String, ?> rotationPolicy = [:]) {
-        return errorHandler.withErrorHandling("Failed to rotate credentials") {
-            jenkins.checkPermission(ROTATE_PERMISSION)
-
-            List<Map<String, Object>> rotatedList = []
-            List<Map<String, Object>> failedList = []
-            List<Map<String, Object>> skippedList = []
-
-            Map<String, Integer> policy = mergeWithDefaultPolicy(rotationPolicy)
-            List<StandardCredentials> credentials = getAllCredentials()
-
-            credentials.each { StandardCredentials cred ->
-                try {
-                    CredentialMetadata metadata = getCredentialMetadata(cred.id)
-                    if (shouldRotate(cred, metadata, policy)) {
-                        if (dryRun) {
-                            rotatedList.add([
-                                id: cred.id,
-                                type: getCredentialType(cred),
-                                lastRotated: metadata?.lastRotated,
-                                reason: getRotationReason(cred, metadata, policy)
-                            ] as Map<String, Object>)
-                        } else {
-                            boolean rotated = performRotation(cred)
-                            if (rotated) {
-                                rotatedList.add([
-                                    id: cred.id,
-                                    type: getCredentialType(cred),
-                                    oldLastRotated: metadata?.lastRotated,
-                                    newLastRotated: Instant.now().toString()
-                                ] as Map<String, Object>)
-                            } else {
-                                failedList.add([
-                                    id: cred.id,
-                                    reason: 'Rotation failed'
-                                ] as Map<String, Object>)
-                            }
-                        }
-                    } else {
-                        skippedList.add([
-                            id: cred.id,
-                            type: getCredentialType(cred),
-                            reason: 'Not due for rotation'
-                        ] as Map<String, Object>)
-                    }
-                } catch (Exception e) {
-                    failedList.add([
-                        id: cred.id,
-                        reason: e.message
-                    ] as Map<String, Object>)
-                    LOGGER.warning("Failed to process credential ${cred.id}: ${e.message}")
-                }
-            }
-
-            return [
-                timestamp: Instant.now().toString(),
-                dryRun: dryRun,
-                rotated: rotatedList,
-                failed: failedList,
-                skipped: skippedList
-            ] as Map<String, Object>
-        }
+        throw notImplemented('Credential rotation')
     }
 
     /**
-     * Tracks credential usage across jobs and pipelines.
-     * Requires Jenkins/Read permission.
+     * Not implemented.
+     *
+     * @throws UnsupportedOperationException always
      */
     @NonCPS
     Map<String, Object> trackCredentialUsage() {
-        return errorHandler.withErrorHandling("Failed to track credential usage") {
-            jenkins.checkPermission(VIEW_PERMISSION)
-
-            Map<String, Object> usage = [:]
-
-            ACLContext ctx = ACL.as2(ACL.SYSTEM2)
-            try {
-                jenkins.allItems.each { Item item ->
-                    if (item != null && item.hasPermission(Item.READ)) {
-                        List<String> usedCredentials = findCredentialsInItem(item)
-                        usedCredentials.each { String credId ->
-                            Map<String, Object> entry = (Map<String, Object>) usage[credId]
-                            if (entry == null) {
-                                entry = [
-                                    jobs: new ArrayList<String>(),
-                                    lastUsed: null,
-                                    totalUses: 0
-                                ] as Map<String, Object>
-                                usage[credId] = entry
-                            }
-                            ((List<String>) entry.jobs).add(item.fullName)
-                            entry.totalUses = ((Integer) entry.totalUses) + 1
-
-                            if (item instanceof Job) {
-                                def lastBuild = ((Job) item).lastBuild
-                                if (lastBuild != null) {
-                                    Instant buildTime = Instant.ofEpochMilli(lastBuild.timeInMillis)
-                                    String currentLast = entry.lastUsed as String
-                                    if (!currentLast || buildTime.isAfter(Instant.parse(currentLast))) {
-                                        entry.lastUsed = buildTime.toString()
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            } finally {
-                ctx.close()
-            }
-
-            return usage
-        }
+        throw notImplemented('Credential usage tracking')
     }
 
     /**
-     * Identifies unused credentials.
+     * Not implemented.
+     *
+     * @throws UnsupportedOperationException always
      */
     @NonCPS
     List<Map<String, Object>> findUnusedCredentials(int daysUnused = 90) {
-        Map<String, Object> usage = trackCredentialUsage()
-        List<Map<String, Object>> unusedCredentials = []
-        Instant cutoffTime = Instant.now().minus(daysUnused, ChronoUnit.DAYS)
-
-        getAllCredentials().each { StandardCredentials cred ->
-            Map<String, Object> credUsage = (Map<String, Object>) usage[cred.id]
-            String lastUsedStr = credUsage?.lastUsed as String
-            if (!credUsage || !lastUsedStr || Instant.parse(lastUsedStr).isBefore(cutoffTime)) {
-                unusedCredentials.add([
-                    id: cred.id,
-                    type: getCredentialType(cred),
-                    description: cred.description,
-                    lastUsed: lastUsedStr,
-                    usedInJobs: (credUsage?.jobs ?: [])
-                ] as Map<String, Object>)
-            }
-        }
-
-        return unusedCredentials
+        throw notImplemented('Finding unused credentials')
     }
 
-    /**
-     * Generates a compliance report for various standards.
-     */
     @NonCPS
-    private Map<String, Object> checkCompliance(List<Map<String, Object>> credentialAnalysis) {
-        return CredentialComplianceReport.checkCompliance(credentialAnalysis)
-    }
-
-    /**
-     * Analyzes a single credential using a precomputed usage map.
-     */
-    @NonCPS
-    private Map<String, Object> analyzeCredential(StandardCredentials credential, boolean includeUsage,
-                                                  Map<String, Map<String, Object>> usageByCredId = [:]) {
-        CredentialMetadata metadata = getCredentialMetadata(credential.id)
-        Instant now = Instant.now()
-
-        long daysSinceRotation = RotationPolicy.daysSinceRotation(metadata?.lastRotated, metadata?.created, now)
-
-        Map<String, Object> analysis = [
-            id: credential.id,
-            type: getCredentialType(credential),
-            description: credential.description,
-            created: metadata?.created ?: 'UNKNOWN',
-            lastRotated: metadata?.lastRotated ?: metadata?.created ?: 'UNKNOWN',
-            daysSinceRotation: daysSinceRotation,
-            strength: assessCredentialStrength(credential),
-            scope: credential.scope?.toString() ?: 'GLOBAL'
-        ] as Map<String, Object>
-
-        if (includeUsage) {
-            Map<String, Object> credUsage = usageByCredId[credential.id]
-            analysis.usage = credUsage ?: ([jobs: [], lastUsed: null, totalUses: 0] as Map<String, Object>)
-        }
-
-        return analysis
-    }
-
-    /**
-     * Generates a summary of credential analysis.
-     */
-    @NonCPS
-    private Map<String, Object> generateSummary(List<Map<String, Object>> credentialAnalysis) {
-        return CredentialComplianceReport.summary(credentialAnalysis)
-    }
-
-    /**
-     * Generates recommendations based on analysis.
-     */
-    @NonCPS
-    private List<Map<String, Object>> generateRecommendations(List<Map<String, Object>> credentialAnalysis,
-                                                              Map<String, Object> compliance) {
-        return CredentialComplianceReport.recommendations(credentialAnalysis, compliance)
+    private static UnsupportedOperationException notImplemented(String feature) {
+        return new UnsupportedOperationException("${feature} is not implemented. No credential was checked or changed.")
     }
 
     /**
@@ -369,106 +188,6 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
     }
 
     /**
-     * Gets credential metadata.
-     */
-    @NonCPS
-    private CredentialMetadata getCredentialMetadata(String credentialId) {
-        return credentialMetadata[credentialId]
-    }
-
-    /**
-     * Loads credential metadata from storage.
-     */
-    @NonCPS
-    private void loadCredentialMetadata() {
-        // In a real implementation, this would load from persistent storage
-        // For now, we'll initialize with empty metadata
-        getAllCredentials().each { cred ->
-            if (!credentialMetadata[cred.id]) {
-                credentialMetadata[cred.id] = new CredentialMetadata(
-                    id: cred.id,
-                    created: Instant.now().toString(),
-                    lastRotated: (String) null,
-                    rotationCount: 0
-                )
-            }
-        }
-    }
-
-    /**
-     * Saves credential metadata.
-     */
-    @NonCPS
-    private void saveCredentialMetadata() {
-        // In a real implementation, this would persist to storage
-        LOGGER.info("Credential metadata updated")
-    }
-
-    /**
-     * Determines if a credential should be rotated.
-     */
-    @NonCPS
-    private boolean shouldRotate(StandardCredentials credential, CredentialMetadata metadata, Map<String, Integer> policy) {
-        if (!metadata) return true
-
-        return RotationPolicy.isDue(getCredentialType(credential), metadata.lastRotated, metadata.created, policy, Instant.now())
-    }
-
-    /**
-     * Gets the reason for rotation.
-     */
-    @NonCPS
-    private String getRotationReason(StandardCredentials credential, CredentialMetadata metadata, Map<String, Integer> policy) {
-        return RotationPolicy.rotationReason(getCredentialType(credential), metadata?.lastRotated, metadata?.created,
-            policy, Instant.now())
-    }
-
-    /**
-     * Performs credential rotation.
-     * Uses proper ACL context for credential updates.
-     */
-    @NonCPS
-    private boolean performRotation(StandardCredentials credential) {
-        try {
-            // Use system ACL for credential updates
-            ACLContext ctx = ACL.as2(ACL.SYSTEM2)
-            try {
-                // Generate new credential value
-                def newValue = generateSecureCredential(credential)
-
-                // Update credential (simplified - real implementation would update in store)
-                LOGGER.info("Rotating credential: ${credential.id}")
-
-                // Log audit event
-                jenkins.getAuthorizationStrategy().getACL(jenkins).checkPermission(ROTATE_PERMISSION)
-
-                // Update metadata
-                def metadata = credentialMetadata[credential.id]
-                if (metadata) {
-                    metadata.lastRotated = Instant.now().toString()
-                    metadata.rotationCount++
-                }
-
-                saveCredentialMetadata()
-                return true
-            } finally {
-                ctx.close()
-            }
-        } catch (Exception e) {
-            LOGGER.severe("Failed to rotate credential ${credential.id}: ${e.message}")
-            return false
-        }
-    }
-
-    /**
-     * Generates a secure credential value.
-     */
-    @NonCPS
-    private String generateSecureCredential(StandardCredentials credential) {
-        return SecureCredentialGenerator.forType(getCredentialType(credential))
-    }
-
-    /**
      * Gets the type of a credential.
      */
     @NonCPS
@@ -483,91 +202,6 @@ class CredentialRotationManager extends AbstractDescribableImpl<CredentialRotati
             return 'CERTIFICATE'
         } else {
             return 'OTHER'
-        }
-    }
-
-    /**
-     * Assesses credential strength.
-     */
-    @NonCPS
-    private String assessCredentialStrength(StandardCredentials credential) {
-        // Simplified assessment - real implementation would check actual values
-        return RotationPolicy.strengthForType(getCredentialType(credential))
-    }
-
-    /**
-     * Finds credentials used in a Jenkins item.
-     */
-    @NonCPS
-    private List<String> findCredentialsInItem(Item item) {
-        // Simplified - real implementation would parse job configuration
-        // to find credential references
-        return []
-    }
-
-    /**
-     * Merges custom policy with defaults.
-     */
-    @NonCPS
-    private Map<String, Integer> mergeWithDefaultPolicy(Map<String, ?> customPolicy) {
-        return RotationPolicy.mergeWithDefaults(customPolicy)
-    }
-
-    /**
-     * Inner class to hold credential metadata.
-     */
-    static class CredentialMetadata {
-        String id
-        String created
-        String lastRotated
-        int rotationCount
-    }
-
-    /**
-     * Periodic work extension for automatic credential rotation.
-     */
-    @Extension
-    static class CredentialRotationWork extends PeriodicWork {
-        private static final Logger WORK_LOGGER = Logger.getLogger(CredentialRotationWork.class.name)
-
-        @NonCPS
-        @Override
-        long getRecurrencePeriod() {
-            return TimeUnit.HOURS.toMillis(24) // Run daily
-        }
-
-        @NonCPS
-        @Override
-        protected void doRun() throws Exception {
-            try {
-                ACLContext ctx = ACL.as2(ACL.SYSTEM2)
-                try {
-                    def manager = new CredentialRotationManager()
-
-                    // Analyze credentials
-                    Map<String, Object> analysis = manager.analyzeCredentials(false)
-                    List<Map<String, Object>> creds = (List<Map<String, Object>>) analysis.credentials
-                    List<Map<String, Object>> needsRotation = creds.findAll { Map<String, Object> c ->
-                        ((Number) c.daysSinceRotation).longValue() > RotationPolicy.DEFAULT_PASSWORD_ROTATION_DAYS
-                    }
-
-                    if (needsRotation) {
-                        WORK_LOGGER.log(Level.INFO,
-                            "Found {0} credentials needing rotation", needsRotation.size())
-
-                        Map<String, Object> results = manager.rotateCredentials(true)
-                        List rotated = (List) results.rotated
-
-                        WORK_LOGGER.log(Level.INFO,
-                            "Rotation analysis complete: {0} would be rotated",
-                            rotated.size())
-                    }
-                } finally {
-                    ctx.close()
-                }
-            } catch (Exception e) {
-                WORK_LOGGER.log(Level.WARNING, "Failed to run credential rotation work", e)
-            }
         }
     }
 
