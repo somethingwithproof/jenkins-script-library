@@ -81,10 +81,10 @@ Bygget arkiverar hela inventeringen som `jenkins-controller.cdx.json`.
 
 ### Kända begränsningar
 
-- **Inloggningsuppgifter**: åldersspårning, användningsdetektering och rotation är inte implementerade än. `unused` listar alla inloggningsuppgifter den kan se, så radera aldrig inloggningsuppgifter utifrån den, och förlita dig inte på efterlevnadsresultaten för SOX, HIPAA eller PCI-DSS. Endast systemets inloggningsuppgifter i den globala domänen listas; mappars inloggningsuppgifter och andra domäner utelämnas.
+- **Inloggningsuppgifter**: åldersspårning, användningsdetektering och rotation är inte implementerade än. `rotate`, `unused` och `compliance` avbryts med ett fel. Endast systemets inloggningsuppgifter i den globala domänen listas; mappars inloggningsuppgifter och andra domäner utelämnas.
 - **Kostnader**: siffrorna är grova uppskattningar från inbyggda priser för AWS, Azure, Google Cloud och Kubernetes. Optimeraren planerar ändringar men genomför dem inte.
-- **Säkerhetskopior**: bygghistorik och globala inställningar för de flesta plugins ingår inte.
-- **Helm**: skicka känsliga värden i en values-fil. `setValues` syns i byggloggen som en del av kommandot.
+- **Säkerhetskopior**: bygghistorik och globala inställningar för de flesta plugins ingår inte. Med en standardsäkerhetskopia går det att dekryptera dina inloggningsuppgifter, så skydda den som ett lösenord. En återställning skriver direkt om du inte ber om en förhandsgranskning.
+- **Helm**: skicka känsliga värden i en values-fil. `setValues` syns i byggloggen som en del av kommandot. En dry run skriver ut Secrets som definierats som Helm-hookar i sin helhet i byggloggen.
 
 ## Testat på en riktig Jenkins
 

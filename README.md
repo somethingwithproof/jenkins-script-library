@@ -83,7 +83,7 @@ The build archives the full inventory as `jenkins-controller.cdx.json`.
 
 Some limits are worth knowing up front:
 
-- **Credentials:** `rotateCredentials` and `ManageCredentials` list the system credentials in the global domain by type. They leave out folder credentials and other domains, and age tracking, usage detection and rotation are not implemented yet. `unused` lists every credential it can see, so never delete credentials based on it, and do not rely on the SOX, HIPAA or PCI-DSS compliance results.
+- **Credentials:** `rotateCredentials` and `ManageCredentials` list the system credentials in the global domain by type. They leave out folder credentials and other domains, and age tracking, usage detection and rotation are not implemented yet. Rotation, unused-credential and compliance checks stop with an error, so they never report a result they cannot know. Listing needs the Credentials/View permission.
 - **Costs:** figures are rough estimates from built-in prices for AWS, Azure, Google Cloud and Kubernetes. The optimizer plans changes but does not apply them.
 - **Backups:** build history and the global settings of most plugins are not included. A default backup holds the credentials and the keys that decrypt them, so store it like a password. A restore writes to the controller at once unless you ask for a preview (`dryRun: true` or `--dry-run`) or a contents listing (`listContents: true` or `--list-contents`).
 - **Helm:** pass sensitive values in a values file. `setValues` appear in the build log as part of the command. A dry run prints any Secret defined as a Helm hook in full, so do not dry-run such a chart where others can read the log.
@@ -165,7 +165,7 @@ Every `vars/<step>.groovy` file has a matching `vars/<step>.txt` help file rende
 | `controllerSbom` | Trusted controller + agent workspace | Write a CycloneDX SBOM of core and plugins with published advisories | `file`, `archive` (default `true`), `specVersion` (default `'1.7'`); returns `components`, `vulnerabilities`, `warningsAvailable` |
 | `disableJobs` | Trusted controller | Disable a job, regex-matched jobs, or jobs in a folder | `jobName`, `pattern`, `folderPath`, `dryRun`, `recursive` |
 | `optimizeCloudCosts` | Trusted controller | Estimate agent costs, check budgets, allocate costs, and plan actions | `action` (`analyze`, `optimize`, `allocate`, `budget`) or `.analyze()`, `.optimize(dryRun:)`, `.getAllocations()`, `.checkBudgets(Map)`, `.generateReport()` |
-| `rotateCredentials` | Trusted controller | List global-domain system credentials by type. Age, usage and rotation are placeholders (see [What you can do](#what-you-can-do)) | `action` (`analyze`, `rotate`, `unused`) or `.analyze(includeUsage:)`, `.rotate(dryRun:, policy:)`, `.findUnused(days:)`, `.checkCompliance()` |
+| `rotateCredentials` | Trusted controller | List global-domain system credentials by type. Rotation, unused-credential and compliance checks are not implemented and fail the build | `action` (`analyze`) or `.analyze()` |
 | `selfHealingAgents` | Trusted controller | Run a single-pass offline-agent health check and recovery cycle | `call(config)`, `.healthCheck(config)`, `.statistics(config)`, `.agentStatuses(config)` |
 
 ### Pipeline Examples
@@ -374,7 +374,7 @@ groovy AuditPlugins.groovy --expected config/plugins.txt --format json
 groovy SecurityVulnerabilityScan.groovy --areas plugins,credentials,scripts --severity critical --detailed
 
 # List global-domain system credentials by type, in the controller log
-# (age, usage and rotation are not implemented yet)
+# (rotate, unused and compliance are not implemented and stop with an error)
 groovy ManageCredentials.groovy analyze --format text
 
 # Back up Jenkins configuration and retain the 5 newest archives
@@ -554,7 +554,7 @@ Planned work not yet implemented:
 # Run Python spot tests and Jenkins controller acceptance tests
 ./gradlew integrationTest
 
-# Load every source, script and step on a real Jenkins controller in Docker (needs Docker)
+# Compile every class, load every script and run most steps on a real Jenkins controller in Docker (needs Docker)
 ./gradlew liveTest
 
 # Run CodeNarc (HTML reports under build/reports/codenarc/)
@@ -614,7 +614,7 @@ jenkins-script-library/
 │   │   ├── cloud/                        # AWS, Azure, Kubernetes, OCI managers and CloudInventory
 │   │   ├── config/                       # Controller backup, selective restore, and PluginInventory
 │   │   ├── cost/                         # Cloud cost estimation, allocation, and budgets (CostReport helper)
-│   │   ├── credentials/                  # Global-domain system credential inventory; age, usage and rotation are placeholders (CredentialComplianceReport, RotationPolicy, SecureCredentialGenerator helpers)
+│   │   ├── credentials/                  # Global-domain system credential inventory
 │   │   ├── dsl/                          # Groovy Pipeline DSL builder
 │   │   ├── groovydoc/                    # Package-level GroovyDoc summary
 │   │   ├── healing/                      # Single-pass and scheduled offline-agent recovery manager (AgentResourceThresholds helper)

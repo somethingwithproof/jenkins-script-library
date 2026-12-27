@@ -81,10 +81,10 @@ Binaan ini mengarkibkan inventori penuh sebagai `jenkins-controller.cdx.json`.
 
 ### Had yang diketahui
 
-- **Bukti kelayakan**: penjejakan usia, pengesanan penggunaan dan penggiliran belum dilaksanakan. `unused` menyenaraikan setiap bukti kelayakan yang dapat dilihatnya, jadi jangan sekali-kali memadam bukti kelayakan berdasarkannya, dan jangan bergantung pada keputusan pematuhan SOX, HIPAA atau PCI-DSS. Hanya bukti kelayakan sistem dalam domain global disenaraikan; bukti kelayakan folder dan domain lain tidak disertakan.
+- **Bukti kelayakan**: penjejakan usia, pengesanan penggunaan dan penggiliran belum dilaksanakan. `rotate`, `unused` dan `compliance` berhenti dengan ralat. Hanya bukti kelayakan sistem dalam domain global disenaraikan; bukti kelayakan folder dan domain lain tidak disertakan.
 - **Kos**: angka ialah anggaran kasar daripada harga terbina dalam untuk AWS, Azure, Google Cloud dan Kubernetes. Pengoptimum merancang perubahan tetapi tidak melaksanakannya.
-- **Sandaran**: sejarah binaan dan tetapan global kebanyakan plugin tidak disertakan.
-- **Helm**: hantar nilai sensitif melalui fail values. `setValues` muncul dalam log binaan sebagai sebahagian daripada arahan.
+- **Sandaran**: sejarah binaan dan tetapan global kebanyakan plugin tidak disertakan. Sandaran lalai boleh menyahsulit bukti kelayakan anda, jadi lindungilah seperti kata laluan. Pemulihan menulis serta-merta melainkan anda meminta pratonton.
+- **Helm**: hantar nilai sensitif melalui fail values. `setValues` muncul dalam log binaan sebagai sebahagian daripada arahan. Dry run mencetak Secret yang ditakrifkan sebagai hook Helm sepenuhnya dalam log binaan.
 
 ## Diuji pada Jenkins sebenar
 

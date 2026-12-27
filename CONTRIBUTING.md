@@ -66,7 +66,7 @@ jenkins-script-library/
 
 ### Rules for code under `src/` and `vars/`
 
-Jenkins loads this code as source with the Groovy it bundles, so the build's own Groovy does not decide what works. `./gradlew liveTest` loads every source, script and step on a real controller. It enforces the Groovy 2.4, `@NonCPS` and console-script-layout rules below; reviewers enforce the rest.
+Jenkins loads this code as source with the Groovy it bundles, so the build's own Groovy does not decide what works. `./gradlew liveTest` compiles every class, loads every script and runs the steps that have a file in `src/live-test/steps` on a real controller. It enforces the Groovy 2.4, `@NonCPS` and console-script-layout rules below; reviewers enforce the rest.
 
 - **Groovy 2.4 only.** Do not use syntax or APIs that need a newer Groovy. The `compile` check compiles every file with the controller's Groovy.
 - **`@NonCPS`.** Pipeline rewrites library methods and closures it is not told to leave alone. Mark every method in a library class `@NonCPS` (the `cps-audit` check lists the ones that are not), and do not write closures in constructors or field initializers, where the annotation cannot reach them. Console scripts under `scripts/`, the `dsl/` builders, `groovydoc/`, `PipelineUtils` and `HelmHelper` are exempt. A `@NonCPS` method must not call Pipeline steps. Keep non-serializable objects out of CPS locals in `vars/`.

@@ -6,7 +6,7 @@ Use the checked-in Gradle wrapper with JDK 21, Git and Python 3.9 or later.
 | --- | --- | --- |
 | `./gradlew build` | Compiles, runs the unit tests and CodeNarc, and enforces the coverage and lint limits | JDK |
 | `./gradlew integrationTest` | Loads the library on a temporary Jenkins controller and runs the Python tests | JDK, Python, Git |
-| `./gradlew liveTest` | Runs every source, script and step on a Java 25 controller in Docker, with K3s and an EC2 API server beside it | Docker, internet access |
+| `./gradlew liveTest` | Compiles every class, loads every script and runs the steps that have a file in `src/live-test/steps`, on a Java 25 controller in Docker with K3s and an EC2 API server beside it | Docker, internet access |
 | `./test-java-compatibility.sh` | Runs the unit tests on Java 25 and Java 21 | Docker with Compose |
 
 CI runs the first three on pull requests, and the unit tests on Java 25 in Docker.

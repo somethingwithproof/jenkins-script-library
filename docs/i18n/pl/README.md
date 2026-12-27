@@ -81,10 +81,10 @@ Build archiwizuje pełny inwentarz jako `jenkins-controller.cdx.json`.
 
 ### Znane ograniczenia
 
-- **Poświadczenia**: śledzenie wieku, wykrywanie użycia i rotacja nie są jeszcze zaimplementowane. `unused` wypisuje wszystkie poświadczenia, które widzi, dlatego nigdy nie usuwaj poświadczeń na tej podstawie i nie polegaj na wynikach zgodności SOX, HIPAA ani PCI-DSS. Wypisywane są tylko poświadczenia systemowe w domenie globalnej; poświadczenia folderów i inne domeny są pomijane.
+- **Poświadczenia**: śledzenie wieku, wykrywanie użycia i rotacja nie są jeszcze zaimplementowane. `rotate`, `unused` i `compliance` kończą się błędem. Wypisywane są tylko poświadczenia systemowe w domenie globalnej; poświadczenia folderów i inne domeny są pomijane.
 - **Koszty**: liczby to przybliżone szacunki na podstawie wbudowanych cen dla AWS, Azure, Google Cloud i Kubernetes. Optymalizator planuje zmiany, ale ich nie wprowadza.
-- **Kopie zapasowe**: nie obejmują historii buildów ani globalnych ustawień większości wtyczek.
-- **Helm**: wrażliwe wartości przekazuj w pliku values. `setValues` pojawiają się w logu builda jako część polecenia.
+- **Kopie zapasowe**: nie obejmują historii buildów ani globalnych ustawień większości wtyczek. Domyślna kopia zapasowa pozwala odszyfrować poświadczenia, więc chroń ją jak hasło. Przywracanie zapisuje dane od razu, chyba że poprosisz o podgląd.
+- **Helm**: wrażliwe wartości przekazuj w pliku values. `setValues` pojawiają się w logu builda jako część polecenia. Próbne uruchomienie (dry run) wypisuje w całości w logu builda obiekty Secret zdefiniowane jako hooki Helm.
 
 ## Przetestowane na prawdziwym Jenkins
 
