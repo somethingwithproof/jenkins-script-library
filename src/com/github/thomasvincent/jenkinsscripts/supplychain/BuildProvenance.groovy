@@ -107,10 +107,12 @@ class BuildProvenance {
     /** The address without user, password, query and fragment, or null if they cannot be told apart. */
     @NonCPS
     private static String withoutCredentials(String uri) {
-        // Git also accepts host:path and user@host:path, which are SSH locations.
-        def scp = uri =~ /^(?:[^\/@:]+@)?([^\/@:]+):(?!\/\/)([^@]+)$/
+        // Git also accepts host:path and user@host:path, which are SSH locations. Brackets hold an
+        // IPv6 address, or a host with an optional user and port; only the address keeps them in a URL.
+        def scp = uri.replaceFirst(/^\[[^\/@:\[\]]+@/, '[') =~ /^(?:[^\/@:]+@)?(\[(?=[^\]]*:)[0-9A-Fa-f:.]+\]|\[[\w.-]+(?::\d+)?\]|[^\/@:\[\]]+):(?!\/\/)([^@]+)$/
         if (scp.matches()) {
-            return "ssh://${scp.group(1)}/${scp.group(2).replaceFirst('^/+', '').replaceFirst(/[?#].*/, '')}".toString()
+            String host = scp.group(1).replaceFirst(/^\[([\w.-]+(?::\d+)?)\]$/, '$1')
+            return "ssh://${host}/${scp.group(2).replaceFirst('^/+', '').replaceFirst(/[?#].*/, '')}".toString()
         }
         URI parsed
         try {
