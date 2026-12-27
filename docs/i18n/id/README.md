@@ -81,10 +81,10 @@ Build mengarsipkan inventaris lengkap sebagai `jenkins-controller.cdx.json`.
 
 ### Keterbatasan yang diketahui
 
-- **Kredensial**: pelacakan usia, deteksi penggunaan, dan rotasi belum diimplementasikan. `unused` mencantumkan setiap kredensial yang bisa dilihatnya, jadi jangan pernah menghapus kredensial berdasarkan daftar itu, dan jangan mengandalkan hasil kepatuhan SOX, HIPAA, atau PCI-DSS. Hanya kredensial sistem di domain global yang dicantumkan; kredensial folder dan domain lain tidak disertakan.
+- **Kredensial**: pelacakan usia, deteksi penggunaan, dan rotasi belum diimplementasikan. `rotate`, `unused`, dan `compliance` berhenti dengan galat. Hanya kredensial sistem di domain global yang dicantumkan; kredensial folder dan domain lain tidak disertakan.
 - **Biaya**: angkanya adalah estimasi kasar dari harga bawaan untuk AWS, Azure, Google Cloud, dan Kubernetes. Pengoptimal merencanakan perubahan tetapi tidak menerapkannya.
-- **Pencadangan**: riwayat build dan pengaturan global sebagian besar plugin tidak disertakan.
-- **Helm**: kirim nilai sensitif melalui berkas values. `setValues` muncul di log build sebagai bagian dari perintah.
+- **Pencadangan**: riwayat build dan pengaturan global sebagian besar plugin tidak disertakan. Cadangan bawaan dapat mendekripsi kredensial Anda, jadi lindungi seperti kata sandi. Pemulihan langsung menulis kecuali Anda meminta pratinjau.
+- **Helm**: kirim nilai sensitif melalui berkas values. `setValues` muncul di log build sebagai bagian dari perintah. Dry run mencetak Secret yang didefinisikan sebagai hook Helm secara lengkap di log build.
 
 ## Diuji pada Jenkins sungguhan
 

@@ -81,10 +81,10 @@ Der Build archiviert das vollständige Inventar als `jenkins-controller.cdx.json
 
 ### Bekannte Einschränkungen
 
-- **Zugangsdaten**: Altersverfolgung, Nutzungserkennung und Rotation sind noch nicht implementiert. `unused` listet alle Zugangsdaten auf, die es sehen kann. Löschen Sie daher niemals Zugangsdaten auf dieser Grundlage und verlassen Sie sich nicht auf die Compliance-Ergebnisse zu SOX, HIPAA oder PCI-DSS. Aufgelistet werden nur System-Zugangsdaten in der globalen Domain; Zugangsdaten von Ordnern und andere Domains fehlen.
+- **Zugangsdaten**: Altersverfolgung, Nutzungserkennung und Rotation sind noch nicht implementiert. `rotate`, `unused` und `compliance` brechen mit einem Fehler ab. Aufgelistet werden nur System-Zugangsdaten in der globalen Domain; Zugangsdaten von Ordnern und andere Domains fehlen.
 - **Kosten**: Die Zahlen sind grobe Schätzungen aus eingebauten Preisen für AWS, Azure, Google Cloud und Kubernetes. Der Optimizer plant Änderungen, wendet sie aber nicht an.
-- **Backups**: Die Build-Historie und die globalen Einstellungen der meisten Plugins sind nicht enthalten.
-- **Helm**: Übergeben Sie sensible Werte in einer Values-Datei. `setValues` erscheinen als Teil des Befehls im Build-Log.
+- **Backups**: Die Build-Historie und die globalen Einstellungen der meisten Plugins sind nicht enthalten. Mit einem Standard-Backup lassen sich Ihre Zugangsdaten entschlüsseln. Schützen Sie es daher wie ein Passwort. Eine Wiederherstellung schreibt sofort, sofern Sie keine Vorschau anfordern.
+- **Helm**: Übergeben Sie sensible Werte in einer Values-Datei. `setValues` erscheinen als Teil des Befehls im Build-Log. Ein Dry-Run gibt Secrets, die als Helm-Hooks definiert sind, vollständig im Build-Log aus.
 
 ## Auf einem echten Jenkins getestet
 

@@ -81,10 +81,10 @@ Build-ku wuxuu liiska oo dhan u kaydiyaa `jenkins-controller.cdx.json`.
 
 ### Xaddidaadaha la og yahay
 
-- **Credentials**: la socodka da'da, ogaanshaha isticmaalka iyo beddelidda (rotation) weli lama hirgelin. `unused` wuxuu taxaa credential kasta oo uu arki karo, marka weligaa ha tirtirin credentials adigoo ku salaynaya, hana ku tiirsanaan natiijooyinka u hoggaansanaanta SOX, HIPAA ama PCI-DSS. Waxaa la taxaa oo keliya credentials-ka nidaamka (system) ee ku jira global domain; credentials-ka folder-ka iyo domain-yada kale kuma jiraan.
+- **Credentials**: la socodka da'da, ogaanshaha isticmaalka iyo beddelidda (rotation) weli lama hirgelin. `rotate`, `unused` iyo `compliance` waxay ku joogsadaan khalad. Waxaa la taxaa oo keliya credentials-ka nidaamka (system) ee ku jira global domain; credentials-ka folder-ka iyo domain-yada kale kuma jiraan.
 - **Kharashaadka**: tirooyinku waa qiyaaso guud oo ka yimid qiimayaal ku dhex jira oo AWS, Azure, Google Cloud iyo Kubernetes. Optimizer-ku wuxuu qorsheeyaa isbeddello laakiin ma fuliyo.
-- **Backup-yada**: taariikhda build-ka iyo habaynta guud ee inta badan plugins-ka kuma jiraan.
-- **Helm**: qiimayaasha xasaasiga ah ku gudbi fayl values ah. `setValues` waxay ka muuqdaan log-ga build-ka iyagoo qayb ka ah amarka.
+- **Backup-yada**: taariikhda build-ka iyo habaynta guud ee inta badan plugins-ka kuma jiraan. Backup-ka caadiga ah waxaa lagu furi karaa sirta credentials-kaaga, marka u ilaali sida furaha sirta ah. Restore-ku isla markiiba wuu qoraa haddii aadan codsan preview.
+- **Helm**: qiimayaasha xasaasiga ah ku gudbi fayl values ah. `setValues` waxay ka muuqdaan log-ga build-ka iyagoo qayb ka ah amarka. Dry run-ku wuxuu log-ga build-ka ku daabacaa si buuxda Secrets-ka loo qeexay Helm hooks ahaan.
 
 ## Lagu tijaabiyay Jenkins dhab ah
 
