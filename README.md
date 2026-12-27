@@ -83,7 +83,7 @@ The build archives the full inventory as `jenkins-controller.cdx.json`.
 
 Some limits are worth knowing up front:
 
-- **Credentials:** `rotateCredentials` and `ManageCredentials` list credentials by type, but age tracking, usage detection and rotation are not implemented yet. `unused` lists every credential, so never delete credentials based on it, and do not rely on the SOX, HIPAA or PCI-DSS compliance results.
+- **Credentials:** `rotateCredentials` and `ManageCredentials` list the system credentials in the global domain by type. They leave out folder credentials and other domains, and age tracking, usage detection and rotation are not implemented yet. `unused` lists every credential it can see, so never delete credentials based on it, and do not rely on the SOX, HIPAA or PCI-DSS compliance results.
 - **Costs:** figures are rough estimates from built-in prices for AWS, Azure, Google Cloud and Kubernetes. The optimizer plans changes but does not apply them.
 - **Backups:** build history and the global settings of most plugins are not included.
 - **Helm:** pass sensitive values in a values file. `setValues` appear in the build log as part of the command.
@@ -165,7 +165,7 @@ Every `vars/<step>.groovy` file has a matching `vars/<step>.txt` help file rende
 | `controllerSbom` | Trusted controller + agent workspace | Write a CycloneDX SBOM of core and plugins with published advisories | `file`, `archive` (default `true`), `specVersion` (default `'1.7'`); returns `components`, `vulnerabilities`, `warningsAvailable` |
 | `disableJobs` | Trusted controller | Disable a job, regex-matched jobs, or jobs in a folder | `jobName`, `pattern`, `folderPath`, `dryRun`, `recursive` |
 | `optimizeCloudCosts` | Trusted controller | Estimate agent costs, check budgets, allocate costs, and plan actions | `action` (`analyze`, `optimize`, `allocate`, `budget`) or `.analyze()`, `.optimize(dryRun:)`, `.getAllocations()`, `.checkBudgets(Map)`, `.generateReport()` |
-| `rotateCredentials` | Trusted controller | List credentials by type. Age, usage and rotation are placeholders (see [What you can do](#what-you-can-do)) | `action` (`analyze`, `rotate`, `unused`) or `.analyze(includeUsage:)`, `.rotate(dryRun:, policy:)`, `.findUnused(days:)`, `.checkCompliance()` |
+| `rotateCredentials` | Trusted controller | List global-domain system credentials by type. Age, usage and rotation are placeholders (see [What you can do](#what-you-can-do)) | `action` (`analyze`, `rotate`, `unused`) or `.analyze(includeUsage:)`, `.rotate(dryRun:, policy:)`, `.findUnused(days:)`, `.checkCompliance()` |
 | `selfHealingAgents` | Trusted controller | Run a single-pass offline-agent health check and recovery cycle | `call(config)`, `.healthCheck(config)`, `.statistics(config)`, `.agentStatuses(config)` |
 
 ### Pipeline Examples
@@ -373,8 +373,8 @@ groovy AuditPlugins.groovy --expected config/plugins.txt --format json
 # Scan specific security areas at a minimum severity threshold
 groovy SecurityVulnerabilityScan.groovy --areas plugins,credentials,scripts --severity critical --detailed
 
-# List credentials by type (age, usage and rotation are not implemented yet)
-groovy ManageCredentials.groovy analyze
+# List global-domain system credentials by type (age, usage and rotation are not implemented yet)
+groovy ManageCredentials.groovy analyze --format text
 
 # Back up Jenkins configuration and retain the 5 newest archives
 groovy BackupJenkinsConfig.groovy --destination /var/backups/jenkins --keep 5
