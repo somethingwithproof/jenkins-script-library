@@ -81,7 +81,7 @@ Bygget arkiverar hela inventeringen som `jenkins-controller.cdx.json`.
 
 ### Kända begränsningar
 
-- **Inloggningsuppgifter**: åldersspårning, användningsdetektering och rotation är inte implementerade än. `unused` listar alla inloggningsuppgifter den kan se, så radera aldrig inloggningsuppgifter utifrån den, och förlita dig inte på efterlevnadsresultaten för SOX, HIPAA eller PCI-DSS.
+- **Inloggningsuppgifter**: åldersspårning, användningsdetektering och rotation är inte implementerade än. `unused` listar alla inloggningsuppgifter den kan se, så radera aldrig inloggningsuppgifter utifrån den, och förlita dig inte på efterlevnadsresultaten för SOX, HIPAA eller PCI-DSS. Endast systemets inloggningsuppgifter i den globala domänen listas; mappars inloggningsuppgifter och andra domäner utelämnas.
 - **Kostnader**: siffrorna är grova uppskattningar från inbyggda priser för AWS, Azure, Google Cloud och Kubernetes. Optimeraren planerar ändringar men genomför dem inte.
 - **Säkerhetskopior**: bygghistorik och globala inställningar för de flesta plugins ingår inte.
 - **Helm**: skicka känsliga värden i en values-fil. `setValues` syns i byggloggen som en del av kommandot.

@@ -81,7 +81,7 @@ La compilación archiva el inventario completo como `jenkins-controller.cdx.json
 
 ### Limitaciones conocidas
 
-- **Credenciales**: el seguimiento de antigüedad, la detección de uso y la rotación aún no están implementados. `unused` lista todas las credenciales que puede ver, así que nunca borres credenciales basándote en él, y no te fíes de los resultados de cumplimiento de SOX, HIPAA o PCI-DSS.
+- **Credenciales**: el seguimiento de antigüedad, la detección de uso y la rotación aún no están implementados. `unused` lista todas las credenciales que puede ver, así que nunca borres credenciales basándote en él, y no te fíes de los resultados de cumplimiento de SOX, HIPAA o PCI-DSS. Solo se listan las credenciales del sistema en el dominio global; las credenciales de carpetas y las de otros dominios quedan fuera.
 - **Costes**: las cifras son estimaciones aproximadas a partir de precios integrados para AWS, Azure, Google Cloud y Kubernetes. El optimizador planifica cambios, pero no los aplica.
 - **Copias de seguridad**: no se incluyen el historial de compilaciones ni la configuración global de la mayoría de los plugins.
 - **Helm**: pasa los valores sensibles en un archivo de valores. Los `setValues` aparecen en el registro de compilación como parte del comando.

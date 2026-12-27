@@ -81,7 +81,7 @@ O build arquiva o inventário completo como `jenkins-controller.cdx.json`.
 
 ### Limitações conhecidas
 
-- **Credenciais**: o acompanhamento de idade, a detecção de uso e a rotação ainda não estão implementados. `unused` lista todas as credenciais que consegue ver, portanto nunca exclua credenciais com base nele, e não confie nos resultados de conformidade SOX, HIPAA ou PCI-DSS.
+- **Credenciais**: o acompanhamento de idade, a detecção de uso e a rotação ainda não estão implementados. `unused` lista todas as credenciais que consegue ver, portanto nunca exclua credenciais com base nele, e não confie nos resultados de conformidade SOX, HIPAA ou PCI-DSS. Somente as credenciais do sistema no domínio global são listadas; credenciais de pastas e outros domínios ficam de fora.
 - **Custos**: os valores são estimativas aproximadas a partir de preços embutidos para AWS, Azure, Google Cloud e Kubernetes. O otimizador planeja mudanças, mas não as aplica.
 - **Backups**: o histórico de builds e as configurações globais da maioria dos plugins não estão incluídos.
 - **Helm**: passe valores sensíveis em um arquivo de valores. Os `setValues` aparecem no log do build como parte do comando.

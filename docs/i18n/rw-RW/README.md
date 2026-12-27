@@ -81,7 +81,7 @@ Build ibika urutonde rwuzuye nka `jenkins-controller.cdx.json`.
 
 ### Imbibi zizwi
 
-- **Credential**: gukurikirana imyaka yazo, gutahura aho zikoreshwa no kuzisimbuza (rotation) ntibirakorwa. `unused` yerekana buri credential ishobora kubona, bityo ntuzigere na rimwe usiba credential ubishingiyeho, kandi ntukishingikirize ku bisubizo byo kubahiriza SOX, HIPAA cyangwa PCI-DSS.
+- **Credential**: gukurikirana imyaka yazo, gutahura aho zikoreshwa no kuzisimbuza (rotation) ntibirakorwa. `unused` yerekana buri credential ishobora kubona, bityo ntuzigere na rimwe usiba credential ubishingiyeho, kandi ntukishingikirize ku bisubizo byo kubahiriza SOX, HIPAA cyangwa PCI-DSS. Herekanwa gusa credential za sisitemu (system) ziri muri global domain; credential za folder n'izo mu zindi domain ntizirimo.
 - **Ikiguzi**: imibare ni igereranya ritanonosoye rishingiye ku biciro byashyizwemo bya AWS, Azure, Google Cloud na Kubernetes. Optimizer itegura impinduka ariko ntizishyira mu bikorwa.
 - **Backup**: amateka ya build n'igenamiterere rusange rya nyinshi muri plugin ntibirimo.
 - **Helm**: shyira agaciro k'ibanga muri dosiye ya values. `setValues` zigaragara muri log ya build nk'igice cya command.

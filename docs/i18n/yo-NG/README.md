@@ -81,7 +81,7 @@ Build náà ń fi àkójọ kíkún pamọ́ gẹ́gẹ́ bí `jenkins-controlle
 
 ### Àwọn ààlà tí a mọ̀
 
-- **Credential**: títọpinpin ọjọ́ orí, ṣíṣàwárí ìlò àti pípàrọ̀ wọn (rotation) kò tíì sí. `unused` ń ṣe àtòjọ gbogbo credential tí ó lè rí, nítorí náà má ṣe pa credential rẹ́ láé nítorí àtòjọ yìí, má sì gbẹ́kẹ̀lé àwọn àbájáde ìbámu SOX, HIPAA tàbí PCI-DSS.
+- **Credential**: títọpinpin ọjọ́ orí, ṣíṣàwárí ìlò àti pípàrọ̀ wọn (rotation) kò tíì sí. `unused` ń ṣe àtòjọ gbogbo credential tí ó lè rí, nítorí náà má ṣe pa credential rẹ́ láé nítorí àtòjọ yìí, má sì gbẹ́kẹ̀lé àwọn àbájáde ìbámu SOX, HIPAA tàbí PCI-DSS. Àwọn credential ti ẹ̀rọ (system) tí ó wà nínú global domain nìkan ni a ń tò; a kò fi àwọn credential ti folder àti ti àwọn domain mìíràn kún un.
 - **Ìnáwó**: àwọn iye náà jẹ́ àfojúdíwọ̀n lásán láti inú àwọn owó tí a kọ́ sínú rẹ̀ fún AWS, Azure, Google Cloud àti Kubernetes. Optimizer ń ṣètò àwọn àyípadà ṣùgbọ́n kì í fi wọ́n sílò.
 - **Backup**: ìtàn build àti ètò gbogbogbò ti ọ̀pọ̀ jùlọ nínú àwọn plugin kò sí nínú rẹ̀.
 - **Helm**: fi àwọn iye aláṣìírí sínú fáìlì values. `setValues` máa ń hàn nínú log build gẹ́gẹ́ bí apá kan àṣẹ náà.

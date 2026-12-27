@@ -81,7 +81,7 @@ De build archiveert de volledige inventaris als `jenkins-controller.cdx.json`.
 
 ### Bekende beperkingen
 
-- **Credentials**: het bijhouden van de leeftijd, gebruiksdetectie en rotatie zijn nog niet geïmplementeerd. `unused` toont elke credential die het kan zien, dus verwijder nooit credentials op basis daarvan, en vertrouw niet op de compliance-resultaten voor SOX, HIPAA of PCI-DSS.
+- **Credentials**: het bijhouden van de leeftijd, gebruiksdetectie en rotatie zijn nog niet geïmplementeerd. `unused` toont elke credential die het kan zien, dus verwijder nooit credentials op basis daarvan, en vertrouw niet op de compliance-resultaten voor SOX, HIPAA of PCI-DSS. Alleen systeemcredentials in het globale domein worden getoond; credentials van mappen en andere domeinen ontbreken.
 - **Kosten**: de cijfers zijn ruwe schattingen op basis van ingebouwde prijzen voor AWS, Azure, Google Cloud en Kubernetes. De optimizer plant wijzigingen, maar voert ze niet door.
 - **Back-ups**: de buildgeschiedenis en de globale instellingen van de meeste plugins zijn niet inbegrepen.
 - **Helm**: geef gevoelige waarden door in een values-bestand. `setValues` verschijnen als onderdeel van het commando in het buildlog.

@@ -81,7 +81,7 @@ buildው ሙሉውን ዝርዝር `jenkins-controller.cdx.json` በሚል ስ�
 
 ### የታወቁ ገደቦች
 
-- **Credentialዎች**፦ የዕድሜ ክትትል፣ የአጠቃቀም ፍለጋ እና መቀያየር (rotation) ገና አልተተገበሩም። `unused` ማየት የሚችለውን እያንዳንዱን credential ይዘረዝራል፤ ስለዚህ በእሱ ላይ ተመስርተው credentialዎችን በፍጹም አይሰርዙ፤ በSOX፣ HIPAA ወይም PCI-DSS የተገዢነት ውጤቶችም አይተማመኑ።
+- **Credentialዎች**፦ የዕድሜ ክትትል፣ የአጠቃቀም ፍለጋ እና መቀያየር (rotation) ገና አልተተገበሩም። `unused` ማየት የሚችለውን እያንዳንዱን credential ይዘረዝራል፤ ስለዚህ በእሱ ላይ ተመስርተው credentialዎችን በፍጹም አይሰርዙ፤ በSOX፣ HIPAA ወይም PCI-DSS የተገዢነት ውጤቶችም አይተማመኑ። የሚዘረዘሩት በglobal domain ውስጥ ያሉ የሲስተም credentialዎች ብቻ ናቸው፤ የfolder credentialዎች እና ሌሎች domainዎች አይካተቱም።
 - **ወጪዎች**፦ አሃዞቹ ለAWS፣ Azure፣ Google Cloud እና Kubernetes አብረው ከተካተቱ ዋጋዎች የተወሰዱ ግምታዊ ስሌቶች ናቸው። optimizerው ለውጦችን ያቅዳል ግን አይተገብራቸውም።
 - **Backupዎች**፦ የbuild ታሪክ እና የአብዛኞቹ pluginዎች አጠቃላይ ቅንብሮች አይካተቱም።
 - **Helm**፦ ሚስጥራዊ እሴቶችን በvalues ፋይል ውስጥ ያስተላልፉ። `setValues` እንደ ትዕዛዙ አካል በbuild log ውስጥ ይታያሉ።

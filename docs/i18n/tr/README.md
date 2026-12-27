@@ -81,7 +81,7 @@ Build, envanterin tamamını `jenkins-controller.cdx.json` olarak arşivler.
 
 ### Bilinen sınırlamalar
 
-- **Kimlik bilgileri**: yaş takibi, kullanım tespiti ve rotasyon henüz geliştirilmedi. `unused` görebildiği her kimlik bilgisini listeler; bu yüzden ona dayanarak asla kimlik bilgisi silmeyin ve SOX, HIPAA veya PCI-DSS uyumluluk sonuçlarına güvenmeyin.
+- **Kimlik bilgileri**: yaş takibi, kullanım tespiti ve rotasyon henüz geliştirilmedi. `unused` görebildiği her kimlik bilgisini listeler; bu yüzden ona dayanarak asla kimlik bilgisi silmeyin ve SOX, HIPAA veya PCI-DSS uyumluluk sonuçlarına güvenmeyin. Yalnızca genel (global) alandaki sistem kimlik bilgileri listelenir; klasör kimlik bilgileri ve diğer alanlar dahil edilmez.
 - **Maliyetler**: rakamlar AWS, Azure, Google Cloud ve Kubernetes için yerleşik fiyatlardan çıkarılan kaba tahminlerdir. Optimizer değişiklikleri planlar ama uygulamaz.
 - **Yedekler**: build geçmişi ve çoğu plugin'in genel ayarları dahil değildir.
 - **Helm**: hassas değerleri bir values dosyasıyla verin. `setValues`, komutun parçası olarak build log'unda görünür.

@@ -81,7 +81,7 @@ Le build archive l'inventaire complet sous le nom `jenkins-controller.cdx.json`.
 
 ### Limites connues
 
-- **Identifiants** : le suivi de l'ancienneté, la détection d'utilisation et la rotation ne sont pas encore implémentés. `unused` liste tous les identifiants qu'il peut voir : ne supprimez donc jamais d'identifiants sur cette base, et ne vous fiez pas aux résultats de conformité SOX, HIPAA ou PCI-DSS.
+- **Identifiants** : le suivi de l'ancienneté, la détection d'utilisation et la rotation ne sont pas encore implémentés. `unused` liste tous les identifiants qu'il peut voir : ne supprimez donc jamais d'identifiants sur cette base, et ne vous fiez pas aux résultats de conformité SOX, HIPAA ou PCI-DSS. Seuls les identifiants système du domaine global sont listés ; les identifiants de dossier et ceux des autres domaines ne le sont pas.
 - **Coûts** : les chiffres sont des estimations approximatives issues de prix intégrés pour AWS, Azure, Google Cloud et Kubernetes. L'optimiseur planifie des changements, mais ne les applique pas.
 - **Sauvegardes** : l'historique des builds et les réglages globaux de la plupart des plugins ne sont pas inclus.
 - **Helm** : transmettez les valeurs sensibles dans un fichier de valeurs. Les `setValues` apparaissent dans le journal de build en tant qu'éléments de la commande.

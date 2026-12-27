@@ -81,7 +81,7 @@ I-build igcina uhlu oluphelele njenge-`jenkins-controller.cdx.json`.
 
 ### Imikhawulo eyaziwayo
 
-- **Ama-credential**: ukulandelela ubudala, ukuthola ukusetshenziswa nokushintshwa (rotation) akukakenziwa. I-`unused` ifaka ohlwini wonke ama-credential ekwazi ukuwabona, ngakho ungalokothi ususe ama-credential ngokusekelwe kuyo, futhi ungathembeli emiphumeleni yokuthobela i-SOX, HIPAA noma PCI-DSS.
+- **Ama-credential**: ukulandelela ubudala, ukuthola ukusetshenziswa nokushintshwa (rotation) akukakenziwa. I-`unused` ifaka ohlwini wonke ama-credential ekwazi ukuwabona, ngakho ungalokothi ususe ama-credential ngokusekelwe kuyo, futhi ungathembeli emiphumeleni yokuthobela i-SOX, HIPAA noma PCI-DSS. Kufakwa ohlwini kuphela ama-credential esistimu (system) aku-global domain; ama-credential amafolda namanye ama-domain awafakiwe.
 - **Izindleko**: izibalo ziyizilinganiso ezimahhadla ezivela emananini akhelwe ngaphakathi e-AWS, Azure, Google Cloud ne-Kubernetes. I-optimizer ihlela izinguquko kodwa ayizisebenzisi.
 - **Ama-backup**: umlando we-build nezilungiselelo ze-global zeningi lama-plugin akufakiwe.
 - **Helm**: dlulisa amanani abucayi efayeleni le-values. I-`setValues` ivela ku-log ye-build njengengxenye yomyalo.

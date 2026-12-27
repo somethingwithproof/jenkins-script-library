@@ -81,7 +81,7 @@ Ina-archive ng build ang buong inventory bilang `jenkins-controller.cdx.json`.
 
 ### Mga alam na limitasyon
 
-- **Mga credential**: hindi pa naipatutupad ang pagsubaybay sa edad, pagtukoy ng paggamit at rotation. Inililista ng `unused` ang bawat credential na nakikita nito, kaya huwag na huwag magbura ng mga credential batay rito, at huwag umasa sa mga resulta ng compliance para sa SOX, HIPAA o PCI-DSS.
+- **Mga credential**: hindi pa naipatutupad ang pagsubaybay sa edad, pagtukoy ng paggamit at rotation. Inililista ng `unused` ang bawat credential na nakikita nito, kaya huwag na huwag magbura ng mga credential batay rito, at huwag umasa sa mga resulta ng compliance para sa SOX, HIPAA o PCI-DSS. Mga system credential lang sa global domain ang inililista; hindi kasama ang mga credential ng folder at ang ibang domain.
 - **Mga gastos**: ang mga halaga ay magaspang na pagtatantiya mula sa mga built-in na presyo para sa AWS, Azure, Google Cloud at Kubernetes. Nagpaplano ng mga pagbabago ang optimizer pero hindi nito inilalapat ang mga ito.
 - **Mga backup**: hindi kasama ang build history at ang mga global setting ng karamihan sa mga plugin.
 - **Helm**: ipasa ang mga sensitibong value sa isang values file. Lumalabas ang `setValues` sa build log bilang bahagi ng command.

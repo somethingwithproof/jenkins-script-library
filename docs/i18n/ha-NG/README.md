@@ -81,7 +81,7 @@ Build ɗin yana adana cikakken jerin a matsayin `jenkins-controller.cdx.json`.
 
 ### Iyakokin da aka sani
 
-- **Credentials**: bin diddigin shekarunsu, gano inda ake amfani da su, da sauya su (rotation) ba a aiwatar da su ba tukuna. `unused` yana jera kowane credential da zai iya gani, don haka kada ka taɓa goge credentials bisa wannan jerin, kuma kada ka dogara da sakamakon bin ƙa'idar SOX, HIPAA ko PCI-DSS.
+- **Credentials**: bin diddigin shekarunsu, gano inda ake amfani da su, da sauya su (rotation) ba a aiwatar da su ba tukuna. `unused` yana jera kowane credential da zai iya gani, don haka kada ka taɓa goge credentials bisa wannan jerin, kuma kada ka dogara da sakamakon bin ƙa'idar SOX, HIPAA ko PCI-DSS. Ana jera credentials na tsarin (system) da ke cikin global domain kawai; ba a haɗa credentials na folder da na sauran domain ba.
 - **Kuɗi**: alkaluman ƙiyasi ne kawai daga farashin da aka gina a ciki don AWS, Azure, Google Cloud da Kubernetes. Optimizer yana tsara canje-canje amma ba ya aiwatar da su.
 - **Backup**: ba a haɗa tarihin build da saitunan global na yawancin plugins ba.
 - **Helm**: ka sa ƙimomi masu sirri a cikin fayil na values. `setValues` suna bayyana a log na build a matsayin ɓangaren umarnin.

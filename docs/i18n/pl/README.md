@@ -81,7 +81,7 @@ Build archiwizuje pełny inwentarz jako `jenkins-controller.cdx.json`.
 
 ### Znane ograniczenia
 
-- **Poświadczenia**: śledzenie wieku, wykrywanie użycia i rotacja nie są jeszcze zaimplementowane. `unused` wypisuje wszystkie poświadczenia, które widzi, dlatego nigdy nie usuwaj poświadczeń na tej podstawie i nie polegaj na wynikach zgodności SOX, HIPAA ani PCI-DSS.
+- **Poświadczenia**: śledzenie wieku, wykrywanie użycia i rotacja nie są jeszcze zaimplementowane. `unused` wypisuje wszystkie poświadczenia, które widzi, dlatego nigdy nie usuwaj poświadczeń na tej podstawie i nie polegaj na wynikach zgodności SOX, HIPAA ani PCI-DSS. Wypisywane są tylko poświadczenia systemowe w domenie globalnej; poświadczenia folderów i inne domeny są pomijane.
 - **Koszty**: liczby to przybliżone szacunki na podstawie wbudowanych cen dla AWS, Azure, Google Cloud i Kubernetes. Optymalizator planuje zmiany, ale ich nie wprowadza.
 - **Kopie zapasowe**: nie obejmują historii buildów ani globalnych ustawień większości wtyczek.
 - **Helm**: wrażliwe wartości przekazuj w pliku values. `setValues` pojawiają się w logu builda jako część polecenia.

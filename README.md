@@ -78,15 +78,15 @@ The build archives the full inventory as `jenkins-controller.cdx.json`.
 | **Cut cloud spend** | Cost estimates, budgets and allocations, plus `provisionSpot` to request interruptible capacity and `withSpotAgent` to run builds only on agents verified as interruptible |
 | **Tame job sprawl** | Create jobs from templates, copy, archive, audit and disable them, and find circular dependencies |
 | **Speed up pipelines** | Stage timings, bottlenecks, trends and anomalies, and Prometheus output for the timings you record |
-| **Ship with Helm** | Lint and deploy charts with validated, shell-escaped arguments. Dry runs hide the Secret data in rendered manifests |
+| **Ship with Helm** | Lint and deploy charts with validated, shell-escaped arguments. Dry runs hide Secret data in the manifest, but not in Helm hooks (see the limits below) |
 | **Bring agents back** | Single-pass health checks that can reconnect offline agents, with no background threads |
 
 Some limits are worth knowing up front:
 
 - **Credentials:** `rotateCredentials` and `ManageCredentials` list the system credentials in the global domain by type. They leave out folder credentials and other domains, and age tracking, usage detection and rotation are not implemented yet. `unused` lists every credential it can see, so never delete credentials based on it, and do not rely on the SOX, HIPAA or PCI-DSS compliance results.
 - **Costs:** figures are rough estimates from built-in prices for AWS, Azure, Google Cloud and Kubernetes. The optimizer plans changes but does not apply them.
-- **Backups:** build history and the global settings of most plugins are not included.
-- **Helm:** pass sensitive values in a values file. `setValues` appear in the build log as part of the command.
+- **Backups:** build history and the global settings of most plugins are not included. A default backup holds the credentials and the keys that decrypt them, so store it like a password. A restore writes to the controller at once unless you ask for a preview (`dryRun: true` or `--dry-run`) or a contents listing (`listContents: true` or `--list-contents`).
+- **Helm:** pass sensitive values in a values file. `setValues` appear in the build log as part of the command. A dry run prints any Secret defined as a Helm hook in full, so do not dry-run such a chart where others can read the log.
 
 See also [cloud provider support](#cloud-provider-support).
 
@@ -373,7 +373,8 @@ groovy AuditPlugins.groovy --expected config/plugins.txt --format json
 # Scan specific security areas at a minimum severity threshold
 groovy SecurityVulnerabilityScan.groovy --areas plugins,credentials,scripts --severity critical --detailed
 
-# List global-domain system credentials by type (age, usage and rotation are not implemented yet)
+# List global-domain system credentials by type, in the controller log
+# (age, usage and rotation are not implemented yet)
 groovy ManageCredentials.groovy analyze --format text
 
 # Back up Jenkins configuration and retain the 5 newest archives
@@ -613,7 +614,7 @@ jenkins-script-library/
 │   │   ├── cloud/                        # AWS, Azure, Kubernetes, OCI managers and CloudInventory
 │   │   ├── config/                       # Controller backup, selective restore, and PluginInventory
 │   │   ├── cost/                         # Cloud cost estimation, allocation, and budgets (CostReport helper)
-│   │   ├── credentials/                  # Credential inventory; age, usage and rotation are placeholders (CredentialComplianceReport, RotationPolicy, SecureCredentialGenerator helpers)
+│   │   ├── credentials/                  # Global-domain system credential inventory; age, usage and rotation are placeholders (CredentialComplianceReport, RotationPolicy, SecureCredentialGenerator helpers)
 │   │   ├── dsl/                          # Groovy Pipeline DSL builder
 │   │   ├── groovydoc/                    # Package-level GroovyDoc summary
 │   │   ├── healing/                      # Single-pass and scheduled offline-agent recovery manager (AgentResourceThresholds helper)

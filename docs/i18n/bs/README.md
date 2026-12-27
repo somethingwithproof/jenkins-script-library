@@ -81,7 +81,7 @@ Build arhivira kompletan popis kao `jenkins-controller.cdx.json`.
 
 ### Poznata ograničenja
 
-- **Kredencijali**: praćenje starosti, otkrivanje korištenja i rotacija još nisu implementirani. `unused` navodi svaki kredencijal koji može vidjeti, zato nikada ne brišite kredencijale na osnovu njega i ne oslanjajte se na rezultate usklađenosti sa SOX, HIPAA ili PCI-DSS.
+- **Kredencijali**: praćenje starosti, otkrivanje korištenja i rotacija još nisu implementirani. `unused` navodi svaki kredencijal koji može vidjeti, zato nikada ne brišite kredencijale na osnovu njega i ne oslanjajte se na rezultate usklađenosti sa SOX, HIPAA ili PCI-DSS. Navode se samo sistemski kredencijali u globalnoj domeni; kredencijali foldera i druge domene su izostavljeni.
 - **Troškovi**: iznosi su grube procjene na osnovu ugrađenih cijena za AWS, Azure, Google Cloud i Kubernetes. Optimizator planira izmjene, ali ih ne primjenjuje.
 - **Sigurnosne kopije**: historija buildova i globalne postavke većine plugina nisu uključene.
 - **Helm**: osjetljive vrijednosti proslijedite u values datoteci. `setValues` se pojavljuju u build logu kao dio komande.

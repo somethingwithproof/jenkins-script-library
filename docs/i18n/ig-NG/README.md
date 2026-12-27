@@ -81,7 +81,7 @@ Build ahụ na-echekwa ndepụta zuru ezu dị ka `jenkins-controller.cdx.json`.
 
 ### Oke ndị a maara
 
-- **Credential**: ịgbaso afọ ole ha dị, ịchọpụta ojiji na ịgbanwe ha (rotation) ka emebeghị. `unused` na-edepụta credential ọ bụla ọ nwere ike ịhụ, ya mere ehichapụla credential ọ bụla dabere na ya ma ọlị, atụkwasịkwala obi na nsonaazụ nrubeisi (compliance) SOX, HIPAA ma ọ bụ PCI-DSS.
+- **Credential**: ịgbaso afọ ole ha dị, ịchọpụta ojiji na ịgbanwe ha (rotation) ka emebeghị. `unused` na-edepụta credential ọ bụla ọ nwere ike ịhụ, ya mere ehichapụla credential ọ bụla dabere na ya ma ọlị, atụkwasịkwala obi na nsonaazụ nrubeisi (compliance) SOX, HIPAA ma ọ bụ PCI-DSS. Naanị credential sistemụ (system) dị na global domain ka a na-edepụta; e tinyeghị credential nke folder na nke domain ndị ọzọ.
 - **Ọnụ ego**: ọnụọgụ ndị a bụ naanị estimate a na-ejighị n'aka, nke sitere na ọnụahịa etinyere n'ime ya maka AWS, Azure, Google Cloud na Kubernetes. Optimizer na-eme atụmatụ mgbanwe mana ọ naghị etinye ha n'ọrụ.
 - **Backup**: akụkọ build na ntọala global nke ihe ka ọtụtụ na plugin esoghị.
 - **Helm**: tinye ụkpụrụ nzuzo n'ime faịlụ values. `setValues` na-apụta na log build dị ka akụkụ nke command ahụ.

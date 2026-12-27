@@ -81,7 +81,7 @@ Die bou argiveer die volledige inventaris as `jenkins-controller.cdx.json`.
 
 ### Bekende beperkings
 
-- **Credentials**: ouderdomsnasporing, gebruiksopsporing en rotasie is nog nie geïmplementeer nie. `unused` lys elke credential wat dit kan sien, so moet nooit credentials op grond daarvan skrap nie, en moenie op die SOX-, HIPAA- of PCI-DSS-voldoeningsresultate staatmaak nie.
+- **Credentials**: ouderdomsnasporing, gebruiksopsporing en rotasie is nog nie geïmplementeer nie. `unused` lys elke credential wat dit kan sien, so moet nooit credentials op grond daarvan skrap nie, en moenie op die SOX-, HIPAA- of PCI-DSS-voldoeningsresultate staatmaak nie. Slegs stelsel-credentials in die globale domein word gelys; vouer-credentials en ander domeine word uitgelaat.
 - **Koste**: die syfers is rowwe ramings uit ingeboude pryse vir AWS, Azure, Google Cloud en Kubernetes. Die optimeerder beplan veranderinge, maar pas hulle nie toe nie.
 - **Rugsteun**: bougeskiedenis en die globale instellings van die meeste plugins is nie ingesluit nie.
 - **Helm**: gee sensitiewe waardes in 'n waardeslêer. `setValues` verskyn in die boulog as deel van die opdrag.
