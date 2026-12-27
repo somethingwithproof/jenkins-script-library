@@ -22,339 +22,84 @@
 [![License](https://img.shields.io/badge/license-MIT-blue)](../../../LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/somethingwithproof/jenkins-script-library/badge)](https://scorecard.dev/viewer/?uri=github.com/somethingwithproof/jenkins-script-library)
 
-Jenkins 環境内のさまざまな運用作業を自動化・効率化するための Groovy ユーティリティおよびスクリプト集です。このライブラリは Jenkins 互換のベストプラクティスに従っており、単体テストと結合テストを備えています。モダンな環境における Jenkins の自動化をサポートします。
+**Jenkins は、Script Console の断片の寄せ集めではなく、プロダクトとして運用しよう。** コントローラーを監査し、ビルドしたものを記録し、コア設定をバックアップして、スポットキャパシティを活用する。すべて `Jenkinsfile` から直接実行できます。
 
-## 主な機能
+`jenkins-script-library` は、Jenkins 管理者とプラットフォームエンジニアに、すぐに呼び出せる 18 個の Pipeline ステップと 25 本を超えるコンソールスクリプトを提供します。対象は AWS、Azure、Google Cloud、Kubernetes、Oracle Cloud です。コンパイルは一切不要。現行の Jenkins LTS にこのリポジトリを指定するだけで、ステップを呼び出せます。
 
-- **ジョブ管理**: Jenkins ジョブの有効化・無効化、クリーンアップ、移行、テンプレート化
-- **クラウド連携**: AWS、Azure、Kubernetes 上の Jenkins エージェントの管理
-- **セキュリティ**: Jenkins インスタンスの監査とセキュリティ強化
-- **パフォーマンス最適化**: Jenkins のパフォーマンス監視と改善
-- **構成管理**: Jenkins 設定のバックアップと復元
-- **パイプライン生成**: 再利用可能なテンプレートからの Jenkins パイプライン生成
+## 2027 年への備え
 
-## プロジェクト構成
+Jenkins は [2027 年 9 月に Java 21 のサポートを終了](https://www.jenkins.io/doc/book/platform-information/support-policy-java/)し、[Helm 3 は 2027 年 2 月 10 日より後はリリースされません](https://helm.sh/blog/helm-v3-end-of-life)。どちらも先手を打ちましょう。
 
-このプロジェクトは標準的な Groovy プロジェクト構成に従っています。
+- **アップグレードが壊れる前に、古い Java を見つけ出す。** `auditJavaRuntimes` は、コントローラーと接続中のすべてのエージェントを Jenkins のサポートポリシーに照らしてチェックします。
+- **コントローラーで何が動いているかを正確に把握する。** `controllerSbom` は、Jenkins コアとすべてのプラグインの CycloneDX インベントリを、該当バージョンに公開されているセキュリティアドバイザリと併せて出力します。
+- **成果物の出どころを示す。** `buildProvenance` は、アーカイブされた成果物のハッシュをコントローラー上で計算し、署名なしの SLSA v1 来歴情報（provenance）を出力します。あとはあなたが署名するだけです。
+- **Helm 4 へ移行する。** `helmDeploy.setup()` がビルドエージェントに Helm 4 をインストールします。移行中は 3.x のバージョンを指定することもできます。
 
-```text
-jenkins-script-library/
-├── src/
-│   ├── main/groovy/            # Main source code
-│   │   └── com/github/thomasvincent/jenkinsscripts/
-│   │       ├── cloud/          # Cloud provider integrations
-│   │       ├── config/         # Configuration management
-│   │       ├── helm/           # Helm management
-│   │       ├── jobs/           # Job management
-│   │       ├── nodes/          # Node management
-│   │       ├── scripts/        # Command-line script entry points
-│   │       ├── security/       # Security utilities
-│   │       └── util/           # Common utilities
-│   └── test/groovy/            # Unit tests
-├── build.gradle                # Gradle build configuration
-├── config/                     # Configuration files
-│   └── codenarc/               # CodeNarc rules for code quality
-├── gradle/wrapper/            # Gradle wrapper files
-├── gradlew                     # Gradle wrapper script
-├── LICENSE                     # MIT License
-├── README.md                   # This file
-└── SECURITY.md                 # Security policy
-```
+## クイックスタート
 
-## インストール
-
-このライブラリは 2 通りの方法で使用できます。
-
-1. **Gradle/Maven プロジェクトの依存関係として使用する**:
-
-   ```groovy
-   // In your build.gradle
-   dependencies {
-       implementation 'com.github.thomasvincent:jenkins-script-library:1.0.0'
-   }
-   ```
-
-2. **Jenkins で直接実行する個別スクリプトとして使用する**:
-
-   `src/com/github/thomasvincent/jenkinsscripts/scripts/` 配下のスクリプトは、Jenkins Script Console または Jenkins CLI から直接実行できます。
-
-## 使用方法
-
-### コマンドラインスクリプト
-
-すべてのコマンドラインスクリプトは、使用方法を表示する `--help` オプションをサポートしています。
-
-#### ジョブ管理
-
-##### ジョブのクリーンアップ
-
-```bash
-# Clean build history for a job with limit of 50 builds and reset build number
-groovy CleanBuildHistory.groovy --limit 50 --reset my-jenkins-job
-```
-
-##### ジョブの有効化・無効化
-
-```bash
-# Disable a specific job
-groovy DisableJobs.groovy my-jenkins-job
-
-# Disable all buildable jobs
-groovy DisableJobs.groovy --all
-
-# Enable a specific job
-groovy EnableJobs.groovy my-jenkins-job
-```
-
-##### ジョブの移行
-
-リモートへの移行はできません。
-
-##### ジョブのテンプレート化
-
-```bash
-# Create a job from a template
-groovy CreateJobFromTemplate.groovy --template-job template-job --target-job new-job --params-file params.json
-```
-
-##### パイプラインの生成
+1. **Manage Jenkins > System > Global Trusted Pipeline Libraries** で、`jenkins-script-library` という名前のライブラリを追加します。Git URL は `https://github.com/somethingwithproof/jenkins-script-library.git`、デフォルトバージョンは `main` です。
+2. 次の Pipeline を実行します。最初のヘルスレポートが得られ、コントローラーの設定は一切変更されません。
 
 ```groovy
-// Generate a Jenkinsfile from template
-generatePipeline(
-    template: 'templates/basic-pipeline.jenkinsfile',
-    parameters: [project: 'my-app'],
-    destination: 'Jenkinsfile'
-)
+@Library('jenkins-script-library') _
+
+pipeline {
+    agent any
+    stages {
+        stage('Controller health') {
+            steps {
+                script {
+                    def java = auditJavaRuntimes(warnDays: 180)
+                    java.runtimes.each { echo "${it.node}: Java ${it.version} is ${it.status}" }
+
+                    def sbom = controllerSbom()
+                    echo "${sbom.components} plugins, published advisories: ${sbom.vulnerabilities}"
+                    if (!sbom.warningsAvailable) {
+                        echo 'No update site data yet, so advisories may be missing'
+                    }
+                }
+            }
+        }
+    }
+}
 ```
 
-##### ジョブの分析
+ビルドは、完全なインベントリを `jenkins-controller.cdx.json` としてアーカイブします。
 
-```bash
-# Analyze job health
-groovy AnalyzeJobHealth.groovy --job my-jenkins-job
+> [!IMPORTANT]
+> 当面は `main` かコミット SHA を使用してください。`v1.0.0` タグには 18 個のステップのうち 7 個しか含まれておらず、2027 年向けの機能は 1 つもありません。
 
-# Analyze pipeline performance
-groovy AnalyzePipelinePerformance.groovy --job my-pipeline-job --builds 10
+## できること
 
-# Audit job configurations
-groovy AuditJobConfigurations.groovy --pattern "*.xml" --output audit-report.json
-```
+- **コントローラーを堅牢化**：セキュリティ監査、マニフェストと照合するプラグインのドリフトチェック、Jenkins 公式のアドバイザリに基づく脆弱性スキャン。
+- **自信を持って復旧**：コア設定、認証情報、ユーザー、ジョブ、ノード、プラグインのバックアップ、プレビュー付きの選択的リストア、そしてリストアで置き換えられる全ファイルのコピー保存。
+- **クラウド費用を削減**：コスト見積もり、予算と配賦に加え、中断可能なキャパシティをリクエストする `provisionSpot` と、中断可能と確認されたエージェントでのみビルドを実行する `withSpotAgent`。
+- **ジョブの乱立を抑制**：テンプレートからジョブを作成し、ジョブのコピー、アーカイブ、監査、無効化を行い、循環依存も検出。
+- **パイプラインを高速化**：ステージの所要時間、ボトルネック、傾向と異常、そして記録した計測値の Prometheus 形式出力。
+- **Helm でリリース**：検証とシェルエスケープを施した引数で、チャートを lint してデプロイ。
+- **エージェントを復帰させる**：オフラインのエージェントを再接続できる、1 回実行型のヘルスチェック。バックグラウンドスレッドは使いません。
 
-#### ノード管理
+### 既知の制限
 
-##### ノードの一覧表示
+- **認証情報**：経過期間の追跡、使用状況の検出、ローテーションはまだ実装されていません。`unused` は参照できるすべての認証情報を一覧表示するため、その結果を基に認証情報を削除することは絶対にしないでください。また、SOX、HIPAA、PCI-DSS のコンプライアンス結果には依拠しないでください。一覧表示されるのはグローバルドメインのシステム認証情報だけで、フォルダーの認証情報やほかのドメインは含まれません。
+- **コスト**：数値は、AWS、Azure、Google Cloud、Kubernetes の組み込み価格に基づく大まかな見積もりです。オプティマイザーは変更を計画しますが、適用はしません。
+- **バックアップ**：ビルド履歴と、ほとんどのプラグインのグローバル設定は含まれません。
+- **Helm**：機密性の高い値は values ファイルで渡してください。`setValues` はコマンドの一部としてビルドログに表示されます。
 
-```bash
-# List all slave nodes
-groovy ListSlaveNodes.groovy --all
+## 実際の Jenkins でテスト済み
 
-# List a specific slave node with detailed information
-groovy ListSlaveNodes.groovy my-slave-node
+Jenkins は共有ライブラリを自身の Groovy 2.4 で実行するため、ビルドではコンパイルできるコードでも、コントローラー上では失敗することがあります。そのため、`main` へのすべてのプルリクエストは Java 25 上の稼働中の Jenkins コントローラーに対して実行され、ユニットテストは Java 21 と 25 で実行されます。
 
-# List cloud-based nodes
-groovy ListCloudNodes.groovy --cloud-type aws
-```
+## ドキュメント
 
-##### ノードの操作
+詳細なドキュメントは英語で提供されています。
 
-```bash
-# Start all offline slave nodes
-groovy StartOfflineSlaveNodes.groovy --all
-
-# Start a specific offline slave node
-groovy StartOfflineSlaveNodes.groovy my-slave-node
-```
-
-#### クラウドプロバイダー管理
-
-##### AWS 管理
-
-```bash
-# List EC2 instances used as Jenkins agents
-groovy ManageEC2Agents.groovy --list
-
-# Provision a new EC2 instance from template
-groovy ManageEC2Agents.groovy --provision --template "my-ec2-template"
-
-# Terminate an EC2 instance
-groovy ManageEC2Agents.groovy --terminate --instance-id i-1234567890abcdef0
-```
-
-##### Azure 管理
-
-```bash
-# List Azure VMs used as Jenkins agents
-groovy ManageAzureVMAgents.groovy --list
-
-# Provision a new Azure VM from template
-groovy ManageAzureVMAgents.groovy --provision --template "my-azure-template"
-
-# Clean up an Azure VM
-groovy ManageAzureVMAgents.groovy --cleanup --node-name azure-agent-01
-```
-
-##### Kubernetes 管理
-
-```bash
-# List Kubernetes pods used as Jenkins agents
-groovy ManageKubernetesAgents.groovy --list
-
-# Provision a new Kubernetes pod from template
-groovy ManageKubernetesAgents.groovy --provision --template "my-k8s-template"
-
-# Delete a Kubernetes pod
-groovy ManageKubernetesAgents.groovy --delete --pod-name k8s-agent-xyz123
-```
-
-#### Jenkins インスタンス管理
-
-##### ヘルスチェックとセキュリティ
-
-```bash
-# Perform a Jenkins instance health check
-groovy JenkinsInstanceHealthCheck.groovy
-
-# Audit Jenkins security settings
-groovy AuditJenkinsSecurity.groovy --detailed
-
-# Scan for security vulnerabilities
-groovy SecurityVulnerabilityScan.groovy --critical-only
-```
-
-##### 構成管理
-
-```bash
-# Backup Jenkins configuration
-groovy BackupJenkinsConfig.groovy --output jenkins-backup.tar.gz
-
-# Optimize agent resources
-groovy OptimizeAgentResources.groovy --reclaim-idle
-
-# Optimize job scheduling
-groovy OptimizeJobScheduling.groovy --balance-load
-```
-
-### プログラマティック API
-
-このライブラリは、独自の Groovy スクリプトから利用できるプログラマティック API も提供しています。
-
-#### ジョブ管理
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.jobs.JobCleaner
-import com.github.thomasvincent.jenkinsscripts.jobs.JobTemplate
-import jenkins.model.Jenkins
-
-// Clean build history for a job
-def jenkins = Jenkins.get()
-def cleaner = new JobCleaner(jenkins, "my-job", true, 100)
-cleaner.clean()
-
-// Create a job from a template
-def template = new JobTemplate(
-    jenkins: jenkins,
-    templateJobName: "template-job",
-    parameters: [
-        'PROJECT_NAME': 'frontend-app',
-        'GIT_URL': 'https://github.com/myorg/frontend-app.git'
-    ]
-)
-template.applyTemplate("new-job")
-```
-
-#### クラウド管理
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.cloud.AWSNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.AzureNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.KubernetesNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.OracleCloudNodeManager
-import jenkins.model.Jenkins
-
-// Manage EC2 instances
-def awsManager = new AWSNodeManager(Jenkins.get())
-def templates = awsManager.getEC2Templates()
-def nodes = awsManager.getEC2Nodes()
-awsManager.provisionNewInstance("my-ec2-template")
-
-// Manage Azure VMs
-def azureManager = new AzureNodeManager(Jenkins.get())
-def azureNodes = azureManager.getAzureNodesInfo()
-azureManager.provisionNewVM("my-azure-template")
-
-// Manage Kubernetes agents
-def k8sManager = new KubernetesNodeManager(Jenkins.get())
-def k8sNodes = k8sManager.getKubernetesNodes()
-k8sManager.provisionNewPod("my-k8s-template")
-
-// Manage Oracle Cloud instances
-def ociManager = new OracleCloudNodeManager(Jenkins.get())
-def ociNodes = ociManager.getOCIComputeInstances()
-ociManager.provisionNewInstance("my-oci-template")
-
-```
-
-## 開発
-
-### プロジェクトのビルド
-
-```bash
-./gradlew build
-```
-
-### テストの実行
-
-```bash
-# Run unit tests
-./gradlew test
-
-# Run all tests
-./gradlew check
-```
-
-> **注記**: JFFI ネイティブ依存関係（jffi-1.2.17-native.jar）に既知の問題があり、テストが失敗する場合があります。この問題が発生した場合は、次のコマンドでテストをスキップできます。
->
-> ```bash
-> ./gradlew build -x test
-> ```
->
-> 現在、GitHub Actions のテストでは問題が発生するテストをスキップするように設定されています。
-
-#### Docker テスト環境
-
-[`java25`](../../../Dockerfile.test) → `eclipse-temurin:25-jdk`
-
-[`java21`](../../../Dockerfile.test) → `eclipse-temurin:21-jdk`
-
-```sh
-docker compose -f docker-compose.test.yml run --rm java25
-docker compose -f docker-compose.test.yml run --rm java21
-```
-
-### コード品質
-
-このプロジェクトでは、Groovy コードの品質チェックに CodeNarc を使用しています。
-
-```bash
-./gradlew codenarcMain codenarcTest
-```
-
-## 利用可能なクラウド連携
-
-このライブラリは次のクラウドプロバイダーをサポートしています。
-
-- **AWS EC2**: EC2 インスタンスを Jenkins エージェントとして管理
-- **Azure VMs**: Azure 仮想マシンを Jenkins エージェントとして管理
-- **Kubernetes**: Kubernetes Pod を Jenkins エージェントとして管理
-- **Oracle Cloud**: Oracle Cloud Infrastructure (OCI) インスタンスを Jenkins エージェントとして管理
-
-## 今後の機能予定
-
-- **Google Cloud 連携**: Google Cloud Platform 上の Jenkins エージェント管理
-- **AWS ECS/Fargate サポート**: AWS におけるコンテナベースのエージェントのサポート
-- **マルチ Jenkins 管理**: 複数の Jenkins インスタンスを管理するための拡張ツール
-- **クロスクラウド移行**: クラウドプロバイダー間でエージェントを移行するためのツール
+- [全 Pipeline ステップ](../../../README.md#shared-library-pipeline-steps-vars)
+- [コンソールスクリプト](../../../docs/scripts.md)
+- [サプライチェーンガイド](../../../docs/supply-chain.md)
+- [ビルドとテスト](../../../docs/testing.md)
+- [アップグレードガイド](../../../docs/upgrading.md)
+- [変更履歴](../../../CHANGELOG.md)
 
 ## コントリビューション
 

@@ -22,339 +22,84 @@
 [![License](https://img.shields.io/badge/license-MIT-blue)](../../../LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/somethingwithproof/jenkins-script-library/badge)](https://scorecard.dev/viewer/?uri=github.com/somethingwithproof/jenkins-script-library)
 
-אוסף של כלי עזר וסקריפטים ב-Groovy שנועד לאוטומציה והקלה של פעולות שונות בסביבות Jenkins. ספרייה זו פועלת לפי נהלים תואמי Jenkins וכוללת בדיקות יחידה ואינטגרציה. תומכת באוטומציית Jenkins עבור סביבות מודרניות.
+**הריצו את Jenkins כמו מוצר, לא כמו ערימה של קטעי קוד ב-Script Console.** בצעו ביקורת ל-controller, תעדו את מה שבניתם, גבו את תצורת הליבה שלו והעמידו קיבולת Spot לעבודה, ישירות מתוך `Jenkinsfile`.
 
-## תכונות
+`jenkins-script-library` מעניקה למנהלי Jenkins ולמהנדסי פלטפורמה 18 שלבי Pipeline מוכנים לקריאה ויותר מ-25 סקריפטים לקונסולה, המכסים את AWS, Azure, Google Cloud, Kubernetes ו-Oracle Cloud. אין שום דבר לקמפל: הפנו Jenkins LTS עדכני אל המאגר הזה והתחילו לקרוא לשלבים.
 
-- **ניהול משימות (Jobs)**: הפעלה/השבתה, ניקוי, הגירה ויצירת תבניות למשימות Jenkins
-- **אינטגרציית ענן**: ניהול סוכני Jenkins על גבי AWS, Azure ו-Kubernetes
-- **אבטחה**: ביקורת ואבטחה של מופעי Jenkins
-- **אופטימיזציית ביצועים**: ניטור ושיפור ביצועי Jenkins
-- **ניהול תצורה**: גיבוי ושחזור של תצורות Jenkins
-- **יצירת צינורות (Pipelines)**: יצירת Jenkins pipelines מתבניות לשימוש חוזר
+## מוכנים ל-2027
 
-## מבנה הפרויקט
+Jenkins [מסיים את התמיכה ב-Java 21 בספטמבר 2027](https://www.jenkins.io/doc/book/platform-information/support-policy-java/), ו-[Helm 3 לא יקבל גרסאות אחרי 10 בפברואר 2027](https://helm.sh/blog/helm-v3-end-of-life). הקדימו את שניהם:
 
-הפרויקט עוקב אחר מבנה פרויקט Groovy תקני:
+- **מצאו גרסאות Java מיושנות לפני שהן שוברות שדרוג.** `auditJavaRuntimes` בודק את ה-controller ואת כל agent מחובר מול מדיניות התמיכה של Jenkins.
+- **דעו בדיוק מה ה-controller שלכם מריץ.** `controllerSbom` כותב מצאי בפורמט CycloneDX של ליבת Jenkins ושל כל plugin, יחד עם התראות האבטחה שפורסמו לגרסאות האלה.
+- **הראו מאין הגיעו התוצרים שלכם.** `buildProvenance` מחשב hash לתוצרים שבארכיון על ה-controller וכותב מסמך מקוריות SLSA v1 לא חתום, מוכן לחתימה שלכם.
+- **עברו ל-Helm 4.** `helmDeploy.setup()` מתקין אותו על ה-build agent, ועדיין אפשר לציין גרסת 3.x בזמן המעבר.
 
-```text
-jenkins-script-library/
-├── src/
-│   ├── main/groovy/            # Main source code
-│   │   └── com/github/thomasvincent/jenkinsscripts/
-│   │       ├── cloud/          # Cloud provider integrations
-│   │       ├── config/         # Configuration management
-│   │       ├── helm/           # Helm management
-│   │       ├── jobs/           # Job management
-│   │       ├── nodes/          # Node management
-│   │       ├── scripts/        # Command-line script entry points
-│   │       ├── security/       # Security utilities
-│   │       └── util/           # Common utilities
-│   └── test/groovy/            # Unit tests
-├── build.gradle                # Gradle build configuration
-├── config/                     # Configuration files
-│   └── codenarc/               # CodeNarc rules for code quality
-├── gradle/wrapper/            # Gradle wrapper files
-├── gradlew                     # Gradle wrapper script
-├── LICENSE                     # MIT License
-├── README.md                   # This file
-└── SECURITY.md                 # Security policy
-```
+## התחלה מהירה
 
-## התקנה
-
-ניתן להשתמש בספרייה זו בשתי דרכים:
-
-1. **כתלות בפרויקט Gradle/Maven שלכם**:
-
-   ```groovy
-   // In your build.gradle
-   dependencies {
-       implementation 'com.github.thomasvincent:jenkins-script-library:1.0.0'
-   }
-   ```
-
-2. **כסקריפטים בודדים להרצה ישירה ב-Jenkins**:
-
-   ניתן להריץ את הסקריפטים בתיקייה `src/com/github/thomasvincent/jenkinsscripts/scripts/` ישירות ב-Jenkins Script Console או באמצעות Jenkins CLI.
-
-## שימוש
-
-### סקריפטים לשורת הפקודה
-
-כל סקריפטי שורת הפקודה תומכים באפשרות `--help` להצגת מידע על אופן השימוש.
-
-#### ניהול משימות (Jobs)
-
-##### ניקוי משימות
-
-```bash
-# Clean build history for a job with limit of 50 builds and reset build number
-groovy CleanBuildHistory.groovy --limit 50 --reset my-jenkins-job
-```
-
-##### הפעלה והשבתה של משימות
-
-```bash
-# Disable a specific job
-groovy DisableJobs.groovy my-jenkins-job
-
-# Disable all buildable jobs
-groovy DisableJobs.groovy --all
-
-# Enable a specific job
-groovy EnableJobs.groovy my-jenkins-job
-```
-
-##### הגירת משימות
-
-העברה לבקר מרוחק אינה זמינה.
-
-##### יצירת תבניות למשימות
-
-```bash
-# Create a job from a template
-groovy CreateJobFromTemplate.groovy --template-job template-job --target-job new-job --params-file params.json
-```
-
-##### יצירת צינורות (Pipelines)
+1. תחת **Manage Jenkins > System > Global Trusted Pipeline Libraries**, הוסיפו ספרייה בשם `jenkins-script-library` עם כתובת ה-Git `https://github.com/somethingwithproof/jenkins-script-library.git` וגרסת ברירת המחדל `main`.
+2. הריצו את ה-Pipeline הזה. תקבלו דוח תקינות ראשון, בלי לשנות שום הגדרה ב-controller.
 
 ```groovy
-// Generate a Jenkinsfile from template
-generatePipeline(
-    template: 'templates/basic-pipeline.jenkinsfile',
-    parameters: [project: 'my-app'],
-    destination: 'Jenkinsfile'
-)
+@Library('jenkins-script-library') _
+
+pipeline {
+    agent any
+    stages {
+        stage('Controller health') {
+            steps {
+                script {
+                    def java = auditJavaRuntimes(warnDays: 180)
+                    java.runtimes.each { echo "${it.node}: Java ${it.version} is ${it.status}" }
+
+                    def sbom = controllerSbom()
+                    echo "${sbom.components} plugins, published advisories: ${sbom.vulnerabilities}"
+                    if (!sbom.warningsAvailable) {
+                        echo 'No update site data yet, so advisories may be missing'
+                    }
+                }
+            }
+        }
+    }
+}
 ```
 
-##### ניתוח משימות
+ה-build שומר בארכיון את המצאי המלא בשם `jenkins-controller.cdx.json`.
 
-```bash
-# Analyze job health
-groovy AnalyzeJobHealth.groovy --job my-jenkins-job
+> [!IMPORTANT]
+> בינתיים השתמשו ב-`main` או ב-SHA של commit. בתג `v1.0.0` יש רק 7 מתוך 18 השלבים ואף אחת מתכונות 2027.
 
-# Analyze pipeline performance
-groovy AnalyzePipelinePerformance.groovy --job my-pipeline-job --builds 10
+## מה אפשר לעשות
 
-# Audit job configurations
-groovy AuditJobConfigurations.groovy --pattern "*.xml" --output audit-report.json
-```
+- **נעלו את ה-controller**: ביקורות אבטחה, בדיקות סטייה של plugins מול מניפסט וסריקות פגיעויות המבוססות על התראות האבטחה של Jenkins עצמו.
+- **שחזרו בביטחון**: גיבויים של הגדרות הליבה, פרטי הגישה, המשתמשים, המשימות, הצמתים וה-plugins, שחזור סלקטיבי עם תצוגה מקדימה ועותקים של כל קובץ שהשחזור מחליף.
+- **חתכו בהוצאות הענן**: אומדני עלות, תקציבים והקצאות, ובנוסף `provisionSpot` לבקשת קיבולת הניתנת להפסקה ו-`withSpotAgent` להרצת builds רק על agents שאומתו כניתנים להפסקה.
+- **השתלטו על ריבוי המשימות**: צרו משימות מתבניות, העתיקו אותן, העבירו אותן לארכיון, בצעו להן ביקורת והשביתו אותן, ומצאו תלויות מעגליות.
+- **האיצו את ה-pipelines**: זמני שלבים, צווארי בקבוק, מגמות וחריגות, ופלט Prometheus לזמנים שאתם מתעדים.
+- **שחררו עם Helm**: בצעו lint ופריסה של charts עם ארגומנטים מאומתים ועם escaping ל-shell.
+- **החזירו agents לפעולה**: בדיקות תקינות במעבר יחיד שיכולות לחבר מחדש agents מנותקים, בלי תהליכונים ברקע.
 
-#### ניהול צמתים (Nodes)
+### מגבלות ידועות
 
-##### הצגת רשימת צמתים
+- **פרטי גישה**: מעקב גיל, זיהוי שימוש ורוטציה עדיין לא מומשו. `unused` מציג את כל פרטי הגישה שהוא רואה, ולכן לעולם אל תמחקו פרטי גישה על סמך הרשימה הזאת, ואל תסתמכו על תוצאות התאימות ל-SOX, HIPAA או PCI-DSS. מוצגים רק פרטי גישה של המערכת בדומיין הגלובלי; פרטי גישה של תיקיות ודומיינים אחרים אינם נכללים.
+- **עלויות**: המספרים הם אומדנים גסים לפי מחירים מובנים עבור AWS, Azure, Google Cloud ו-Kubernetes. ה-optimizer מתכנן שינויים אבל לא מחיל אותם.
+- **גיבויים**: היסטוריית ה-builds וההגדרות הגלובליות של רוב ה-plugins אינן כלולות.
+- **Helm**: העבירו ערכים רגישים בקובץ values. `setValues` מופיעים ביומן ה-build כחלק מהפקודה.
 
-```bash
-# List all slave nodes
-groovy ListSlaveNodes.groovy --all
+## נבדק על Jenkins אמיתי
 
-# List a specific slave node with detailed information
-groovy ListSlaveNodes.groovy my-slave-node
+Jenkins מריץ ספריות משותפות עם Groovy 2.4 משלו, ולכן קוד שמתקמפל ב-build עדיין עלול להיכשל על controller. לכן כל pull request אל `main` רץ מול Jenkins controller חי על Java 25, עם בדיקות יחידה על Java 21 ו-25.
 
-# List cloud-based nodes
-groovy ListCloudNodes.groovy --cloud-type aws
-```
+## תיעוד
 
-##### פעולות על צמתים
+התיעוד המפורט כתוב באנגלית.
 
-```bash
-# Start all offline slave nodes
-groovy StartOfflineSlaveNodes.groovy --all
-
-# Start a specific offline slave node
-groovy StartOfflineSlaveNodes.groovy my-slave-node
-```
-
-#### ניהול ספקי ענן
-
-##### ניהול AWS
-
-```bash
-# List EC2 instances used as Jenkins agents
-groovy ManageEC2Agents.groovy --list
-
-# Provision a new EC2 instance from template
-groovy ManageEC2Agents.groovy --provision --template "my-ec2-template"
-
-# Terminate an EC2 instance
-groovy ManageEC2Agents.groovy --terminate --instance-id i-1234567890abcdef0
-```
-
-##### ניהול Azure
-
-```bash
-# List Azure VMs used as Jenkins agents
-groovy ManageAzureVMAgents.groovy --list
-
-# Provision a new Azure VM from template
-groovy ManageAzureVMAgents.groovy --provision --template "my-azure-template"
-
-# Clean up an Azure VM
-groovy ManageAzureVMAgents.groovy --cleanup --node-name azure-agent-01
-```
-
-##### ניהול Kubernetes
-
-```bash
-# List Kubernetes pods used as Jenkins agents
-groovy ManageKubernetesAgents.groovy --list
-
-# Provision a new Kubernetes pod from template
-groovy ManageKubernetesAgents.groovy --provision --template "my-k8s-template"
-
-# Delete a Kubernetes pod
-groovy ManageKubernetesAgents.groovy --delete --pod-name k8s-agent-xyz123
-```
-
-#### ניהול מופעי Jenkins
-
-##### תקינות ואבטחה
-
-```bash
-# Perform a Jenkins instance health check
-groovy JenkinsInstanceHealthCheck.groovy
-
-# Audit Jenkins security settings
-groovy AuditJenkinsSecurity.groovy --detailed
-
-# Scan for security vulnerabilities
-groovy SecurityVulnerabilityScan.groovy --critical-only
-```
-
-##### ניהול תצורה
-
-```bash
-# Backup Jenkins configuration
-groovy BackupJenkinsConfig.groovy --output jenkins-backup.tar.gz
-
-# Optimize agent resources
-groovy OptimizeAgentResources.groovy --reclaim-idle
-
-# Optimize job scheduling
-groovy OptimizeJobScheduling.groovy --balance-load
-```
-
-### ממשק API תכנותי
-
-הספרייה מספקת גם ממשק API תכנותי לשימוש בסקריפטי Groovy משלכם:
-
-#### ניהול משימות
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.jobs.JobCleaner
-import com.github.thomasvincent.jenkinsscripts.jobs.JobTemplate
-import jenkins.model.Jenkins
-
-// Clean build history for a job
-def jenkins = Jenkins.get()
-def cleaner = new JobCleaner(jenkins, "my-job", true, 100)
-cleaner.clean()
-
-// Create a job from a template
-def template = new JobTemplate(
-    jenkins: jenkins,
-    templateJobName: "template-job",
-    parameters: [
-        'PROJECT_NAME': 'frontend-app',
-        'GIT_URL': 'https://github.com/myorg/frontend-app.git'
-    ]
-)
-template.applyTemplate("new-job")
-```
-
-#### ניהול ענן
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.cloud.AWSNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.AzureNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.KubernetesNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.OracleCloudNodeManager
-import jenkins.model.Jenkins
-
-// Manage EC2 instances
-def awsManager = new AWSNodeManager(Jenkins.get())
-def templates = awsManager.getEC2Templates()
-def nodes = awsManager.getEC2Nodes()
-awsManager.provisionNewInstance("my-ec2-template")
-
-// Manage Azure VMs
-def azureManager = new AzureNodeManager(Jenkins.get())
-def azureNodes = azureManager.getAzureNodesInfo()
-azureManager.provisionNewVM("my-azure-template")
-
-// Manage Kubernetes agents
-def k8sManager = new KubernetesNodeManager(Jenkins.get())
-def k8sNodes = k8sManager.getKubernetesNodes()
-k8sManager.provisionNewPod("my-k8s-template")
-
-// Manage Oracle Cloud instances
-def ociManager = new OracleCloudNodeManager(Jenkins.get())
-def ociNodes = ociManager.getOCIComputeInstances()
-ociManager.provisionNewInstance("my-oci-template")
-
-```
-
-## פיתוח
-
-### בניית הפרויקט
-
-```bash
-./gradlew build
-```
-
-### הרצת בדיקות
-
-```bash
-# Run unit tests
-./gradlew test
-
-# Run all tests
-./gradlew check
-```
-
-> **הערה**: קיימת בעיה מוכרת עם התלות המקומית של JFFI (jffi-1.2.17-native.jar) שעלולה לגרום לכשלי בדיקות. אם אתם נתקלים בכך, ניתן לדלג על הבדיקות באמצעות:
->
-> ```bash
-> ./gradlew build -x test
-> ```
->
-> הבדיקות ב-GitHub Actions מוגדרות כעת לדלג על בדיקות בעייתיות.
-
-#### סביבת בדיקות ב-Docker
-
-[`java25`](../../../Dockerfile.test) → `eclipse-temurin:25-jdk`
-
-[`java21`](../../../Dockerfile.test) → `eclipse-temurin:21-jdk`
-
-```sh
-docker compose -f docker-compose.test.yml run --rm java25
-docker compose -f docker-compose.test.yml run --rm java21
-```
-
-### איכות קוד
-
-פרויקט זה משתמש ב-CodeNarc לבדיקות איכות קוד ב-Groovy:
-
-```bash
-./gradlew codenarcMain codenarcTest
-```
-
-## אינטגרציות ענן זמינות
-
-הספרייה תומכת בספקי הענן הבאים:
-
-- **AWS EC2**: ניהול מופעי EC2 כסוכני Jenkins
-- **Azure VMs**: ניהול מכונות וירטואליות של Azure כסוכני Jenkins
-- **Kubernetes**: ניהול פודים של Kubernetes כסוכני Jenkins
-- **Oracle Cloud**: ניהול מופעי Oracle Cloud Infrastructure (OCI) כסוכני Jenkins
-
-## תכונות עתידיות
-
-- **אינטגרציה עם Google Cloud**: ניהול סוכני Jenkins ב-Google Cloud Platform
-- **תמיכה ב-AWS ECS/Fargate**: תמיכה בסוכנים מבוססי מכולות ב-AWS
-- **ניהול ריבוי Jenkins**: כלים משופרים לניהול מספר מופעי Jenkins
-- **הגירה חוצת-עננים**: כלים להגירת סוכנים בין ספקי ענן
+- [כל שלבי ה-Pipeline](../../../README.md#shared-library-pipeline-steps-vars)
+- [סקריפטים לקונסולה](../../../docs/scripts.md)
+- [מדריך שרשרת האספקה](../../../docs/supply-chain.md)
+- [בנייה ובדיקות](../../../docs/testing.md)
+- [מדריך שדרוג](../../../docs/upgrading.md)
+- [יומן שינויים](../../../CHANGELOG.md)
 
 ## תרומה לפרויקט
 

@@ -22,339 +22,84 @@ The English [README](../../../README.md) is the authoritative version.
 [![License](https://img.shields.io/badge/license-MIT-blue)](../../../LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/somethingwithproof/jenkins-script-library/badge)](https://scorecard.dev/viewer/?uri=github.com/somethingwithproof/jenkins-script-library)
 
-Jenkins சூழல்களில் பல்வேறு செயல்பாடுகளைத் தானியக்கமாக்கவும் எளிதாக்கவும் வடிவமைக்கப்பட்ட Groovy பயன்பாடுகள் மற்றும் ஸ்கிரிப்டுகளின் தொகுப்பு. இந்த நூலகம் Jenkins-இணக்கமான நடைமுறைகளைப் பின்பற்றுகிறது மற்றும் அலகு மற்றும் ஒருங்கிணைப்புச் சோதனைகளை உள்ளடக்கியுள்ளது. நவீன சூழல்களுக்கான Jenkins தானியக்கத்தை ஆதரிக்கிறது.
+**Jenkins-ஐ Script Console துணுக்குகளின் குவியலாக அல்ல, ஒரு தயாரிப்பைப் போல இயக்குங்கள்.** உங்கள் controller-ஐத் தணிக்கை செய்யுங்கள், நீங்கள் build செய்தவற்றைப் பதிவு செய்யுங்கள், அதன் அடிப்படைக் கட்டமைப்பைக் காப்புப்பிரதி எடுங்கள், Spot திறனைப் பயன்படுத்துங்கள், அனைத்தும் நேரடியாக ஒரு `Jenkinsfile`-இலிருந்தே.
 
-## அம்சங்கள்
+`jenkins-script-library` Jenkins நிர்வாகிகளுக்கும் தளப் பொறியாளர்களுக்கும் அழைக்கத் தயாரான 18 Pipeline படிகளையும் 25-க்கும் மேற்பட்ட console ஸ்கிரிப்டுகளையும் வழங்குகிறது. இவை AWS, Azure, Google Cloud, Kubernetes மற்றும் Oracle Cloud ஆகியவற்றை உள்ளடக்குகின்றன. compile செய்ய எதுவும் இல்லை: தற்போதைய Jenkins LTS-ஐ இந்தக் களஞ்சியத்துடன் இணைத்து படிகளை அழைக்கத் தொடங்குங்கள்.
 
-- **பணி மேலாண்மை**: Jenkins பணிகளை இயக்குதல்/முடக்குதல், சுத்தம் செய்தல், இடம்பெயர்த்தல் மற்றும் வார்ப்புருவாக்குதல்
-- **மேகக்கணி ஒருங்கிணைப்பு**: AWS, Azure மற்றும் Kubernetes ஆகியவற்றில் Jenkins முகவர்களை நிர்வகித்தல்
-- **பாதுகாப்பு**: Jenkins நிகழ்வுகளைத் தணிக்கை செய்தல் மற்றும் பாதுகாத்தல்
-- **செயல்திறன் மேம்பாடு**: Jenkins செயல்திறனைக் கண்காணித்தல் மற்றும் மேம்படுத்துதல்
-- **கட்டமைப்பு மேலாண்மை**: Jenkins கட்டமைப்புகளைக் காப்புப்பிரதி எடுத்தல் மற்றும் மீட்டெடுத்தல்
-- **குழாய்வழி உருவாக்கம்**: மறுபயன்பாடு செய்யக்கூடிய வார்ப்புருக்களிலிருந்து Jenkins குழாய்வழிகளை (pipelines) உருவாக்குதல்
+## 2027-க்குத் தயார்
 
-## திட்டக் கட்டமைப்பு
+Jenkins [செப்டம்பர் 2027-இல் Java 21 ஆதரவை நிறுத்துகிறது](https://www.jenkins.io/doc/book/platform-information/support-policy-java/), மேலும் [10 பிப்ரவரி 2027-க்குப் பிறகு Helm 3-க்கு எந்த வெளியீடும் கிடையாது](https://helm.sh/blog/helm-v3-end-of-life). இரண்டுக்கும் முன்கூட்டியே தயாராகுங்கள்:
 
-இந்தத் திட்டம் நிலையான Groovy திட்டக் கட்டமைப்பைப் பின்பற்றுகிறது:
+- **பழைய Java ஒரு மேம்படுத்தலை உடைப்பதற்கு முன்பே அதைக் கண்டறியுங்கள்.** `auditJavaRuntimes` controller-ஐயும் இணைக்கப்பட்ட ஒவ்வொரு agent-ஐயும் Jenkins ஆதரவுக் கொள்கையுடன் ஒப்பிட்டுச் சரிபார்க்கிறது.
+- **உங்கள் controller என்ன இயக்குகிறது என்பதைத் துல்லியமாக அறியுங்கள்.** `controllerSbom` Jenkins core மற்றும் ஒவ்வொரு plugin-இன் CycloneDX பட்டியலை, அந்தப் பதிப்புகளுக்கு வெளியிடப்பட்ட பாதுகாப்பு அறிவிப்புகளுடன் எழுதுகிறது.
+- **உங்கள் artifacts எங்கிருந்து வந்தன என்பதைக் காட்டுங்கள்.** `buildProvenance` காப்பகப்படுத்தப்பட்ட artifacts-ஐ controller-இல் hash செய்து, கையொப்பமிடப்படாத SLSA v1 provenance-ஐ எழுதுகிறது; நீங்கள் கையொப்பமிடத் தயாராக இருக்கும்.
+- **Helm 4-க்கு மாறுங்கள்.** `helmDeploy.setup()` அதை build agent-இல் நிறுவுகிறது; இடம்பெயரும் காலத்தில் நீங்கள் இன்னும் ஒரு 3.x பதிப்பைக் குறிப்பிடலாம்.
 
-```text
-jenkins-script-library/
-├── src/
-│   ├── main/groovy/            # Main source code
-│   │   └── com/github/thomasvincent/jenkinsscripts/
-│   │       ├── cloud/          # Cloud provider integrations
-│   │       ├── config/         # Configuration management
-│   │       ├── helm/           # Helm management
-│   │       ├── jobs/           # Job management
-│   │       ├── nodes/          # Node management
-│   │       ├── scripts/        # Command-line script entry points
-│   │       ├── security/       # Security utilities
-│   │       └── util/           # Common utilities
-│   └── test/groovy/            # Unit tests
-├── build.gradle                # Gradle build configuration
-├── config/                     # Configuration files
-│   └── codenarc/               # CodeNarc rules for code quality
-├── gradle/wrapper/            # Gradle wrapper files
-├── gradlew                     # Gradle wrapper script
-├── LICENSE                     # MIT License
-├── README.md                   # This file
-└── SECURITY.md                 # Security policy
-```
+## விரைவுத் தொடக்கம்
 
-## நிறுவல்
-
-இந்த நூலகத்தை இரண்டு வழிகளில் பயன்படுத்தலாம்:
-
-1. **உங்கள் Gradle/Maven திட்டத்தில் ஒரு சார்பாக**:
-
-   ```groovy
-   // In your build.gradle
-   dependencies {
-       implementation 'com.github.thomasvincent:jenkins-script-library:1.0.0'
-   }
-   ```
-
-2. **Jenkins-இல் நேரடியாக இயக்க தனிப்பட்ட ஸ்கிரிப்டுகளாக**:
-
-   `src/com/github/thomasvincent/jenkinsscripts/scripts/`-இல் உள்ள ஸ்கிரிப்டுகளை Jenkins Script Console-இல் அல்லது Jenkins CLI மூலம் நேரடியாக இயக்கலாம்.
-
-## பயன்பாடு
-
-### கட்டளை-வரி ஸ்கிரிப்டுகள்
-
-அனைத்து கட்டளை-வரி ஸ்கிரிப்டுகளும் பயன்பாட்டுத் தகவலைக் காட்ட `--help` விருப்பத்தை ஆதரிக்கின்றன.
-
-#### பணி மேலாண்மை
-
-##### பணி சுத்திகரிப்பு
-
-```bash
-# Clean build history for a job with limit of 50 builds and reset build number
-groovy CleanBuildHistory.groovy --limit 50 --reset my-jenkins-job
-```
-
-##### பணி இயக்குதல்/முடக்குதல்
-
-```bash
-# Disable a specific job
-groovy DisableJobs.groovy my-jenkins-job
-
-# Disable all buildable jobs
-groovy DisableJobs.groovy --all
-
-# Enable a specific job
-groovy EnableJobs.groovy my-jenkins-job
-```
-
-##### பணி இடம்பெயர்வு
-
-தொலைநிலைக் கட்டுப்படுத்திக்கு இடமாற்றம் செய்ய முடியாது.
-
-##### பணி வார்ப்புருவாக்கம்
-
-```bash
-# Create a job from a template
-groovy CreateJobFromTemplate.groovy --template-job template-job --target-job new-job --params-file params.json
-```
-
-##### குழாய்வழி உருவாக்கம்
+1. **Manage Jenkins > System > Global Trusted Pipeline Libraries** பகுதியில், `jenkins-script-library` என்ற பெயரில், Git URL `https://github.com/somethingwithproof/jenkins-script-library.git` மற்றும் இயல்புநிலைப் பதிப்பு `main` கொண்ட ஒரு நூலகத்தைச் சேர்க்கவும்.
+2. இந்த Pipeline-ஐ இயக்குங்கள். இது உங்களுக்கு முதல் health report-ஐத் தரும்; controller அமைப்புகள் எதையும் மாற்றாது.
 
 ```groovy
-// Generate a Jenkinsfile from template
-generatePipeline(
-    template: 'templates/basic-pipeline.jenkinsfile',
-    parameters: [project: 'my-app'],
-    destination: 'Jenkinsfile'
-)
+@Library('jenkins-script-library') _
+
+pipeline {
+    agent any
+    stages {
+        stage('Controller health') {
+            steps {
+                script {
+                    def java = auditJavaRuntimes(warnDays: 180)
+                    java.runtimes.each { echo "${it.node}: Java ${it.version} is ${it.status}" }
+
+                    def sbom = controllerSbom()
+                    echo "${sbom.components} plugins, published advisories: ${sbom.vulnerabilities}"
+                    if (!sbom.warningsAvailable) {
+                        echo 'No update site data yet, so advisories may be missing'
+                    }
+                }
+            }
+        }
+    }
+}
 ```
 
-##### பணி பகுப்பாய்வு
+build முழுப் பட்டியலையும் `jenkins-controller.cdx.json` என்ற பெயரில் காப்பகப்படுத்துகிறது.
 
-```bash
-# Analyze job health
-groovy AnalyzeJobHealth.groovy --job my-jenkins-job
+> [!IMPORTANT]
+> தற்போதைக்கு `main` அல்லது ஒரு commit SHA-ஐப் பயன்படுத்துங்கள். `v1.0.0` tag-இல் 18 படிகளில் 7 மட்டுமே உள்ளன; 2027 அம்சங்கள் எதுவும் இல்லை.
 
-# Analyze pipeline performance
-groovy AnalyzePipelinePerformance.groovy --job my-pipeline-job --builds 10
+## நீங்கள் என்ன செய்யலாம்
 
-# Audit job configurations
-groovy AuditJobConfigurations.groovy --pattern "*.xml" --output audit-report.json
-```
+- **controller-ஐப் பூட்டிப் பாதுகாக்கவும்**: பாதுகாப்புத் தணிக்கைகள், manifest-உடன் ஒப்பிட்டு plugin விலகல் சோதனைகள், Jenkins-இன் சொந்தப் பாதுகாப்பு அறிவிப்புகளின் அடிப்படையிலான பாதிப்பு ஸ்கேன்கள்.
+- **நம்பிக்கையுடன் மீட்டெடுங்கள்**: அடிப்படை அமைப்புகள், credentials, பயனர்கள், பணிகள், nodes மற்றும் plugins ஆகியவற்றின் காப்புப்பிரதிகள், முன்னோட்டத்துடன் தேர்ந்தெடுத்த மீட்டமைப்பு, மீட்டமைப்பு பதிலீடு செய்யும் ஒவ்வொரு கோப்பின் நகல்கள்.
+- **cloud செலவைக் குறையுங்கள்**: செலவு மதிப்பீடுகள், வரவுசெலவுத் திட்டங்கள், ஒதுக்கீடுகள், மேலும் இடைநிறுத்தப்படக்கூடிய திறனைக் கோர `provisionSpot` மற்றும் இடைநிறுத்தப்படக்கூடியவை எனச் சரிபார்க்கப்பட்ட agents-இல் மட்டும் builds இயக்க `withSpotAgent`.
+- **பணிகளின் பெருக்கத்தைக் கட்டுப்படுத்துங்கள்**: வார்ப்புருக்களிலிருந்து பணிகளை உருவாக்கவும், அவற்றை நகலெடுக்கவும், காப்பகப்படுத்தவும், தணிக்கை செய்யவும், முடக்கவும், சுழற்சிச் சார்புகளைக் கண்டறியவும்.
+- **pipelines-ஐ வேகப்படுத்துங்கள்**: stage நேரங்கள், இடையூறுகள், போக்குகள், அசாதாரணங்கள், நீங்கள் பதிவு செய்யும் நேரங்களுக்கான Prometheus வெளியீடு.
+- **Helm மூலம் வெளியிடுங்கள்**: சரிபார்க்கப்பட்ட, shell-escape செய்யப்பட்ட arguments-உடன் charts-ஐ lint செய்து deploy செய்யுங்கள்.
+- **agents-ஐ மீண்டும் கொண்டு வாருங்கள்**: ஆஃப்லைன் agents-ஐ மீண்டும் இணைக்கக்கூடிய ஒரே சுற்று நிலைச் சோதனைகள், பின்னணி threads எதுவும் இல்லாமல்.
 
-#### முனை மேலாண்மை
+### அறியப்பட்ட வரம்புகள்
 
-##### முனைகளைப் பட்டியலிடுதல்
+- **Credentials**: வயதைக் கண்காணித்தல், பயன்பாட்டைக் கண்டறிதல், சுழற்சி முறையில் மாற்றுதல் ஆகியவை இன்னும் செயல்படுத்தப்படவில்லை. `unused` தன்னால் பார்க்க முடிந்த ஒவ்வொரு credential-ஐயும் பட்டியலிடுகிறது, எனவே அதன் அடிப்படையில் credentials-ஐ ஒருபோதும் நீக்க வேண்டாம்; SOX, HIPAA அல்லது PCI-DSS இணக்க முடிவுகளையும் நம்ப வேண்டாம். global domain-இல் உள்ள system credentials மட்டுமே பட்டியலிடப்படும்; folder credentials மற்றும் பிற domain-கள் சேர்க்கப்படுவதில்லை.
+- **செலவுகள்**: AWS, Azure, Google Cloud மற்றும் Kubernetes-க்கான உள்ளமைந்த விலைகளிலிருந்து பெறப்பட்ட தோராயமான மதிப்பீடுகளே இந்தத் தொகைகள். optimizer மாற்றங்களைத் திட்டமிடுகிறது, ஆனால் அவற்றைச் செயல்படுத்துவதில்லை.
+- **காப்புப்பிரதிகள்**: build வரலாறும் பெரும்பாலான plugins-இன் பொது அமைப்புகளும் இதில் அடங்காது.
+- **Helm**: ரகசிய மதிப்புகளை values கோப்பில் அனுப்புங்கள். `setValues` கட்டளையின் பகுதியாக build log-இல் தோன்றும்.
 
-```bash
-# List all slave nodes
-groovy ListSlaveNodes.groovy --all
+## உண்மையான Jenkins-இல் சோதிக்கப்பட்டது
 
-# List a specific slave node with detailed information
-groovy ListSlaveNodes.groovy my-slave-node
+Jenkins பகிர்ந்த நூலகங்களைத் தனது சொந்த Groovy 2.4 கொண்டு இயக்குகிறது; எனவே ஒரு build-இல் compile ஆகும் code கூட controller-இல் தோல்வியடையலாம். ஆகவே `main`-க்கான ஒவ்வொரு pull request-உம் Java 25-இல் இயங்கும் நேரடி Jenkins controller-இல் சோதிக்கப்படுகிறது; unit tests Java 21 மற்றும் 25-இல் இயங்குகின்றன.
 
-# List cloud-based nodes
-groovy ListCloudNodes.groovy --cloud-type aws
-```
+## ஆவணங்கள்
 
-##### முனைச் செயல்பாடுகள்
+விரிவான ஆவணங்கள் ஆங்கிலத்தில் உள்ளன.
 
-```bash
-# Start all offline slave nodes
-groovy StartOfflineSlaveNodes.groovy --all
-
-# Start a specific offline slave node
-groovy StartOfflineSlaveNodes.groovy my-slave-node
-```
-
-#### மேகக்கணி வழங்குநர் மேலாண்மை
-
-##### AWS மேலாண்மை
-
-```bash
-# List EC2 instances used as Jenkins agents
-groovy ManageEC2Agents.groovy --list
-
-# Provision a new EC2 instance from template
-groovy ManageEC2Agents.groovy --provision --template "my-ec2-template"
-
-# Terminate an EC2 instance
-groovy ManageEC2Agents.groovy --terminate --instance-id i-1234567890abcdef0
-```
-
-##### Azure மேலாண்மை
-
-```bash
-# List Azure VMs used as Jenkins agents
-groovy ManageAzureVMAgents.groovy --list
-
-# Provision a new Azure VM from template
-groovy ManageAzureVMAgents.groovy --provision --template "my-azure-template"
-
-# Clean up an Azure VM
-groovy ManageAzureVMAgents.groovy --cleanup --node-name azure-agent-01
-```
-
-##### Kubernetes மேலாண்மை
-
-```bash
-# List Kubernetes pods used as Jenkins agents
-groovy ManageKubernetesAgents.groovy --list
-
-# Provision a new Kubernetes pod from template
-groovy ManageKubernetesAgents.groovy --provision --template "my-k8s-template"
-
-# Delete a Kubernetes pod
-groovy ManageKubernetesAgents.groovy --delete --pod-name k8s-agent-xyz123
-```
-
-#### Jenkins நிகழ்வு மேலாண்மை
-
-##### ஆரோக்கியம் மற்றும் பாதுகாப்பு
-
-```bash
-# Perform a Jenkins instance health check
-groovy JenkinsInstanceHealthCheck.groovy
-
-# Audit Jenkins security settings
-groovy AuditJenkinsSecurity.groovy --detailed
-
-# Scan for security vulnerabilities
-groovy SecurityVulnerabilityScan.groovy --critical-only
-```
-
-##### கட்டமைப்பு மேலாண்மை
-
-```bash
-# Backup Jenkins configuration
-groovy BackupJenkinsConfig.groovy --output jenkins-backup.tar.gz
-
-# Optimize agent resources
-groovy OptimizeAgentResources.groovy --reclaim-idle
-
-# Optimize job scheduling
-groovy OptimizeJobScheduling.groovy --balance-load
-```
-
-### நிரல் API
-
-உங்கள் சொந்த Groovy ஸ்கிரிப்டுகளில் பயன்படுத்துவதற்கான நிரல் API-ஐயும் இந்த நூலகம் வழங்குகிறது:
-
-#### பணி மேலாண்மை
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.jobs.JobCleaner
-import com.github.thomasvincent.jenkinsscripts.jobs.JobTemplate
-import jenkins.model.Jenkins
-
-// Clean build history for a job
-def jenkins = Jenkins.get()
-def cleaner = new JobCleaner(jenkins, "my-job", true, 100)
-cleaner.clean()
-
-// Create a job from a template
-def template = new JobTemplate(
-    jenkins: jenkins,
-    templateJobName: "template-job",
-    parameters: [
-        'PROJECT_NAME': 'frontend-app',
-        'GIT_URL': 'https://github.com/myorg/frontend-app.git'
-    ]
-)
-template.applyTemplate("new-job")
-```
-
-#### மேகக்கணி மேலாண்மை
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.cloud.AWSNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.AzureNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.KubernetesNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.OracleCloudNodeManager
-import jenkins.model.Jenkins
-
-// Manage EC2 instances
-def awsManager = new AWSNodeManager(Jenkins.get())
-def templates = awsManager.getEC2Templates()
-def nodes = awsManager.getEC2Nodes()
-awsManager.provisionNewInstance("my-ec2-template")
-
-// Manage Azure VMs
-def azureManager = new AzureNodeManager(Jenkins.get())
-def azureNodes = azureManager.getAzureNodesInfo()
-azureManager.provisionNewVM("my-azure-template")
-
-// Manage Kubernetes agents
-def k8sManager = new KubernetesNodeManager(Jenkins.get())
-def k8sNodes = k8sManager.getKubernetesNodes()
-k8sManager.provisionNewPod("my-k8s-template")
-
-// Manage Oracle Cloud instances
-def ociManager = new OracleCloudNodeManager(Jenkins.get())
-def ociNodes = ociManager.getOCIComputeInstances()
-ociManager.provisionNewInstance("my-oci-template")
-
-```
-
-## மேம்பாடு
-
-### திட்டத்தை உருவாக்குதல்
-
-```bash
-./gradlew build
-```
-
-### சோதனைகளை இயக்குதல்
-
-```bash
-# Run unit tests
-./gradlew test
-
-# Run all tests
-./gradlew check
-```
-
-> **குறிப்பு**: JFFI இயல்பான சார்பில் (jffi-1.2.17-native.jar) சோதனைத் தோல்விகளை ஏற்படுத்தக்கூடிய அறியப்பட்ட சிக்கல் உள்ளது. இதை நீங்கள் எதிர்கொண்டால், பின்வருமாறு சோதனைகளைத் தவிர்க்கலாம்:
->
-> ```bash
-> ./gradlew build -x test
-> ```
->
-> GitHub Actions சோதனைகள் தற்போது சிக்கலான சோதனைகளைத் தவிர்க்கும் வகையில் கட்டமைக்கப்பட்டுள்ளன.
-
-#### Docker சோதனைச் சூழல்
-
-[`java25`](../../../Dockerfile.test) → `eclipse-temurin:25-jdk`
-
-[`java21`](../../../Dockerfile.test) → `eclipse-temurin:21-jdk`
-
-```sh
-docker compose -f docker-compose.test.yml run --rm java25
-docker compose -f docker-compose.test.yml run --rm java21
-```
-
-### குறியீட்டுத் தரம்
-
-இந்தத் திட்டம் Groovy குறியீட்டுத் தரச் சரிபார்ப்புகளுக்கு CodeNarc-ஐப் பயன்படுத்துகிறது:
-
-```bash
-./gradlew codenarcMain codenarcTest
-```
-
-## கிடைக்கும் மேகக்கணி ஒருங்கிணைப்புகள்
-
-இந்த நூலகம் பின்வரும் மேகக்கணி வழங்குநர்களை ஆதரிக்கிறது:
-
-- **AWS EC2**: EC2 நிகழ்வுகளை Jenkins முகவர்களாக நிர்வகித்தல்
-- **Azure VMs**: Azure மெய்நிகர் கணினிகளை Jenkins முகவர்களாக நிர்வகித்தல்
-- **Kubernetes**: Kubernetes பாட்களை Jenkins முகவர்களாக நிர்வகித்தல்
-- **Oracle Cloud**: Oracle Cloud Infrastructure (OCI) நிகழ்வுகளை Jenkins முகவர்களாக நிர்வகித்தல்
-
-## வரவிருக்கும் அம்சங்கள்
-
-- **Google Cloud ஒருங்கிணைப்பு**: Google Cloud Platform-இல் Jenkins முகவர்களை நிர்வகித்தல்
-- **AWS ECS/Fargate ஆதரவு**: AWS-இல் கொள்கலன்-அடிப்படையிலான முகவர்களுக்கான ஆதரவு
-- **பல-Jenkins மேலாண்மை**: பல Jenkins நிகழ்வுகளை நிர்வகிப்பதற்கான மேம்படுத்தப்பட்ட கருவிகள்
-- **மேகக்கணி-இடையேயான இடம்பெயர்வு**: மேகக்கணி வழங்குநர்களுக்கு இடையே முகவர்களை இடம்பெயர்ப்பதற்கான கருவிகள்
+- [அனைத்து Pipeline படிகள்](../../../README.md#shared-library-pipeline-steps-vars)
+- [Console ஸ்கிரிப்டுகள்](../../../docs/scripts.md)
+- [விநியோகச் சங்கிலி வழிகாட்டி](../../../docs/supply-chain.md)
+- [Build மற்றும் சோதனை](../../../docs/testing.md)
+- [மேம்படுத்தல் வழிகாட்டி](../../../docs/upgrading.md)
+- [மாற்றப் பதிவு](../../../CHANGELOG.md)
 
 ## பங்களித்தல்
 

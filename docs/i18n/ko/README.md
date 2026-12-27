@@ -22,339 +22,84 @@
 [![License](https://img.shields.io/badge/license-MIT-blue)](../../../LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/somethingwithproof/jenkins-script-library/badge)](https://scorecard.dev/viewer/?uri=github.com/somethingwithproof/jenkins-script-library)
 
-Jenkins 환경에서 다양한 운영 작업을 자동화하고 간소화하기 위해 설계된 Groovy 유틸리티 및 스크립트 모음입니다. 이 라이브러리는 Jenkins 호환 모범 사례를 따르며 단위 테스트와 통합 테스트를 포함합니다. 최신 환경에서의 Jenkins 자동화를 지원합니다.
+**Jenkins를 Script Console 조각 코드 더미가 아니라 하나의 제품처럼 운영하세요.** 컨트롤러를 감사하고, 빌드한 것을 기록하고, 핵심 구성을 백업하고, 스팟 용량을 제대로 활용하세요. 모두 `Jenkinsfile`에서 바로 할 수 있습니다.
 
-## 주요 기능
+`jenkins-script-library`는 Jenkins 관리자와 플랫폼 엔지니어에게 바로 호출할 수 있는 Pipeline 스텝 18개와 25개가 넘는 콘솔 스크립트를 제공하며, AWS, Azure, Google Cloud, Kubernetes, Oracle Cloud를 지원합니다. 컴파일할 것은 없습니다. 최신 Jenkins LTS에 이 저장소를 지정하고 바로 스텝을 호출하세요.
 
-- **작업 관리**: Jenkins 작업의 활성화/비활성화, 정리, 마이그레이션 및 템플릿화
-- **클라우드 연동**: AWS, Azure 및 Kubernetes에서 Jenkins 에이전트 관리
-- **보안**: Jenkins 인스턴스 감사 및 보안 강화
-- **성능 최적화**: Jenkins 성능 모니터링 및 개선
-- **구성 관리**: Jenkins 구성 백업 및 복원
-- **파이프라인 생성**: 재사용 가능한 템플릿에서 Jenkins 파이프라인 생성
+## 2027년 준비 완료
 
-## 프로젝트 구조
+Jenkins는 [2027년 9월에 Java 21 지원을 종료](https://www.jenkins.io/doc/book/platform-information/support-policy-java/)하며, [Helm 3은 2027년 2월 10일 이후에는 릴리스가 나오지 않습니다](https://helm.sh/blog/helm-v3-end-of-life). 두 가지 모두 미리 대비하세요.
 
-이 프로젝트는 표준 Groovy 프로젝트 구조를 따릅니다:
+- **업그레이드가 깨지기 전에 오래된 Java를 찾아내세요.** `auditJavaRuntimes`는 컨트롤러와 연결된 모든 에이전트를 Jenkins 지원 정책에 비추어 점검합니다.
+- **컨트롤러에서 정확히 무엇이 실행되는지 파악하세요.** `controllerSbom`은 Jenkins 코어와 모든 플러그인의 CycloneDX 인벤토리를 해당 버전에 게시된 보안 권고와 함께 작성합니다.
+- **아티팩트의 출처를 보여 주세요.** `buildProvenance`는 보관된 아티팩트를 컨트롤러에서 해시하고 서명되지 않은 SLSA v1 출처 증명(provenance)을 작성합니다. 서명은 직접 하시면 됩니다.
+- **Helm 4로 전환하세요.** `helmDeploy.setup()`이 빌드 에이전트에 Helm 4를 설치하며, 마이그레이션하는 동안에는 3.x 버전을 지정할 수도 있습니다.
 
-```text
-jenkins-script-library/
-├── src/
-│   ├── main/groovy/            # Main source code
-│   │   └── com/github/thomasvincent/jenkinsscripts/
-│   │       ├── cloud/          # Cloud provider integrations
-│   │       ├── config/         # Configuration management
-│   │       ├── helm/           # Helm management
-│   │       ├── jobs/           # Job management
-│   │       ├── nodes/          # Node management
-│   │       ├── scripts/        # Command-line script entry points
-│   │       ├── security/       # Security utilities
-│   │       └── util/           # Common utilities
-│   └── test/groovy/            # Unit tests
-├── build.gradle                # Gradle build configuration
-├── config/                     # Configuration files
-│   └── codenarc/               # CodeNarc rules for code quality
-├── gradle/wrapper/            # Gradle wrapper files
-├── gradlew                     # Gradle wrapper script
-├── LICENSE                     # MIT License
-├── README.md                   # This file
-└── SECURITY.md                 # Security policy
-```
+## 빠른 시작
 
-## 설치
-
-이 라이브러리는 두 가지 방법으로 사용할 수 있습니다:
-
-1. **Gradle/Maven 프로젝트의 의존성으로 사용**:
-
-   ```groovy
-   // In your build.gradle
-   dependencies {
-       implementation 'com.github.thomasvincent:jenkins-script-library:1.0.0'
-   }
-   ```
-
-2. **Jenkins에서 직접 실행하는 개별 스크립트로 사용**:
-
-   `src/com/github/thomasvincent/jenkinsscripts/scripts/`의 스크립트는 Jenkins Script Console이나 Jenkins CLI를 통해 직접 실행할 수 있습니다.
-
-## 사용법
-
-### 명령줄 스크립트
-
-모든 명령줄 스크립트는 사용법 정보를 표시하는 `--help` 옵션을 지원합니다.
-
-#### 작업 관리
-
-##### 작업 정리
-
-```bash
-# Clean build history for a job with limit of 50 builds and reset build number
-groovy CleanBuildHistory.groovy --limit 50 --reset my-jenkins-job
-```
-
-##### 작업 활성화/비활성화
-
-```bash
-# Disable a specific job
-groovy DisableJobs.groovy my-jenkins-job
-
-# Disable all buildable jobs
-groovy DisableJobs.groovy --all
-
-# Enable a specific job
-groovy EnableJobs.groovy my-jenkins-job
-```
-
-##### 작업 마이그레이션
-
-원격 컨트롤러로의 마이그레이션은 지원되지 않습니다.
-
-##### 작업 템플릿화
-
-```bash
-# Create a job from a template
-groovy CreateJobFromTemplate.groovy --template-job template-job --target-job new-job --params-file params.json
-```
-
-##### 파이프라인 생성
+1. **Manage Jenkins > System > Global Trusted Pipeline Libraries**에서 `jenkins-script-library`라는 이름의 라이브러리를 추가하고, Git URL은 `https://github.com/somethingwithproof/jenkins-script-library.git`, 기본 버전은 `main`으로 지정합니다.
+2. 다음 Pipeline을 실행하세요. 첫 번째 상태 보고서를 받을 수 있으며 컨트롤러 설정은 전혀 변경되지 않습니다.
 
 ```groovy
-// Generate a Jenkinsfile from template
-generatePipeline(
-    template: 'templates/basic-pipeline.jenkinsfile',
-    parameters: [project: 'my-app'],
-    destination: 'Jenkinsfile'
-)
+@Library('jenkins-script-library') _
+
+pipeline {
+    agent any
+    stages {
+        stage('Controller health') {
+            steps {
+                script {
+                    def java = auditJavaRuntimes(warnDays: 180)
+                    java.runtimes.each { echo "${it.node}: Java ${it.version} is ${it.status}" }
+
+                    def sbom = controllerSbom()
+                    echo "${sbom.components} plugins, published advisories: ${sbom.vulnerabilities}"
+                    if (!sbom.warningsAvailable) {
+                        echo 'No update site data yet, so advisories may be missing'
+                    }
+                }
+            }
+        }
+    }
+}
 ```
 
-##### 작업 분석
+빌드는 전체 인벤토리를 `jenkins-controller.cdx.json`으로 보관합니다.
 
-```bash
-# Analyze job health
-groovy AnalyzeJobHealth.groovy --job my-jenkins-job
+> [!IMPORTANT]
+> 지금은 `main` 또는 커밋 SHA를 사용하세요. `v1.0.0` 태그에는 18개 스텝 중 7개만 있고 2027 기능은 하나도 없습니다.
 
-# Analyze pipeline performance
-groovy AnalyzePipelinePerformance.groovy --job my-pipeline-job --builds 10
+## 할 수 있는 일
 
-# Audit job configurations
-groovy AuditJobConfigurations.groovy --pattern "*.xml" --output audit-report.json
-```
+- **컨트롤러 잠그기**: 보안 감사, 매니페스트 기준 플러그인 드리프트 점검, Jenkins 자체 권고에 기반한 취약점 스캔.
+- **자신 있게 복구하기**: 핵심 설정, 자격 증명, 사용자, 작업, 노드, 플러그인 백업, 미리 보기를 지원하는 선택적 복원, 복원으로 교체되는 모든 파일의 사본 보관.
+- **클라우드 비용 절감**: 비용 추정, 예산과 배분은 물론, 중단 가능한 용량을 요청하는 `provisionSpot`과 중단 가능 여부가 확인된 에이전트에서만 빌드를 실행하는 `withSpotAgent`.
+- **넘쳐나는 작업 정리**: 템플릿으로 작업을 생성하고, 작업을 복사, 보관, 감사, 비활성화하며, 순환 종속성을 찾아냅니다.
+- **파이프라인 가속**: 스테이지 소요 시간, 병목 지점, 추세와 이상 징후, 그리고 기록한 시간 데이터의 Prometheus 출력.
+- **Helm으로 배포**: 검증되고 셸 이스케이프 처리된 인수로 차트를 린트하고 배포합니다.
+- **에이전트 되살리기**: 백그라운드 스레드 없이, 오프라인 에이전트를 다시 연결할 수 있는 단일 패스 상태 점검.
 
-#### 노드 관리
+### 알려진 제한 사항
 
-##### 노드 목록 조회
+- **자격 증명**: 사용 기간 추적, 사용 여부 감지, 교체(rotation)는 아직 구현되지 않았습니다. `unused`는 볼 수 있는 모든 자격 증명을 나열하므로 이를 근거로 자격 증명을 절대 삭제하지 말고, SOX, HIPAA, PCI-DSS 규정 준수 결과에도 의존하지 마세요. 전역 도메인의 시스템 자격 증명만 나열되며, 폴더 자격 증명과 다른 도메인은 포함되지 않습니다.
+- **비용**: 수치는 AWS, Azure, Google Cloud, Kubernetes의 내장 가격을 바탕으로 한 대략적인 추정치입니다. 옵티마이저는 변경을 계획할 뿐 적용하지는 않습니다.
+- **백업**: 빌드 기록과 대부분 플러그인의 전역 설정은 포함되지 않습니다.
+- **Helm**: 민감한 값은 values 파일로 전달하세요. `setValues`는 명령의 일부로 빌드 로그에 표시됩니다.
 
-```bash
-# List all slave nodes
-groovy ListSlaveNodes.groovy --all
+## 실제 Jenkins에서 테스트 완료
 
-# List a specific slave node with detailed information
-groovy ListSlaveNodes.groovy my-slave-node
+Jenkins는 공유 라이브러리를 자체 Groovy 2.4로 실행하므로, 빌드에서 컴파일되는 코드도 컨트롤러에서는 실패할 수 있습니다. 그래서 `main`에 대한 모든 풀 리퀘스트는 Java 25의 실제 Jenkins 컨트롤러에서 실행되며, 단위 테스트는 Java 21과 25에서 실행됩니다.
 
-# List cloud-based nodes
-groovy ListCloudNodes.groovy --cloud-type aws
-```
+## 문서
 
-##### 노드 작업
+상세 문서는 영어로 제공됩니다.
 
-```bash
-# Start all offline slave nodes
-groovy StartOfflineSlaveNodes.groovy --all
-
-# Start a specific offline slave node
-groovy StartOfflineSlaveNodes.groovy my-slave-node
-```
-
-#### 클라우드 공급자 관리
-
-##### AWS 관리
-
-```bash
-# List EC2 instances used as Jenkins agents
-groovy ManageEC2Agents.groovy --list
-
-# Provision a new EC2 instance from template
-groovy ManageEC2Agents.groovy --provision --template "my-ec2-template"
-
-# Terminate an EC2 instance
-groovy ManageEC2Agents.groovy --terminate --instance-id i-1234567890abcdef0
-```
-
-##### Azure 관리
-
-```bash
-# List Azure VMs used as Jenkins agents
-groovy ManageAzureVMAgents.groovy --list
-
-# Provision a new Azure VM from template
-groovy ManageAzureVMAgents.groovy --provision --template "my-azure-template"
-
-# Clean up an Azure VM
-groovy ManageAzureVMAgents.groovy --cleanup --node-name azure-agent-01
-```
-
-##### Kubernetes 관리
-
-```bash
-# List Kubernetes pods used as Jenkins agents
-groovy ManageKubernetesAgents.groovy --list
-
-# Provision a new Kubernetes pod from template
-groovy ManageKubernetesAgents.groovy --provision --template "my-k8s-template"
-
-# Delete a Kubernetes pod
-groovy ManageKubernetesAgents.groovy --delete --pod-name k8s-agent-xyz123
-```
-
-#### Jenkins 인스턴스 관리
-
-##### 상태 점검 및 보안
-
-```bash
-# Perform a Jenkins instance health check
-groovy JenkinsInstanceHealthCheck.groovy
-
-# Audit Jenkins security settings
-groovy AuditJenkinsSecurity.groovy --detailed
-
-# Scan for security vulnerabilities
-groovy SecurityVulnerabilityScan.groovy --critical-only
-```
-
-##### 구성 관리
-
-```bash
-# Backup Jenkins configuration
-groovy BackupJenkinsConfig.groovy --output jenkins-backup.tar.gz
-
-# Optimize agent resources
-groovy OptimizeAgentResources.groovy --reclaim-idle
-
-# Optimize job scheduling
-groovy OptimizeJobScheduling.groovy --balance-load
-```
-
-### 프로그래밍 API
-
-이 라이브러리는 사용자 정의 Groovy 스크립트에서 사용할 수 있는 프로그래밍 API도 제공합니다:
-
-#### 작업 관리
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.jobs.JobCleaner
-import com.github.thomasvincent.jenkinsscripts.jobs.JobTemplate
-import jenkins.model.Jenkins
-
-// Clean build history for a job
-def jenkins = Jenkins.get()
-def cleaner = new JobCleaner(jenkins, "my-job", true, 100)
-cleaner.clean()
-
-// Create a job from a template
-def template = new JobTemplate(
-    jenkins: jenkins,
-    templateJobName: "template-job",
-    parameters: [
-        'PROJECT_NAME': 'frontend-app',
-        'GIT_URL': 'https://github.com/myorg/frontend-app.git'
-    ]
-)
-template.applyTemplate("new-job")
-```
-
-#### 클라우드 관리
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.cloud.AWSNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.AzureNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.KubernetesNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.OracleCloudNodeManager
-import jenkins.model.Jenkins
-
-// Manage EC2 instances
-def awsManager = new AWSNodeManager(Jenkins.get())
-def templates = awsManager.getEC2Templates()
-def nodes = awsManager.getEC2Nodes()
-awsManager.provisionNewInstance("my-ec2-template")
-
-// Manage Azure VMs
-def azureManager = new AzureNodeManager(Jenkins.get())
-def azureNodes = azureManager.getAzureNodesInfo()
-azureManager.provisionNewVM("my-azure-template")
-
-// Manage Kubernetes agents
-def k8sManager = new KubernetesNodeManager(Jenkins.get())
-def k8sNodes = k8sManager.getKubernetesNodes()
-k8sManager.provisionNewPod("my-k8s-template")
-
-// Manage Oracle Cloud instances
-def ociManager = new OracleCloudNodeManager(Jenkins.get())
-def ociNodes = ociManager.getOCIComputeInstances()
-ociManager.provisionNewInstance("my-oci-template")
-
-```
-
-## 개발
-
-### 프로젝트 빌드
-
-```bash
-./gradlew build
-```
-
-### 테스트 실행
-
-```bash
-# Run unit tests
-./gradlew test
-
-# Run all tests
-./gradlew check
-```
-
-> **참고**: JFFI 네이티브 의존성(jffi-1.2.17-native.jar)과 관련된 알려진 이슈로 인해 테스트가 실패할 수 있습니다. 이 문제가 발생하면 다음 명령으로 테스트를 건너뛸 수 있습니다:
->
-> ```bash
-> ./gradlew build -x test
-> ```
->
-> 현재 GitHub Actions 테스트는 문제가 발생하는 테스트를 건너뛰도록 구성되어 있습니다.
-
-#### Docker 테스트 환경
-
-[`java25`](../../../Dockerfile.test) → `eclipse-temurin:25-jdk`
-
-[`java21`](../../../Dockerfile.test) → `eclipse-temurin:21-jdk`
-
-```sh
-docker compose -f docker-compose.test.yml run --rm java25
-docker compose -f docker-compose.test.yml run --rm java21
-```
-
-### 코드 품질
-
-이 프로젝트는 Groovy 코드 품질 검사를 위해 CodeNarc를 사용합니다:
-
-```bash
-./gradlew codenarcMain codenarcTest
-```
-
-## 지원되는 클라우드 연동
-
-이 라이브러리는 다음 클라우드 공급자를 지원합니다:
-
-- **AWS EC2**: EC2 인스턴스를 Jenkins 에이전트로 관리
-- **Azure VMs**: Azure 가상 머신을 Jenkins 에이전트로 관리
-- **Kubernetes**: Kubernetes 파드를 Jenkins 에이전트로 관리
-- **Oracle Cloud**: Oracle Cloud Infrastructure (OCI) 인스턴스를 Jenkins 에이전트로 관리
-
-## 예정된 기능
-
-- **Google Cloud 연동**: Google Cloud Platform에서 Jenkins 에이전트 관리
-- **AWS ECS/Fargate 지원**: AWS에서 컨테이너 기반 에이전트 지원
-- **다중 Jenkins 관리**: 여러 Jenkins 인스턴스를 관리하기 위한 향상된 도구
-- **크로스 클라우드 마이그레이션**: 클라우드 공급자 간 에이전트 마이그레이션 도구
+- [모든 Pipeline 스텝](../../../README.md#shared-library-pipeline-steps-vars)
+- [콘솔 스크립트](../../../docs/scripts.md)
+- [공급망 가이드](../../../docs/supply-chain.md)
+- [빌드 및 테스트](../../../docs/testing.md)
+- [업그레이드 가이드](../../../docs/upgrading.md)
+- [변경 이력](../../../CHANGELOG.md)
 
 ## 기여하기
 

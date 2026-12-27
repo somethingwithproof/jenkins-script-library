@@ -22,339 +22,84 @@ The English [README](../../../README.md) is the authoritative version.
 [![License](https://img.shields.io/badge/license-MIT-blue)](../../../LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/somethingwithproof/jenkins-script-library/badge)](https://scorecard.dev/viewer/?uri=github.com/somethingwithproof/jenkins-script-library)
 
-Angon-tsoratra sy fitaovana Groovy natao hampandehanana ho azy sy hanamorana asa isan-karazany ao anatin'ny tontolo Jenkins. Manaraka fomba fiasa mifanaraka amin'ny Jenkins ity tranomboky ity ary ahitana fitsapana singa (unit tests) sy fitsapana fampidirana (integration tests). Manohana ny fampandehanana ho azy Jenkins ho an'ny tontolo maoderina.
+**Tantano toy ny vokatra ny Jenkins, fa tsy toy ny antontam-poroporon-tsoratra Script Console.** Amarino (audit) ny controller-nao, raketo izay namboarinao, ataovy backup ny fandrindrana fototra ao aminy, ary ampiasao ny fahafaha-miasa spot, mivantana avy amin'ny `Jenkinsfile`.
 
-## Endri-javatra
+Ny `jenkins-script-library` dia manome ny mpitantana Jenkins sy ny injeniera sehatra dingana Pipeline 18 vonona hantsoina sy script console maherin'ny 25, ho an'ny AWS, Azure, Google Cloud, Kubernetes ary Oracle Cloud. Tsy misy tokony ho compilena: atoroy ity tahiry ity ny Jenkins LTS ankehitriny dia atombohy ny miantso dingana.
 
-- **Fitantanana asa (Job Management)**: Mamelona/mamono, manadio, mamindra, ary manamboatra modely ho an'ny asa Jenkins
-- **Fampidirana rahona (Cloud Integration)**: Mitantana mpiasa (agents) Jenkins ao amin'ny AWS, Azure, ary Kubernetes
-- **Fiarovana**: Manamarina (audit) sy miaro ny tranga Jenkins
-- **Fanatsarana ny fahaiza-miasa**: Manara-maso sy manatsara ny fahaiza-miasan'ny Jenkins
-- **Fitantanana fandrindrana**: Manao tahiry fiarovana sy mamerina ny fandrindrana Jenkins
-- **Famoronana pipeline**: Mamorona pipeline Jenkins avy amin'ny modely azo ampiasaina indray
+## Vonona ho an'ny 2027
 
-## Firafitry ny tetikasa
+Ny Jenkins [dia hampitsahatra ny fanohanana Java 21 amin'ny Septambra 2027](https://www.jenkins.io/doc/book/platform-information/support-policy-java/), ary [ny Helm 3 dia tsy hahazo kinova vaovao intsony aorian'ny 10 Febroary 2027](https://helm.sh/blog/helm-v3-end-of-life). Miomàna mialoha amin'izy roa:
 
-Manaraka ny firafitry ny tetikasa Groovy mahazatra ny tetikasa:
+- **Tadiavo ny Java lany andro alohan'ny hanimbany fanavaozana.** `auditJavaRuntimes` dia manamarina ny controller sy ny agent mifandray tsirairay araka ny politikan'ny fanohanana an'ny Jenkins.
+- **Fantaro tsara izay ampandehanin'ny controller-nao.** `controllerSbom` dia manoratra lisitra CycloneDX an'ny Jenkins core sy ny plugin rehetra, miaraka amin'ny fampilazana momba ny fiarovana navoaka ho an'ireo kinova ireo.
+- **Asehoy hoe avy aiza ny artifact-nao.** `buildProvenance` dia mikajy ny hash an'ny artifact voatahiry ao amin'ny controller ary manoratra SLSA v1 provenance tsy misy sonia, vonona hosoniavinao.
+- **Mifindrà amin'ny Helm 4.** `helmDeploy.setup()` dia mametraka azy ao amin'ny build agent, ary mbola afaka manondro kinova 3.x ianao mandritra ny famindrana.
 
-```text
-jenkins-script-library/
-├── src/
-│   ├── main/groovy/            # Main source code
-│   │   └── com/github/thomasvincent/jenkinsscripts/
-│   │       ├── cloud/          # Cloud provider integrations
-│   │       ├── config/         # Configuration management
-│   │       ├── helm/           # Helm management
-│   │       ├── jobs/           # Job management
-│   │       ├── nodes/          # Node management
-│   │       ├── scripts/        # Command-line script entry points
-│   │       ├── security/       # Security utilities
-│   │       └── util/           # Common utilities
-│   └── test/groovy/            # Unit tests
-├── build.gradle                # Gradle build configuration
-├── config/                     # Configuration files
-│   └── codenarc/               # CodeNarc rules for code quality
-├── gradle/wrapper/            # Gradle wrapper files
-├── gradlew                     # Gradle wrapper script
-├── LICENSE                     # MIT License
-├── README.md                   # This file
-└── SECURITY.md                 # Security policy
-```
+## Fanombohana haingana
 
-## Fametrahana
-
-Azo ampiasaina amin'ny fomba roa ity tranomboky ity:
-
-1. **Amin'ny maha fiankinan-doha ao amin'ny tetikasa Gradle/Maven anao**:
-
-   ```groovy
-   // In your build.gradle
-   dependencies {
-       implementation 'com.github.thomasvincent:jenkins-script-library:1.0.0'
-   }
-   ```
-
-2. **Amin'ny maha soratra tsirairay alefa mivantana ao amin'ny Jenkins**:
-
-   Ny soratra ao amin'ny `src/com/github/thomasvincent/jenkinsscripts/scripts/` dia azo alefa mivantana ao amin'ny Jenkins Script Console na amin'ny alalan'ny Jenkins CLI.
-
-## Fampiasana
-
-### Soratra andalana baiko (Command-line Scripts)
-
-Manohana ny safidy `--help` ny soratra andalana baiko rehetra mba hanehoana ny fampahalalana momba ny fampiasana.
-
-#### Fitantanana asa
-
-##### Fanadiovana asa
-
-```bash
-# Clean build history for a job with limit of 50 builds and reset build number
-groovy CleanBuildHistory.groovy --limit 50 --reset my-jenkins-job
-```
-
-##### Famelomana/Famonoana asa
-
-```bash
-# Disable a specific job
-groovy DisableJobs.groovy my-jenkins-job
-
-# Disable all buildable jobs
-groovy DisableJobs.groovy --all
-
-# Enable a specific job
-groovy EnableJobs.groovy my-jenkins-job
-```
-
-##### Famindrana asa
-
-Tsy azo afindra amin’ny mpandrindra lavitra ny asa.
-
-##### Fanaovana modely asa
-
-```bash
-# Create a job from a template
-groovy CreateJobFromTemplate.groovy --template-job template-job --target-job new-job --params-file params.json
-```
-
-##### Famoronana pipeline
+1. Ao amin'ny **Manage Jenkins > System > Global Trusted Pipeline Libraries**, manampia tranomboky antsoina hoe `jenkins-script-library` miaraka amin'ny URL Git `https://github.com/somethingwithproof/jenkins-script-library.git` sy ny kinova default `main`.
+2. Alefaso ity Pipeline ity. Manome anao tatitra voalohany momba ny fahasalamana izy ary tsy manova fandrindrana controller na iray aza.
 
 ```groovy
-// Generate a Jenkinsfile from template
-generatePipeline(
-    template: 'templates/basic-pipeline.jenkinsfile',
-    parameters: [project: 'my-app'],
-    destination: 'Jenkinsfile'
-)
+@Library('jenkins-script-library') _
+
+pipeline {
+    agent any
+    stages {
+        stage('Controller health') {
+            steps {
+                script {
+                    def java = auditJavaRuntimes(warnDays: 180)
+                    java.runtimes.each { echo "${it.node}: Java ${it.version} is ${it.status}" }
+
+                    def sbom = controllerSbom()
+                    echo "${sbom.components} plugins, published advisories: ${sbom.vulnerabilities}"
+                    if (!sbom.warningsAvailable) {
+                        echo 'No update site data yet, so advisories may be missing'
+                    }
+                }
+            }
+        }
+    }
+}
 ```
 
-##### Famakafakana asa
+Tahirizin'ny build ho `jenkins-controller.cdx.json` ny lisitra feno.
 
-```bash
-# Analyze job health
-groovy AnalyzeJobHealth.groovy --job my-jenkins-job
+> [!IMPORTANT]
+> Ampiasao aloha ny `main` na SHA an'ny commit. Ny tag `v1.0.0` dia manana dingana 7 amin'ireo 18 ihany ary tsy manana na iray aza amin'ireo endri-javatra 2027.
 
-# Analyze pipeline performance
-groovy AnalyzePipelinePerformance.groovy --job my-pipeline-job --builds 10
+## Izay azonao atao
 
-# Audit job configurations
-groovy AuditJobConfigurations.groovy --pattern "*.xml" --output audit-report.json
-```
+- **Arovy mafy ny controller**: fanamarinana fiarovana, fanaraha-maso ny fiovan'ny plugin raha oharina amin'ny manifest, ary fitadiavana lesoka fiarovana mifototra amin'ny fampilazana momba ny fiarovana avoakan'ny Jenkins.
+- **Mamerena amim-pahatokiana**: backup an'ny fandrindrana fototra, credential, mpampiasa, job, node ary plugin, famerenana voafantina miaraka amin'ny topi-maso mialoha, ary dika mitovy amin'ny rakitra rehetra soloin'ny famerenana.
+- **Ahenao ny vidin'ny cloud**: tombam-bidy, teti-bola ary fizarana, miampy `provisionSpot` hangatahana fahafaha-miasa azo tapahina, ary `withSpotAgent` hampandehanana build amin'ny agent voamarina fa azo tapahina ihany.
+- **Fehezo ny fihamaroan'ny job**: mamoròna job avy amin'ny modely, adikao, tehirizo, amarino ary atsaharo izy ireo, ary tadiavo ny fiankinana mihodina (circular dependencies).
+- **Hafainganio ny pipeline**: faharetan'ny dingana, toerana misy fitohanana, fironana sy tranga hafahafa, ary vokatra Prometheus ho an'ny fotoana voarakitrao.
+- **Mametraha amin'ny Helm**: manaova lint ary apetraho ny chart miaraka amin'ny argument voamarina sy voa-escape ho an'ny shell.
+- **Avereno ny agent**: fitiliana fahasalamana indray mandeha izay afaka mampifandray indray ny agent tapaka, tsy misy thread miasa ao ambadika.
 
-#### Fitantanana node
+### Fetra fantatra
 
-##### Fitanisana node
+- **Credential**: mbola tsy misy ny fanarahana ny taonany, ny fitadiavana ny fampiasana azy ary ny fanoloana azy (rotation). Ny `unused` dia mitanisa ny credential rehetra hitany, koa aza mamafa credential mihitsy mifototra amin'izany, ary aza miantehitra amin'ny valin'ny fanarahan-dalàna SOX, HIPAA na PCI-DSS. Ny credential an'ny rafitra (system) ao amin'ny global domain ihany no tanisaina; tsy tafiditra ny credential an'ny folder sy ny domain hafa.
+- **Vidiny**: tombana ankapobeny avy amin'ny vidiny tafiditra ao anatiny ho an'ny AWS, Azure, Google Cloud ary Kubernetes ireo isa. Ny optimizer dia mandrafitra fanovana fa tsy mampihatra azy.
+- **Backup**: tsy tafiditra ny tantaran'ny build sy ny fandrindrana ankapoben'ny ankamaroan'ny plugin.
+- **Helm**: ampidiro ao anaty rakitra values ny sanda saro-pady. Hita ao amin'ny log an'ny build ny `setValues` satria anisan'ny baiko.
 
-```bash
-# List all slave nodes
-groovy ListSlaveNodes.groovy --all
+## Voasedra tamin'ny Jenkins tena izy
 
-# List a specific slave node with detailed information
-groovy ListSlaveNodes.groovy my-slave-node
+Ny Jenkins dia mampandeha ny tranomboky zaraina amin'ny Groovy 2.4 azy manokana, koa mety mbola tsy handeha amin'ny controller ny code izay voa-compile tsara amin'ny build. Noho izany, ny pull request rehetra mankany amin'ny `main` dia andramana amin'ny controller Jenkins velona amin'ny Java 25, miaraka amin'ny unit tests amin'ny Java 21 sy 25.
 
-# List cloud-based nodes
-groovy ListCloudNodes.groovy --cloud-type aws
-```
+## Antontan-taratasy
 
-##### Asa eo amin'ny node
+Amin'ny teny anglisy ny antontan-taratasy amin'ny antsipiriany.
 
-```bash
-# Start all offline slave nodes
-groovy StartOfflineSlaveNodes.groovy --all
-
-# Start a specific offline slave node
-groovy StartOfflineSlaveNodes.groovy my-slave-node
-```
-
-#### Fitantanana mpanome rahona (Cloud Provider Management)
-
-##### Fitantanana AWS
-
-```bash
-# List EC2 instances used as Jenkins agents
-groovy ManageEC2Agents.groovy --list
-
-# Provision a new EC2 instance from template
-groovy ManageEC2Agents.groovy --provision --template "my-ec2-template"
-
-# Terminate an EC2 instance
-groovy ManageEC2Agents.groovy --terminate --instance-id i-1234567890abcdef0
-```
-
-##### Fitantanana Azure
-
-```bash
-# List Azure VMs used as Jenkins agents
-groovy ManageAzureVMAgents.groovy --list
-
-# Provision a new Azure VM from template
-groovy ManageAzureVMAgents.groovy --provision --template "my-azure-template"
-
-# Clean up an Azure VM
-groovy ManageAzureVMAgents.groovy --cleanup --node-name azure-agent-01
-```
-
-##### Fitantanana Kubernetes
-
-```bash
-# List Kubernetes pods used as Jenkins agents
-groovy ManageKubernetesAgents.groovy --list
-
-# Provision a new Kubernetes pod from template
-groovy ManageKubernetesAgents.groovy --provision --template "my-k8s-template"
-
-# Delete a Kubernetes pod
-groovy ManageKubernetesAgents.groovy --delete --pod-name k8s-agent-xyz123
-```
-
-#### Fitantanana tranga Jenkins
-
-##### Fahasalamana sy fiarovana
-
-```bash
-# Perform a Jenkins instance health check
-groovy JenkinsInstanceHealthCheck.groovy
-
-# Audit Jenkins security settings
-groovy AuditJenkinsSecurity.groovy --detailed
-
-# Scan for security vulnerabilities
-groovy SecurityVulnerabilityScan.groovy --critical-only
-```
-
-##### Fitantanana fandrindrana
-
-```bash
-# Backup Jenkins configuration
-groovy BackupJenkinsConfig.groovy --output jenkins-backup.tar.gz
-
-# Optimize agent resources
-groovy OptimizeAgentResources.groovy --reclaim-idle
-
-# Optimize job scheduling
-groovy OptimizeJobScheduling.groovy --balance-load
-```
-
-### API ara-pandaharana (Programmatic API)
-
-Manome API ara-pandaharana ihany koa ity tranomboky ity mba hampiasaina ao amin'ny soratra Groovy anao manokana:
-
-#### Fitantanana asa
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.jobs.JobCleaner
-import com.github.thomasvincent.jenkinsscripts.jobs.JobTemplate
-import jenkins.model.Jenkins
-
-// Clean build history for a job
-def jenkins = Jenkins.get()
-def cleaner = new JobCleaner(jenkins, "my-job", true, 100)
-cleaner.clean()
-
-// Create a job from a template
-def template = new JobTemplate(
-    jenkins: jenkins,
-    templateJobName: "template-job",
-    parameters: [
-        'PROJECT_NAME': 'frontend-app',
-        'GIT_URL': 'https://github.com/myorg/frontend-app.git'
-    ]
-)
-template.applyTemplate("new-job")
-```
-
-#### Fitantanana rahona
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.cloud.AWSNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.AzureNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.KubernetesNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.OracleCloudNodeManager
-import jenkins.model.Jenkins
-
-// Manage EC2 instances
-def awsManager = new AWSNodeManager(Jenkins.get())
-def templates = awsManager.getEC2Templates()
-def nodes = awsManager.getEC2Nodes()
-awsManager.provisionNewInstance("my-ec2-template")
-
-// Manage Azure VMs
-def azureManager = new AzureNodeManager(Jenkins.get())
-def azureNodes = azureManager.getAzureNodesInfo()
-azureManager.provisionNewVM("my-azure-template")
-
-// Manage Kubernetes agents
-def k8sManager = new KubernetesNodeManager(Jenkins.get())
-def k8sNodes = k8sManager.getKubernetesNodes()
-k8sManager.provisionNewPod("my-k8s-template")
-
-// Manage Oracle Cloud instances
-def ociManager = new OracleCloudNodeManager(Jenkins.get())
-def ociNodes = ociManager.getOCIComputeInstances()
-ociManager.provisionNewInstance("my-oci-template")
-
-```
-
-## Fampandrosoana
-
-### Fanamboarana ny tetikasa
-
-```bash
-./gradlew build
-```
-
-### Fampandehanana fitsapana
-
-```bash
-# Run unit tests
-./gradlew test
-
-# Run all tests
-./gradlew check
-```
-
-> **Fanamarihana**: Misy olana fantatra amin'ny fiankinan-doha voajanahary JFFI (jffi-1.2.17-native.jar) izay mety hiteraka tsy fahombiazan'ny fitsapana. Raha sendra izany ianao dia afaka mandingana ny fitsapana amin'ny alalan'ny:
->
-> ```bash
-> ./gradlew build -x test
-> ```
->
-> Voarindra handalo ireo fitsapana miteraka olana amin'izao fotoana izao ny fitsapana GitHub Actions.
-
-#### Tontolo fitsapana Docker
-
-[`java25`](../../../Dockerfile.test) → `eclipse-temurin:25-jdk`
-
-[`java21`](../../../Dockerfile.test) → `eclipse-temurin:21-jdk`
-
-```sh
-docker compose -f docker-compose.test.yml run --rm java25
-docker compose -f docker-compose.test.yml run --rm java21
-```
-
-### Kalitaon'ny kaody
-
-Mampiasa CodeNarc ity tetikasa ity ho an'ny fanamarinana ny kalitaon'ny kaody Groovy:
-
-```bash
-./gradlew codenarcMain codenarcTest
-```
-
-## Fampidirana rahona azo ampiasaina
-
-Manohana ireto mpanome rahona ireto ity tranomboky ity:
-
-- **AWS EC2**: Mitantana tranga EC2 ho mpiasa Jenkins
-- **Azure VMs**: Mitantana milina virtoaly Azure ho mpiasa Jenkins
-- **Kubernetes**: Mitantana pod Kubernetes ho mpiasa Jenkins
-- **Oracle Cloud**: Mitantana tranga Oracle Cloud Infrastructure (OCI) ho mpiasa Jenkins
-
-## Endri-javatra ho avy
-
-- **Fampidirana Google Cloud**: Mitantana mpiasa Jenkins ao amin'ny Google Cloud Platform
-- **Fanohanana AWS ECS/Fargate**: Fanohanana mpiasa mifototra amin'ny kaontenera ao amin'ny AWS
-- **Fitantanana Jenkins maromaro**: Fitaovana nohatsaraina hitantanana tranga Jenkins maromaro
-- **Famindrana eo anelanelan'ny rahona**: Fitaovana hamindrana mpiasa eo anelanelan'ny mpanome rahona
+- [Ny dingana Pipeline rehetra](../../../README.md#shared-library-pipeline-steps-vars)
+- [Script console](../../../docs/scripts.md)
+- [Torolalana momba ny rojo famatsiana](../../../docs/supply-chain.md)
+- [Fanamboarana sy fitsapana](../../../docs/testing.md)
+- [Torolalana fanavaozana](../../../docs/upgrading.md)
+- [Tantaran'ny fanovana](../../../CHANGELOG.md)
 
 ## Fandraisana anjara
 

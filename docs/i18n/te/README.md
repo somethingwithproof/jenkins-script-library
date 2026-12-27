@@ -22,339 +22,84 @@ The English [README](../../../README.md) is the authoritative version.
 [![License](https://img.shields.io/badge/license-MIT-blue)](../../../LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/somethingwithproof/jenkins-script-library/badge)](https://scorecard.dev/viewer/?uri=github.com/somethingwithproof/jenkins-script-library)
 
-Jenkins ఎన్విరాన్‌మెంట్లలో వివిధ ఆపరేషన్లను ఆటోమేట్ చేయడానికి మరియు సులభతరం చేయడానికి రూపొందించిన Groovy యుటిలిటీలు మరియు స్క్రిప్ట్‌ల సమాహారం. ఈ లైబ్రరీ Jenkins-అనుకూల పద్ధతులను అనుసరిస్తుంది మరియు యూనిట్ మరియు ఇంటిగ్రేషన్ పరీక్షలను కలిగి ఉంటుంది. ఆధునిక ఎన్విరాన్‌మెంట్ల కోసం Jenkins ఆటోమేషన్‌కు మద్దతు ఇస్తుంది.
+**Jenkins‌ను Script Console స్నిప్పెట్ల కుప్పలా కాకుండా ఒక ప్రొడక్ట్‌లా నడపండి.** మీ controller‌ను ఆడిట్ చేయండి, మీరు build చేసినదాన్ని రికార్డ్ చేయండి, దాని ప్రధాన కాన్ఫిగరేషన్‌ను బ్యాకప్ చేయండి, Spot సామర్థ్యాన్ని పనిలో పెట్టండి, అన్నీ నేరుగా ఒక `Jenkinsfile` నుండే.
 
-## ఫీచర్లు
+`jenkins-script-library` Jenkins అడ్మినిస్ట్రేటర్లకు, ప్లాట్‌ఫారమ్ ఇంజనీర్లకు పిలవడానికి సిద్ధంగా ఉన్న 18 Pipeline స్టెప్‌లను, 25కు పైగా console స్క్రిప్ట్‌లను అందిస్తుంది. ఇవి AWS, Azure, Google Cloud, Kubernetes మరియు Oracle Cloud‌లను కవర్ చేస్తాయి. compile చేయాల్సిందేమీ లేదు: ప్రస్తుత Jenkins LTS‌ను ఈ రిపాజిటరీకి అనుసంధానించి స్టెప్‌లను పిలవడం మొదలుపెట్టండి.
 
-- **జాబ్ నిర్వహణ**: Jenkins జాబ్‌లను ఎనేబుల్/డిజేబుల్ చేయడం, క్లీన్ చేయడం, మైగ్రేట్ చేయడం మరియు టెంప్లేట్‌లుగా మార్చడం
-- **క్లౌడ్ ఇంటిగ్రేషన్**: AWS, Azure మరియు Kubernetesలో Jenkins ఏజెంట్లను నిర్వహించడం
-- **భద్రత**: Jenkins ఇన్‌స్టాన్స్‌లను ఆడిట్ చేసి సురక్షితం చేయడం
-- **పనితీరు ఆప్టిమైజేషన్**: Jenkins పనితీరును మానిటర్ చేసి మెరుగుపరచడం
-- **కాన్ఫిగరేషన్ నిర్వహణ**: Jenkins కాన్ఫిగరేషన్‌లను బ్యాకప్ చేసి పునరుద్ధరించడం
-- **పైప్‌లైన్ జనరేషన్**: పునర్వినియోగ టెంప్లేట్‌ల నుండి Jenkins పైప్‌లైన్‌లను సృష్టించడం
+## 2027కు సిద్ధం
 
-## ప్రాజెక్ట్ నిర్మాణం
+Jenkins [సెప్టెంబర్ 2027లో Java 21 మద్దతును ముగిస్తుంది](https://www.jenkins.io/doc/book/platform-information/support-policy-java/), అలాగే [10 ఫిబ్రవరి 2027 తర్వాత Helm 3కు ఎలాంటి రిలీజ్‌లు రావు](https://helm.sh/blog/helm-v3-end-of-life). రెండింటికీ ముందుగానే సిద్ధమవ్వండి:
 
-ఈ ప్రాజెక్ట్ ప్రామాణిక Groovy ప్రాజెక్ట్ నిర్మాణాన్ని అనుసరిస్తుంది:
+- **పాత Java ఒక అప్‌గ్రేడ్‌ను విరగ్గొట్టకముందే దాన్ని కనుగొనండి.** `auditJavaRuntimes` controller‌ను, కనెక్ట్ అయిన ప్రతి agent‌ను Jenkins సపోర్ట్ పాలసీతో సరిచూస్తుంది.
+- **మీ controller ఏమి నడుపుతోందో ఖచ్చితంగా తెలుసుకోండి.** `controllerSbom` Jenkins core మరియు ప్రతి plugin యొక్క CycloneDX జాబితాను, ఆ వెర్షన్లకు ప్రచురించిన సెక్యూరిటీ అడ్వైజరీలతో సహా రాస్తుంది.
+- **మీ artifacts ఎక్కడి నుండి వచ్చాయో చూపించండి.** `buildProvenance` ఆర్కైవ్ చేసిన artifacts‌ను controller‌పై hash చేసి, సంతకం లేని SLSA v1 provenance‌ను రాస్తుంది; అది మీరు సంతకం చేయడానికి సిద్ధంగా ఉంటుంది.
+- **Helm 4కు మారండి.** `helmDeploy.setup()` దాన్ని build agent‌పై ఇన్‌స్టాల్ చేస్తుంది; మైగ్రేషన్ సమయంలో మీరు ఇప్పటికీ 3.x వెర్షన్‌ను పేర్కొనవచ్చు.
 
-```text
-jenkins-script-library/
-├── src/
-│   ├── main/groovy/            # Main source code
-│   │   └── com/github/thomasvincent/jenkinsscripts/
-│   │       ├── cloud/          # Cloud provider integrations
-│   │       ├── config/         # Configuration management
-│   │       ├── helm/           # Helm management
-│   │       ├── jobs/           # Job management
-│   │       ├── nodes/          # Node management
-│   │       ├── scripts/        # Command-line script entry points
-│   │       ├── security/       # Security utilities
-│   │       └── util/           # Common utilities
-│   └── test/groovy/            # Unit tests
-├── build.gradle                # Gradle build configuration
-├── config/                     # Configuration files
-│   └── codenarc/               # CodeNarc rules for code quality
-├── gradle/wrapper/            # Gradle wrapper files
-├── gradlew                     # Gradle wrapper script
-├── LICENSE                     # MIT License
-├── README.md                   # This file
-└── SECURITY.md                 # Security policy
-```
+## త్వరిత ప్రారంభం
 
-## ఇన్‌స్టాలేషన్
-
-ఈ లైబ్రరీని రెండు విధాలుగా ఉపయోగించవచ్చు:
-
-1. **మీ Gradle/Maven ప్రాజెక్ట్‌లో డిపెండెన్సీగా**:
-
-   ```groovy
-   // In your build.gradle
-   dependencies {
-       implementation 'com.github.thomasvincent:jenkins-script-library:1.0.0'
-   }
-   ```
-
-2. **Jenkinsలో నేరుగా అమలు చేయడానికి వ్యక్తిగత స్క్రిప్ట్‌లుగా**:
-
-   `src/com/github/thomasvincent/jenkinsscripts/scripts/` లోని స్క్రిప్ట్‌లను Jenkins Script Consoleలో లేదా Jenkins CLI ద్వారా నేరుగా అమలు చేయవచ్చు.
-
-## వినియోగం
-
-### కమాండ్-లైన్ స్క్రిప్ట్‌లు
-
-అన్ని కమాండ్-లైన్ స్క్రిప్ట్‌లు వినియోగ సమాచారాన్ని ప్రదర్శించడానికి `--help` ఆప్షన్‌కు మద్దతు ఇస్తాయి.
-
-#### జాబ్ నిర్వహణ
-
-##### జాబ్ క్లీనింగ్
-
-```bash
-# Clean build history for a job with limit of 50 builds and reset build number
-groovy CleanBuildHistory.groovy --limit 50 --reset my-jenkins-job
-```
-
-##### జాబ్ ఎనేబుల్/డిజేబుల్
-
-```bash
-# Disable a specific job
-groovy DisableJobs.groovy my-jenkins-job
-
-# Disable all buildable jobs
-groovy DisableJobs.groovy --all
-
-# Enable a specific job
-groovy EnableJobs.groovy my-jenkins-job
-```
-
-##### జాబ్ మైగ్రేషన్
-
-రిమోట్ కంట్రోలర్‌కు మైగ్రేషన్ అందుబాటులో లేదు.
-
-##### జాబ్ టెంప్లేటింగ్
-
-```bash
-# Create a job from a template
-groovy CreateJobFromTemplate.groovy --template-job template-job --target-job new-job --params-file params.json
-```
-
-##### పైప్‌లైన్ జనరేషన్
+1. **Manage Jenkins > System > Global Trusted Pipeline Libraries** లో, `jenkins-script-library` అనే పేరుతో, Git URL `https://github.com/somethingwithproof/jenkins-script-library.git` మరియు డిఫాల్ట్ వెర్షన్ `main` గల లైబ్రరీని జోడించండి.
+2. ఈ Pipeline‌ను రన్ చేయండి. ఇది మీకు మొదటి హెల్త్ రిపోర్ట్‌ను ఇస్తుంది, controller సెట్టింగ్‌లేవీ మార్చదు.
 
 ```groovy
-// Generate a Jenkinsfile from template
-generatePipeline(
-    template: 'templates/basic-pipeline.jenkinsfile',
-    parameters: [project: 'my-app'],
-    destination: 'Jenkinsfile'
-)
+@Library('jenkins-script-library') _
+
+pipeline {
+    agent any
+    stages {
+        stage('Controller health') {
+            steps {
+                script {
+                    def java = auditJavaRuntimes(warnDays: 180)
+                    java.runtimes.each { echo "${it.node}: Java ${it.version} is ${it.status}" }
+
+                    def sbom = controllerSbom()
+                    echo "${sbom.components} plugins, published advisories: ${sbom.vulnerabilities}"
+                    if (!sbom.warningsAvailable) {
+                        echo 'No update site data yet, so advisories may be missing'
+                    }
+                }
+            }
+        }
+    }
+}
 ```
 
-##### జాబ్ విశ్లేషణ
+build పూర్తి జాబితాను `jenkins-controller.cdx.json`గా ఆర్కైవ్ చేస్తుంది.
 
-```bash
-# Analyze job health
-groovy AnalyzeJobHealth.groovy --job my-jenkins-job
+> [!IMPORTANT]
+> ప్రస్తుతానికి `main` లేదా ఒక commit SHA ఉపయోగించండి. `v1.0.0` tag‌లో 18 స్టెప్‌లలో 7 మాత్రమే ఉన్నాయి, 2027 ఫీచర్లు ఏవీ లేవు.
 
-# Analyze pipeline performance
-groovy AnalyzePipelinePerformance.groovy --job my-pipeline-job --builds 10
+## మీరు ఏమి చేయవచ్చు
 
-# Audit job configurations
-groovy AuditJobConfigurations.groovy --pattern "*.xml" --output audit-report.json
-```
+- **controller‌ను కట్టుదిట్టం చేయండి**: భద్రతా ఆడిట్‌లు, manifest‌తో పోల్చి plugin తేడాల తనిఖీలు, Jenkins స్వంత సెక్యూరిటీ అడ్వైజరీల ఆధారంగా బలహీనతల స్కాన్‌లు.
+- **ధీమాగా పునరుద్ధరించండి**: ప్రధాన సెట్టింగ్‌లు, credentials, యూజర్లు, జాబ్‌లు, nodes, plugins బ్యాకప్‌లు, ప్రివ్యూతో ఎంపిక చేసిన పునరుద్ధరణ, పునరుద్ధరణ భర్తీ చేసే ప్రతి ఫైల్ కాపీలు.
+- **క్లౌడ్ ఖర్చును తగ్గించండి**: ఖర్చు అంచనాలు, బడ్జెట్లు, కేటాయింపులు, అదనంగా అంతరాయం కలగగల సామర్థ్యాన్ని కోరడానికి `provisionSpot`, అంతరాయం కలగగలవని ధృవీకరించిన agents‌పైనే builds నడపడానికి `withSpotAgent`.
+- **జాబ్‌ల విస్తరణను అదుపు చేయండి**: టెంప్లేట్ల నుండి జాబ్‌లను సృష్టించండి, వాటిని కాపీ చేయండి, ఆర్కైవ్ చేయండి, ఆడిట్ చేయండి, డిజేబుల్ చేయండి, వృత్తాకార డిపెండెన్సీలను కనుగొనండి.
+- **pipelines‌ను వేగవంతం చేయండి**: stage సమయాలు, అడ్డంకులు, ధోరణులు, అసాధారణతలు, మీరు రికార్డ్ చేసే సమయాల కోసం Prometheus అవుట్‌పుట్.
+- **Helm‌తో విడుదల చేయండి**: ధృవీకరించిన, shell-escape చేసిన arguments‌తో charts‌ను lint చేసి deploy చేయండి.
+- **agents‌ను తిరిగి తీసుకురండి**: ఆఫ్‌లైన్ agents‌ను మళ్ళీ కనెక్ట్ చేయగల ఒకే-పాస్ హెల్త్ చెక్‌లు, బ్యాక్‌గ్రౌండ్ threads ఏవీ లేకుండా.
 
-#### నోడ్ నిర్వహణ
+### తెలిసిన పరిమితులు
 
-##### నోడ్‌ల జాబితా
+- **Credentials**: వయస్సు ట్రాకింగ్, వినియోగ గుర్తింపు, రొటేషన్ ఇంకా అమలు చేయలేదు. `unused` తనకు కనిపించే ప్రతి credential‌ను జాబితా చేస్తుంది, కాబట్టి దాని ఆధారంగా credentials‌ను ఎప్పుడూ తొలగించవద్దు, అలాగే SOX, HIPAA లేదా PCI-DSS కంప్లయన్స్ ఫలితాలపై ఆధారపడవద్దు. global domain లోని system credentials మాత్రమే జాబితాలో ఉంటాయి; folder credentials, ఇతర domain లు చేర్చబడవు.
+- **ఖర్చులు**: ఈ అంకెలు AWS, Azure, Google Cloud మరియు Kubernetes కోసం అంతర్నిర్మిత ధరల నుండి వచ్చిన స్థూల అంచనాలు. optimizer మార్పులను ప్లాన్ చేస్తుంది కానీ వాటిని అమలు చేయదు.
+- **బ్యాకప్‌లు**: build చరిత్ర, చాలా plugins యొక్క గ్లోబల్ సెట్టింగ్‌లు వీటిలో ఉండవు.
+- **Helm**: సున్నితమైన విలువలను values ఫైల్‌లో పంపండి. `setValues` కమాండ్‌లో భాగంగా build log‌లో కనిపిస్తాయి.
 
-```bash
-# List all slave nodes
-groovy ListSlaveNodes.groovy --all
+## నిజమైన Jenkins‌పై పరీక్షించబడింది
 
-# List a specific slave node with detailed information
-groovy ListSlaveNodes.groovy my-slave-node
+Jenkins షేర్డ్ లైబ్రరీలను తన స్వంత Groovy 2.4తో నడుపుతుంది, కాబట్టి build‌లో compile అయ్యే code కూడా controller‌పై విఫలం కావచ్చు. అందుకే `main`కు వచ్చే ప్రతి pull request Java 25పై నడుస్తున్న లైవ్ Jenkins controller‌లో పరీక్షించబడుతుంది, unit tests Java 21 మరియు 25పై నడుస్తాయి.
 
-# List cloud-based nodes
-groovy ListCloudNodes.groovy --cloud-type aws
-```
+## డాక్యుమెంటేషన్
 
-##### నోడ్ ఆపరేషన్లు
+వివరమైన డాక్యుమెంటేషన్ ఆంగ్లంలో ఉంది.
 
-```bash
-# Start all offline slave nodes
-groovy StartOfflineSlaveNodes.groovy --all
-
-# Start a specific offline slave node
-groovy StartOfflineSlaveNodes.groovy my-slave-node
-```
-
-#### క్లౌడ్ ప్రొవైడర్ నిర్వహణ
-
-##### AWS నిర్వహణ
-
-```bash
-# List EC2 instances used as Jenkins agents
-groovy ManageEC2Agents.groovy --list
-
-# Provision a new EC2 instance from template
-groovy ManageEC2Agents.groovy --provision --template "my-ec2-template"
-
-# Terminate an EC2 instance
-groovy ManageEC2Agents.groovy --terminate --instance-id i-1234567890abcdef0
-```
-
-##### Azure నిర్వహణ
-
-```bash
-# List Azure VMs used as Jenkins agents
-groovy ManageAzureVMAgents.groovy --list
-
-# Provision a new Azure VM from template
-groovy ManageAzureVMAgents.groovy --provision --template "my-azure-template"
-
-# Clean up an Azure VM
-groovy ManageAzureVMAgents.groovy --cleanup --node-name azure-agent-01
-```
-
-##### Kubernetes నిర్వహణ
-
-```bash
-# List Kubernetes pods used as Jenkins agents
-groovy ManageKubernetesAgents.groovy --list
-
-# Provision a new Kubernetes pod from template
-groovy ManageKubernetesAgents.groovy --provision --template "my-k8s-template"
-
-# Delete a Kubernetes pod
-groovy ManageKubernetesAgents.groovy --delete --pod-name k8s-agent-xyz123
-```
-
-#### Jenkins ఇన్‌స్టాన్స్ నిర్వహణ
-
-##### ఆరోగ్యం మరియు భద్రత
-
-```bash
-# Perform a Jenkins instance health check
-groovy JenkinsInstanceHealthCheck.groovy
-
-# Audit Jenkins security settings
-groovy AuditJenkinsSecurity.groovy --detailed
-
-# Scan for security vulnerabilities
-groovy SecurityVulnerabilityScan.groovy --critical-only
-```
-
-##### కాన్ఫిగరేషన్ నిర్వహణ
-
-```bash
-# Backup Jenkins configuration
-groovy BackupJenkinsConfig.groovy --output jenkins-backup.tar.gz
-
-# Optimize agent resources
-groovy OptimizeAgentResources.groovy --reclaim-idle
-
-# Optimize job scheduling
-groovy OptimizeJobScheduling.groovy --balance-load
-```
-
-### ప్రోగ్రామాటిక్ API
-
-మీ స్వంత Groovy స్క్రిప్ట్‌లలో ఉపయోగించడానికి ఈ లైబ్రరీ ప్రోగ్రామాటిక్ APIని కూడా అందిస్తుంది:
-
-#### జాబ్ నిర్వహణ
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.jobs.JobCleaner
-import com.github.thomasvincent.jenkinsscripts.jobs.JobTemplate
-import jenkins.model.Jenkins
-
-// Clean build history for a job
-def jenkins = Jenkins.get()
-def cleaner = new JobCleaner(jenkins, "my-job", true, 100)
-cleaner.clean()
-
-// Create a job from a template
-def template = new JobTemplate(
-    jenkins: jenkins,
-    templateJobName: "template-job",
-    parameters: [
-        'PROJECT_NAME': 'frontend-app',
-        'GIT_URL': 'https://github.com/myorg/frontend-app.git'
-    ]
-)
-template.applyTemplate("new-job")
-```
-
-#### క్లౌడ్ నిర్వహణ
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.cloud.AWSNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.AzureNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.KubernetesNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.OracleCloudNodeManager
-import jenkins.model.Jenkins
-
-// Manage EC2 instances
-def awsManager = new AWSNodeManager(Jenkins.get())
-def templates = awsManager.getEC2Templates()
-def nodes = awsManager.getEC2Nodes()
-awsManager.provisionNewInstance("my-ec2-template")
-
-// Manage Azure VMs
-def azureManager = new AzureNodeManager(Jenkins.get())
-def azureNodes = azureManager.getAzureNodesInfo()
-azureManager.provisionNewVM("my-azure-template")
-
-// Manage Kubernetes agents
-def k8sManager = new KubernetesNodeManager(Jenkins.get())
-def k8sNodes = k8sManager.getKubernetesNodes()
-k8sManager.provisionNewPod("my-k8s-template")
-
-// Manage Oracle Cloud instances
-def ociManager = new OracleCloudNodeManager(Jenkins.get())
-def ociNodes = ociManager.getOCIComputeInstances()
-ociManager.provisionNewInstance("my-oci-template")
-
-```
-
-## అభివృద్ధి
-
-### ప్రాజెక్ట్ బిల్డ్ చేయడం
-
-```bash
-./gradlew build
-```
-
-### పరీక్షలు అమలు చేయడం
-
-```bash
-# Run unit tests
-./gradlew test
-
-# Run all tests
-./gradlew check
-```
-
-> **గమనిక**: JFFI నేటివ్ డిపెండెన్సీ (jffi-1.2.17-native.jar)తో తెలిసిన సమస్య ఉంది, ఇది పరీక్ష వైఫల్యాలకు కారణం కావచ్చు. మీరు దీనిని ఎదుర్కొంటే, ఈ క్రింది విధంగా పరీక్షలను దాటవేయవచ్చు:
->
-> ```bash
-> ./gradlew build -x test
-> ```
->
-> GitHub Actions పరీక్షలు ప్రస్తుతం సమస్యాత్మక పరీక్షలను దాటవేసేలా కాన్ఫిగర్ చేయబడ్డాయి.
-
-#### Docker పరీక్షా ఎన్విరాన్‌మెంట్
-
-[`java25`](../../../Dockerfile.test) → `eclipse-temurin:25-jdk`
-
-[`java21`](../../../Dockerfile.test) → `eclipse-temurin:21-jdk`
-
-```sh
-docker compose -f docker-compose.test.yml run --rm java25
-docker compose -f docker-compose.test.yml run --rm java21
-```
-
-### కోడ్ నాణ్యత
-
-ఈ ప్రాజెక్ట్ Groovy కోడ్ నాణ్యత తనిఖీల కోసం CodeNarcను ఉపయోగిస్తుంది:
-
-```bash
-./gradlew codenarcMain codenarcTest
-```
-
-## అందుబాటులో ఉన్న క్లౌడ్ ఇంటిగ్రేషన్లు
-
-ఈ లైబ్రరీ క్రింది క్లౌడ్ ప్రొవైడర్లకు మద్దతు ఇస్తుంది:
-
-- **AWS EC2**: EC2 ఇన్‌స్టాన్స్‌లను Jenkins ఏజెంట్లుగా నిర్వహించడం
-- **Azure VMs**: Azure వర్చువల్ మెషీన్లను Jenkins ఏజెంట్లుగా నిర్వహించడం
-- **Kubernetes**: Kubernetes పాడ్‌లను Jenkins ఏజెంట్లుగా నిర్వహించడం
-- **Oracle Cloud**: Oracle Cloud Infrastructure (OCI) ఇన్‌స్టాన్స్‌లను Jenkins ఏజెంట్లుగా నిర్వహించడం
-
-## రాబోయే ఫీచర్లు
-
-- **Google Cloud ఇంటిగ్రేషన్**: Google Cloud Platformలో Jenkins ఏజెంట్లను నిర్వహించడం
-- **AWS ECS/Fargate మద్దతు**: AWSలో కంటైనర్-ఆధారిత ఏజెంట్లకు మద్దతు
-- **మల్టీ-Jenkins నిర్వహణ**: బహుళ Jenkins ఇన్‌స్టాన్స్‌లను నిర్వహించడానికి మెరుగైన సాధనాలు
-- **క్రాస్-క్లౌడ్ మైగ్రేషన్**: క్లౌడ్ ప్రొవైడర్ల మధ్య ఏజెంట్లను మైగ్రేట్ చేయడానికి సాధనాలు
+- [అన్ని Pipeline స్టెప్‌లు](../../../README.md#shared-library-pipeline-steps-vars)
+- [Console స్క్రిప్ట్‌లు](../../../docs/scripts.md)
+- [సప్లై చైన్ గైడ్](../../../docs/supply-chain.md)
+- [Build మరియు టెస్ట్](../../../docs/testing.md)
+- [అప్‌గ్రేడ్ గైడ్](../../../docs/upgrading.md)
+- [మార్పుల చిట్టా](../../../CHANGELOG.md)
 
 ## సహకారం
 

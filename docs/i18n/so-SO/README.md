@@ -22,339 +22,84 @@ The English [README](../../../README.md) is the authoritative version.
 [![License](https://img.shields.io/badge/license-MIT-blue)](../../../LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/somethingwithproof/jenkins-script-library/badge)](https://scorecard.dev/viewer/?uri=github.com/somethingwithproof/jenkins-script-library)
 
-Ururinta qalabka iyo qoraallada Groovy ee loogu talagalay inay otomaatig ka dhigaan oo fududeeyaan hawlo kala duwan oo ka dhex jira deegaannada Jenkins. Maktabaddani waxay raacdaa dhaqamada la jaanqaada Jenkins waxayna ka kooban tahay tijaabooyin cutubyo (unit) iyo isku-dhaf (integration). Waxay taageertaa otomaatigga Jenkins ee deegaannada casriga ah.
+**Jenkins u maamul sida badeecad, ha u maamulin sida tuulmo qoraallo yaryar oo Script Console ah.** Baadh controller-kaaga, diiwaangeli waxaad dhistay, backup ka samee habayntiisa asaasiga ah, oo ka faa'iidayso awoodda spot, dhammaantood si toos ah uga samee `Jenkinsfile`.
 
-## Sifooyinka
+`jenkins-script-library` waxay maamulayaasha Jenkins iyo injineerada platform-ka siisaa 18 tallaabo Pipeline oo diyaar u ah in la waco iyo in ka badan 25 script oo console ah, oo daboolaya AWS, Azure, Google Cloud, Kubernetes iyo Oracle Cloud. Wax la compile gareeyo ma jiraan: Jenkins LTS-ka hadda jira u tilmaan kaydkan oo bilow wacidda tallaabooyinka.
 
-- **Maamulka Shaqooyinka (Jobs)**: Shid/dami, nadiifi, rari, oo u samee qaab-dhismeed shaqooyinka Jenkins
-- **Isku-dhafka Daruurta (Cloud)**: Ku maamul wakiillada Jenkins ee AWS, Azure, iyo Kubernetes
-- **Amniga**: Baadh oo sug amniga dhacdooyinka Jenkins
-- **Hagaajinta Waxqabadka**: Kormeer oo wanaaji waxqabadka Jenkins
-- **Maamulka Habaynta**: Nuqul-kaydi oo soo celi habaynta Jenkins
-- **Soo-saaridda Pipeline**: Ka abuur pipeline-yada Jenkins qaab-dhismeedyo dib loo isticmaali karo
+## Diyaar u ah 2027
 
-## Qaab-dhismeedka Mashruuca
+Jenkins [wuxuu joojinayaa taageerada Java 21 bisha Sebtembar 2027](https://www.jenkins.io/doc/book/platform-information/support-policy-java/), sidoo kale [Helm 3 ma heli doono siidayn cusub 10 Febraayo 2027 kadib](https://helm.sh/blog/helm-v3-end-of-life). Labadaba hore isugu diyaari:
 
-Mashruucu wuxuu raacaa qaab-dhismeedka caadiga ah ee mashruuca Groovy:
+- **Hel Java duugowday ka hor inta aanay jebin cusboonaysiin.** `auditJavaRuntimes` wuxuu controller-ka iyo agent kasta oo ku xiran ka hubiyaa siyaasadda taageerada Jenkins.
+- **Si sax ah u ogow waxa controller-kaagu wado.** `controllerSbom` wuxuu qoraa liiska CycloneDX ee Jenkins core iyo plugin kasta, oo ay la socdaan ogeysiisyada amniga ee loo daabacay noocyadaas.
+- **Muuji halka artifacts-kaagu ka yimaadeen.** `buildProvenance` wuxuu hash u xisaabiyaa artifacts-ka lagu kaydiyay controller-ka wuxuuna qoraa SLSA v1 provenance aan la saxiixin, oo diyaar kuu ah inaad saxiixdo.
+- **U guur Helm 4.** `helmDeploy.setup()` wuxuu ku rakibaa build agent-ka, weli waxaadna magacaabi kartaa nooc 3.x ah inta aad u guurayso.
 
-```text
-jenkins-script-library/
-├── src/
-│   ├── main/groovy/            # Main source code
-│   │   └── com/github/thomasvincent/jenkinsscripts/
-│   │       ├── cloud/          # Cloud provider integrations
-│   │       ├── config/         # Configuration management
-│   │       ├── helm/           # Helm management
-│   │       ├── jobs/           # Job management
-│   │       ├── nodes/          # Node management
-│   │       ├── scripts/        # Command-line script entry points
-│   │       ├── security/       # Security utilities
-│   │       └── util/           # Common utilities
-│   └── test/groovy/            # Unit tests
-├── build.gradle                # Gradle build configuration
-├── config/                     # Configuration files
-│   └── codenarc/               # CodeNarc rules for code quality
-├── gradle/wrapper/            # Gradle wrapper files
-├── gradlew                     # Gradle wrapper script
-├── LICENSE                     # MIT License
-├── README.md                   # This file
-└── SECURITY.md                 # Security policy
-```
+## Bilow degdeg ah
 
-## Rakibidda
-
-Maktabaddan waxaa loo isticmaali karaa laba hab:
-
-1. **Iyadoo ah ku-tiirsanaan ku jirta mashruucaaga Gradle/Maven**:
-
-   ```groovy
-   // In your build.gradle
-   dependencies {
-       implementation 'com.github.thomasvincent:jenkins-script-library:1.0.0'
-   }
-   ```
-
-2. **Iyadoo ah qoraallo gaar-gaar ah oo si toos ah loogu socodsiiyo Jenkins**:
-
-   Qoraallada ku jira `src/com/github/thomasvincent/jenkinsscripts/scripts/` waxaa si toos ah loogu fulin karaa Jenkins Script Console ama iyadoo la marayo Jenkins CLI.
-
-## Isticmaalka
-
-### Qoraallada Khadka Amarka (CLI)
-
-Dhammaan qoraallada khadka amarku waxay taageeraan ikhtiyaarka `--help` si ay u soo bandhigaan macluumaadka isticmaalka.
-
-#### Maamulka Shaqooyinka
-
-##### Nadiifinta Shaqooyinka
-
-```bash
-# Clean build history for a job with limit of 50 builds and reset build number
-groovy CleanBuildHistory.groovy --limit 50 --reset my-jenkins-job
-```
-
-##### Shididda/Daminta Shaqooyinka
-
-```bash
-# Disable a specific job
-groovy DisableJobs.groovy my-jenkins-job
-
-# Disable all buildable jobs
-groovy DisableJobs.groovy --all
-
-# Enable a specific job
-groovy EnableJobs.groovy my-jenkins-job
-```
-
-##### Raridda Shaqooyinka
-
-U guurista kontaroole fog lama heli karo.
-
-##### Qaab-dhismeedka Shaqooyinka
-
-```bash
-# Create a job from a template
-groovy CreateJobFromTemplate.groovy --template-job template-job --target-job new-job --params-file params.json
-```
-
-##### Soo-saaridda Pipeline
+1. Gudaha **Manage Jenkins > System > Global Trusted Pipeline Libraries**, ku dar maktabad magaceedu yahay `jenkins-script-library` oo leh URL-ka Git `https://github.com/somethingwithproof/jenkins-script-library.git` iyo nooca caadiga ah `main`.
+2. Socodsii Pipeline-kan. Wuxuu ku siinayaa warbixinta caafimaad ee ugu horreysa mana beddelo wax habayn ah oo controller-ka.
 
 ```groovy
-// Generate a Jenkinsfile from template
-generatePipeline(
-    template: 'templates/basic-pipeline.jenkinsfile',
-    parameters: [project: 'my-app'],
-    destination: 'Jenkinsfile'
-)
+@Library('jenkins-script-library') _
+
+pipeline {
+    agent any
+    stages {
+        stage('Controller health') {
+            steps {
+                script {
+                    def java = auditJavaRuntimes(warnDays: 180)
+                    java.runtimes.each { echo "${it.node}: Java ${it.version} is ${it.status}" }
+
+                    def sbom = controllerSbom()
+                    echo "${sbom.components} plugins, published advisories: ${sbom.vulnerabilities}"
+                    if (!sbom.warningsAvailable) {
+                        echo 'No update site data yet, so advisories may be missing'
+                    }
+                }
+            }
+        }
+    }
+}
 ```
 
-##### Falanqaynta Shaqooyinka
+Build-ku wuxuu liiska oo dhan u kaydiyaa `jenkins-controller.cdx.json`.
 
-```bash
-# Analyze job health
-groovy AnalyzeJobHealth.groovy --job my-jenkins-job
+> [!IMPORTANT]
+> Hadda isticmaal `main` ama SHA-ga commit. Tag-ga `v1.0.0` wuxuu leeyahay kaliya 7 ka mid ah 18-ka tallaabo, mana laha mid ka mid ah sifooyinka 2027.
 
-# Analyze pipeline performance
-groovy AnalyzePipelinePerformance.groovy --job my-pipeline-job --builds 10
+## Waxaad samayn karto
 
-# Audit job configurations
-groovy AuditJobConfigurations.groovy --pattern "*.xml" --output audit-report.json
-```
+- **Adkee controller-ka**: baadhitaanno amni, hubinta in plugins-ku ka leexdeen manifest iyo in kale, iyo baadhitaanka nuglaanshaha ee ku salaysan ogeysiisyada amniga ee Jenkins laftiisa.
+- **Kalsooni ku soo celi**: backup-ka habaynta asaasiga ah, credentials, isticmaalayaasha, jobs, nodes iyo plugins, soo celin la doortay oo leh horudhac, iyo nuqullo fayl kasta oo soo celintu beddesho.
+- **Yaree kharashka cloud-ka**: qiyaasaha kharashka, miisaaniyado iyo qoondayn, iyo `provisionSpot` oo lagu codsado awood la hakin karo iyo `withSpotAgent` oo build-yada ku socodsiiya kaliya agents la xaqiijiyay in la hakin karo.
+- **Xakamee jobs-ka faraha badan**: templates ka abuur jobs, kadibna koobi, kaydi, baadh oo dami jobs-kaas, oo hel ku-tiirsanaanta wareegta ah.
+- **Dedeji pipelines**: waqtiga marxalad kasta, meelaha ciriiriga ah, isbeddellada iyo waxyaabaha aan caadiga ahayn, iyo soo-saarka Prometheus ee waqtiyada aad diiwaangeliso.
+- **Deploy ku samee Helm**: charts lint ku samee oo deploy garee adigoo isticmaalaya arguments la hubiyay oo shell-ka loo escape gareeyay.
+- **Soo celi agents-ka**: hubin caafimaad oo hal mar ah oo dib u xiri karta agents-ka go'ay, iyada oo aan lahayn threads gadaal ka shaqeeya.
 
-#### Maamulka Noodhadhka
+### Xaddidaadaha la og yahay
 
-##### Liis-garaynta Noodhadhka
+- **Credentials**: la socodka da'da, ogaanshaha isticmaalka iyo beddelidda (rotation) weli lama hirgelin. `unused` wuxuu taxaa credential kasta oo uu arki karo, marka weligaa ha tirtirin credentials adigoo ku salaynaya, hana ku tiirsanaan natiijooyinka u hoggaansanaanta SOX, HIPAA ama PCI-DSS. Waxaa la taxaa oo keliya credentials-ka nidaamka (system) ee ku jira global domain; credentials-ka folder-ka iyo domain-yada kale kuma jiraan.
+- **Kharashaadka**: tirooyinku waa qiyaaso guud oo ka yimid qiimayaal ku dhex jira oo AWS, Azure, Google Cloud iyo Kubernetes. Optimizer-ku wuxuu qorsheeyaa isbeddello laakiin ma fuliyo.
+- **Backup-yada**: taariikhda build-ka iyo habaynta guud ee inta badan plugins-ka kuma jiraan.
+- **Helm**: qiimayaasha xasaasiga ah ku gudbi fayl values ah. `setValues` waxay ka muuqdaan log-ga build-ka iyagoo qayb ka ah amarka.
 
-```bash
-# List all slave nodes
-groovy ListSlaveNodes.groovy --all
+## Lagu tijaabiyay Jenkins dhab ah
 
-# List a specific slave node with detailed information
-groovy ListSlaveNodes.groovy my-slave-node
+Jenkins wuxuu maktabadaha la wadaago ku socodsiiyaa Groovy 2.4 u gaar ah, marka code ku compile gareeya build weli wuu ku fashilmi karaa controller. Sidaa darteed pull request kasta oo ku socda `main` waxaa lagu tijaabiyaa controller Jenkins oo nool oo ku shaqeeya Java 25, iyada oo unit tests lagu sameeyo Java 21 iyo 25.
 
-# List cloud-based nodes
-groovy ListCloudNodes.groovy --cloud-type aws
-```
+## Dukumentiyada
 
-##### Hawlaha Noodhadhka
+Dukumentiyada faahfaahsan waxay ku qoran yihiin Ingiriisi.
 
-```bash
-# Start all offline slave nodes
-groovy StartOfflineSlaveNodes.groovy --all
-
-# Start a specific offline slave node
-groovy StartOfflineSlaveNodes.groovy my-slave-node
-```
-
-#### Maamulka Bixiyeyaasha Daruurta
-
-##### Maamulka AWS
-
-```bash
-# List EC2 instances used as Jenkins agents
-groovy ManageEC2Agents.groovy --list
-
-# Provision a new EC2 instance from template
-groovy ManageEC2Agents.groovy --provision --template "my-ec2-template"
-
-# Terminate an EC2 instance
-groovy ManageEC2Agents.groovy --terminate --instance-id i-1234567890abcdef0
-```
-
-##### Maamulka Azure
-
-```bash
-# List Azure VMs used as Jenkins agents
-groovy ManageAzureVMAgents.groovy --list
-
-# Provision a new Azure VM from template
-groovy ManageAzureVMAgents.groovy --provision --template "my-azure-template"
-
-# Clean up an Azure VM
-groovy ManageAzureVMAgents.groovy --cleanup --node-name azure-agent-01
-```
-
-##### Maamulka Kubernetes
-
-```bash
-# List Kubernetes pods used as Jenkins agents
-groovy ManageKubernetesAgents.groovy --list
-
-# Provision a new Kubernetes pod from template
-groovy ManageKubernetesAgents.groovy --provision --template "my-k8s-template"
-
-# Delete a Kubernetes pod
-groovy ManageKubernetesAgents.groovy --delete --pod-name k8s-agent-xyz123
-```
-
-#### Maamulka Dhacdooyinka Jenkins
-
-##### Caafimaadka iyo Amniga
-
-```bash
-# Perform a Jenkins instance health check
-groovy JenkinsInstanceHealthCheck.groovy
-
-# Audit Jenkins security settings
-groovy AuditJenkinsSecurity.groovy --detailed
-
-# Scan for security vulnerabilities
-groovy SecurityVulnerabilityScan.groovy --critical-only
-```
-
-##### Maamulka Habaynta
-
-```bash
-# Backup Jenkins configuration
-groovy BackupJenkinsConfig.groovy --output jenkins-backup.tar.gz
-
-# Optimize agent resources
-groovy OptimizeAgentResources.groovy --reclaim-idle
-
-# Optimize job scheduling
-groovy OptimizeJobScheduling.groovy --balance-load
-```
-
-### API-ga Barnaamijka
-
-Maktabaddu waxay sidoo kale bixisaa API barnaamij oo aad ku isticmaali karto qoraalladaada Groovy:
-
-#### Maamulka Shaqooyinka
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.jobs.JobCleaner
-import com.github.thomasvincent.jenkinsscripts.jobs.JobTemplate
-import jenkins.model.Jenkins
-
-// Clean build history for a job
-def jenkins = Jenkins.get()
-def cleaner = new JobCleaner(jenkins, "my-job", true, 100)
-cleaner.clean()
-
-// Create a job from a template
-def template = new JobTemplate(
-    jenkins: jenkins,
-    templateJobName: "template-job",
-    parameters: [
-        'PROJECT_NAME': 'frontend-app',
-        'GIT_URL': 'https://github.com/myorg/frontend-app.git'
-    ]
-)
-template.applyTemplate("new-job")
-```
-
-#### Maamulka Daruurta
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.cloud.AWSNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.AzureNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.KubernetesNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.OracleCloudNodeManager
-import jenkins.model.Jenkins
-
-// Manage EC2 instances
-def awsManager = new AWSNodeManager(Jenkins.get())
-def templates = awsManager.getEC2Templates()
-def nodes = awsManager.getEC2Nodes()
-awsManager.provisionNewInstance("my-ec2-template")
-
-// Manage Azure VMs
-def azureManager = new AzureNodeManager(Jenkins.get())
-def azureNodes = azureManager.getAzureNodesInfo()
-azureManager.provisionNewVM("my-azure-template")
-
-// Manage Kubernetes agents
-def k8sManager = new KubernetesNodeManager(Jenkins.get())
-def k8sNodes = k8sManager.getKubernetesNodes()
-k8sManager.provisionNewPod("my-k8s-template")
-
-// Manage Oracle Cloud instances
-def ociManager = new OracleCloudNodeManager(Jenkins.get())
-def ociNodes = ociManager.getOCIComputeInstances()
-ociManager.provisionNewInstance("my-oci-template")
-
-```
-
-## Horumarinta
-
-### Dhisidda Mashruuca
-
-```bash
-./gradlew build
-```
-
-### Socodsiinta Tijaabooyinka
-
-```bash
-# Run unit tests
-./gradlew test
-
-# Run all tests
-./gradlew check
-```
-
-> **Fiiro gaar ah**: Waxaa jirta cillad la yaqaan oo la xiriirta ku-tiirsanaanta asalka ah ee JFFI (jffi-1.2.17-native.jar) taas oo keeni karta fashil tijaabo. Haddii aad tan la kulanto, waxaad ka boodi kartaa tijaabooyinka adigoo adeegsanaya:
->
-> ```bash
-> ./gradlew build -x test
-> ```
->
-> Tijaabooyinka GitHub Actions hadda waxaa loo habeeyey inay ka boodaan tijaabooyinka dhibaatada leh.
-
-#### Deegaanka Tijaabada ee Docker
-
-[`java25`](../../../Dockerfile.test) → `eclipse-temurin:25-jdk`
-
-[`java21`](../../../Dockerfile.test) → `eclipse-temurin:21-jdk`
-
-```sh
-docker compose -f docker-compose.test.yml run --rm java25
-docker compose -f docker-compose.test.yml run --rm java21
-```
-
-### Tayada Koodhka
-
-Mashruucani wuxuu adeegsadaa CodeNarc hubinta tayada koodhka Groovy:
-
-```bash
-./gradlew codenarcMain codenarcTest
-```
-
-## Isku-dhafka Daruurta ee La Heli Karo
-
-Maktabaddu waxay taageertaa bixiyeyaasha daruurta ee soo socda:
-
-- **AWS EC2**: Maamul dhacdooyinka EC2 iyagoo ah wakiillo Jenkins
-- **Azure VMs**: Maamul mashiinnada dalwaddii (virtual machines) ee Azure iyagoo ah wakiillo Jenkins
-- **Kubernetes**: Maamul pod-yada Kubernetes iyagoo ah wakiillo Jenkins
-- **Oracle Cloud**: Maamul dhacdooyinka Oracle Cloud Infrastructure (OCI) iyagoo ah wakiillo Jenkins
-
-## Sifooyinka Soo Socda
-
-- **Isku-dhafka Google Cloud**: Ku maamul wakiillada Jenkins ee Google Cloud Platform
-- **Taageerada AWS ECS/Fargate**: Taageero loogu talagalay wakiillada ku salaysan koonteenarrada ee AWS
-- **Maamulka Jenkins Badan (Multi-Jenkins)**: Qalab la horumariyay oo lagu maamulo dhacdooyin badan oo Jenkins ah
-- **U-raridda Daruur-ka-Daruur**: Qalab lagu raro wakiillada inta u dhaxaysa bixiyeyaasha daruurta
+- [Dhammaan tallaabooyinka Pipeline](../../../README.md#shared-library-pipeline-steps-vars)
+- [Scripts-ka console](../../../docs/scripts.md)
+- [Hagaha silsiladda sahayda](../../../docs/supply-chain.md)
+- [Dhisid iyo tijaabin](../../../docs/testing.md)
+- [Hagaha cusboonaysiinta](../../../docs/upgrading.md)
+- [Diiwaanka isbeddellada](../../../CHANGELOG.md)
 
 ## Ka Qaybqaadashada
 
