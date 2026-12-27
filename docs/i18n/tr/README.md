@@ -22,339 +22,84 @@
 [![License](https://img.shields.io/badge/license-MIT-blue)](../../../LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/somethingwithproof/jenkins-script-library/badge)](https://scorecard.dev/viewer/?uri=github.com/somethingwithproof/jenkins-script-library)
 
-Jenkins ortamlarındaki çeşitli işlemleri otomatikleştirmek ve kolaylaştırmak için tasarlanmış Groovy yardımcı programları ve betiklerinden oluşan bir koleksiyon. Bu kütüphane Jenkins uyumlu uygulamaları izler ve birim ile entegrasyon testlerini içerir. Modern ortamlar için Jenkins otomasyonunu destekler.
+**Jenkins'i bir Script Console kod parçacığı yığını gibi değil, bir ürün gibi çalıştırın.** Controller'ınızı denetleyin, ne derlediğinizi kayda geçirin, temel yapılandırmasını yedekleyin ve spot kapasiteyi işe koşun; hepsi doğrudan bir `Jenkinsfile` içinden.
 
-## Özellikler
+`jenkins-script-library`, Jenkins yöneticilerine ve platform mühendislerine AWS, Azure, Google Cloud, Kubernetes ve Oracle Cloud'u kapsayan, çağrılmaya hazır 18 Pipeline adımı ve 25'ten fazla konsol betiği sunar. Derlenecek bir şey yok: güncel bir Jenkins LTS'i bu depoya yönlendirin ve adımları çağırmaya başlayın.
 
-- **İş Yönetimi**: Jenkins işlerini etkinleştirin/devre dışı bırakın, temizleyin, taşıyın ve şablonlaştırın
-- **Bulut Entegrasyonu**: AWS, Azure ve Kubernetes üzerindeki Jenkins aracılarını yönetin
-- **Güvenlik**: Jenkins örneklerini denetleyin ve güvenliğini sağlayın
-- **Performans Optimizasyonu**: Jenkins performansını izleyin ve iyileştirin
-- **Yapılandırma Yönetimi**: Jenkins yapılandırmalarını yedekleyin ve geri yükleyin
-- **Pipeline Oluşturma**: Yeniden kullanılabilir şablonlardan Jenkins pipeline'ları oluşturun
+## 2027'ye hazır
 
-## Proje Yapısı
+Jenkins [Java 21 desteğini Eylül 2027'de sonlandırıyor](https://www.jenkins.io/doc/book/platform-information/support-policy-java/) ve [Helm 3 için 10 Şubat 2027'den sonra sürüm yayımlanmayacak](https://helm.sh/blog/helm-v3-end-of-life). İkisinin de önüne geçin:
 
-Proje standart Groovy proje yapısını izler:
+- **Eski Java sürümlerini bir yükseltmeyi bozmadan önce bulun.** `auditJavaRuntimes`, controller'ı ve bağlı her agent'ı Jenkins destek politikasına göre kontrol eder.
+- **Controller'ınızın tam olarak ne çalıştırdığını bilin.** `controllerSbom`, Jenkins core'un ve her plugin'in CycloneDX envanterini, bu sürümler için yayımlanmış güvenlik duyurularıyla birlikte yazar.
+- **Artifact'lerinizin nereden geldiğini gösterin.** `buildProvenance`, arşivlenmiş artifact'lerin hash'ini controller üzerinde hesaplar ve imzalamanıza hazır, imzasız SLSA v1 provenance yazar.
+- **Helm 4'e geçin.** `helmDeploy.setup()` onu build agent'ına kurar; geçiş sırasında yine de bir 3.x sürümü belirtebilirsiniz.
 
-```text
-jenkins-script-library/
-├── src/
-│   ├── main/groovy/            # Main source code
-│   │   └── com/github/thomasvincent/jenkinsscripts/
-│   │       ├── cloud/          # Cloud provider integrations
-│   │       ├── config/         # Configuration management
-│   │       ├── helm/           # Helm management
-│   │       ├── jobs/           # Job management
-│   │       ├── nodes/          # Node management
-│   │       ├── scripts/        # Command-line script entry points
-│   │       ├── security/       # Security utilities
-│   │       └── util/           # Common utilities
-│   └── test/groovy/            # Unit tests
-├── build.gradle                # Gradle build configuration
-├── config/                     # Configuration files
-│   └── codenarc/               # CodeNarc rules for code quality
-├── gradle/wrapper/            # Gradle wrapper files
-├── gradlew                     # Gradle wrapper script
-├── LICENSE                     # MIT License
-├── README.md                   # This file
-└── SECURITY.md                 # Security policy
-```
+## Hızlı başlangıç
 
-## Kurulum
-
-Bu kütüphane iki şekilde kullanılabilir:
-
-1. **Gradle/Maven projenizde bir bağımlılık olarak**:
-
-   ```groovy
-   // In your build.gradle
-   dependencies {
-       implementation 'com.github.thomasvincent:jenkins-script-library:1.0.0'
-   }
-   ```
-
-2. **Doğrudan Jenkins içinde çalıştırılacak bağımsız betikler olarak**:
-
-   `src/com/github/thomasvincent/jenkinsscripts/scripts/` dizinindeki betikler doğrudan Jenkins Script Console üzerinden veya Jenkins CLI aracılığıyla çalıştırılabilir.
-
-## Kullanım
-
-### Komut Satırı Betikleri
-
-Tüm komut satırı betikleri kullanım bilgilerini görüntülemek için `--help` seçeneğini destekler.
-
-#### İş Yönetimi
-
-##### İş Temizleme
-
-```bash
-# Clean build history for a job with limit of 50 builds and reset build number
-groovy CleanBuildHistory.groovy --limit 50 --reset my-jenkins-job
-```
-
-##### İş Etkinleştirme/Devre Dışı Bırakma
-
-```bash
-# Disable a specific job
-groovy DisableJobs.groovy my-jenkins-job
-
-# Disable all buildable jobs
-groovy DisableJobs.groovy --all
-
-# Enable a specific job
-groovy EnableJobs.groovy my-jenkins-job
-```
-
-##### İş Taşıma
-
-Uzak bir denetleyiciye geçiş yapılamaz.
-
-##### İş Şablonlama
-
-```bash
-# Create a job from a template
-groovy CreateJobFromTemplate.groovy --template-job template-job --target-job new-job --params-file params.json
-```
-
-##### Pipeline Oluşturma
+1. **Manage Jenkins > System > Global Trusted Pipeline Libraries** bölümünde, Git URL'si `https://github.com/somethingwithproof/jenkins-script-library.git` ve varsayılan sürümü `main` olan `jenkins-script-library` adlı bir kütüphane ekleyin.
+2. Bu Pipeline'ı çalıştırın. Size ilk sağlık raporunuzu verir ve hiçbir controller ayarını değiştirmez.
 
 ```groovy
-// Generate a Jenkinsfile from template
-generatePipeline(
-    template: 'templates/basic-pipeline.jenkinsfile',
-    parameters: [project: 'my-app'],
-    destination: 'Jenkinsfile'
-)
+@Library('jenkins-script-library') _
+
+pipeline {
+    agent any
+    stages {
+        stage('Controller health') {
+            steps {
+                script {
+                    def java = auditJavaRuntimes(warnDays: 180)
+                    java.runtimes.each { echo "${it.node}: Java ${it.version} is ${it.status}" }
+
+                    def sbom = controllerSbom()
+                    echo "${sbom.components} plugins, published advisories: ${sbom.vulnerabilities}"
+                    if (!sbom.warningsAvailable) {
+                        echo 'No update site data yet, so advisories may be missing'
+                    }
+                }
+            }
+        }
+    }
+}
 ```
 
-##### İş Analizi
+Build, envanterin tamamını `jenkins-controller.cdx.json` olarak arşivler.
 
-```bash
-# Analyze job health
-groovy AnalyzeJobHealth.groovy --job my-jenkins-job
+> [!IMPORTANT]
+> Şimdilik `main` dalını veya bir commit SHA'sını kullanın. `v1.0.0` etiketinde 18 adımın yalnızca 7'si var ve 2027 özelliklerinin hiçbiri yok.
 
-# Analyze pipeline performance
-groovy AnalyzePipelinePerformance.groovy --job my-pipeline-job --builds 10
+## Neler yapabilirsiniz
 
-# Audit job configurations
-groovy AuditJobConfigurations.groovy --pattern "*.xml" --output audit-report.json
-```
+- **Controller'ı sıkıca koruyun**: güvenlik denetimleri, bir manifeste karşı plugin sapması kontrolleri ve Jenkins'in kendi güvenlik duyurularına dayanan zafiyet taramaları.
+- **Güvenle kurtarın**: temel ayarların, kimlik bilgilerinin, kullanıcıların, işlerin, düğümlerin ve plugin'lerin yedekleri, önizlemeli seçmeli geri yükleme ve geri yüklemenin değiştirdiği her dosyanın kopyası.
+- **Bulut harcamasını kısın**: maliyet tahminleri, bütçeler ve dağılımlar; ayrıca kesintiye uğrayabilir kapasite istemek için `provisionSpot` ve build'leri yalnızca kesintiye uğrayabilir olduğu doğrulanmış agent'larda çalıştırmak için `withSpotAgent`.
+- **İş kalabalığını dizginleyin**: şablonlardan iş oluşturun; bu işleri kopyalayın, arşivleyin, denetleyin ve devre dışı bırakın; döngüsel bağımlılıkları bulun.
+- **Pipeline'ları hızlandırın**: aşama süreleri, darboğazlar, eğilimler ve anormallikler, ayrıca kaydettiğiniz süreler için Prometheus çıktısı.
+- **Helm ile yayına alın**: chart'ları doğrulanmış ve shell için kaçışlanmış argümanlarla lint edin ve dağıtın.
+- **Agent'ları geri getirin**: çevrimdışı agent'ları yeniden bağlayabilen, arka plan iş parçacığı kullanmayan tek geçişli sağlık kontrolleri.
 
-#### Düğüm Yönetimi
+### Bilinen sınırlamalar
 
-##### Düğümleri Listeleme
+- **Kimlik bilgileri**: yaş takibi, kullanım tespiti ve rotasyon henüz geliştirilmedi. `rotate`, `unused` ve `compliance` hata vererek durur. Yalnızca genel (global) alandaki sistem kimlik bilgileri listelenir; klasör kimlik bilgileri ve diğer alanlar dahil edilmez.
+- **Maliyetler**: rakamlar AWS, Azure, Google Cloud ve Kubernetes için yerleşik fiyatlardan çıkarılan kaba tahminlerdir. Optimizer değişiklikleri planlar ama uygulamaz.
+- **Yedekler**: build geçmişi ve çoğu plugin'in genel ayarları dahil değildir. Varsayılan bir yedekle kimlik bilgilerinizin şifresi çözülebilir; bu yüzden onu bir parola gibi koruyun. Önizleme istemediğiniz sürece geri yükleme hemen yazar.
+- **Helm**: hassas değerleri bir values dosyasıyla verin. `setValues`, komutun parçası olarak build log'unda görünür. Dry run, Helm hook olarak tanımlanan Secret'ları build log'una eksiksiz yazdırır.
 
-```bash
-# List all slave nodes
-groovy ListSlaveNodes.groovy --all
+## Gerçek bir Jenkins üzerinde test edildi
 
-# List a specific slave node with detailed information
-groovy ListSlaveNodes.groovy my-slave-node
+Jenkins, paylaşımlı kütüphaneleri kendi Groovy 2.4 sürümüyle çalıştırır; bu yüzden bir build'de derlenen kod controller üzerinde yine de hata verebilir. Bu nedenle `main` dalına açılan her pull request, Java 25 üzerindeki canlı bir Jenkins controller'ında çalıştırılır; birim testleri ise Java 21 ve 25 üzerinde koşar.
 
-# List cloud-based nodes
-groovy ListCloudNodes.groovy --cloud-type aws
-```
+## Belgeler
 
-##### Düğüm İşlemleri
+Ayrıntılı belgeler İngilizcedir.
 
-```bash
-# Start all offline slave nodes
-groovy StartOfflineSlaveNodes.groovy --all
-
-# Start a specific offline slave node
-groovy StartOfflineSlaveNodes.groovy my-slave-node
-```
-
-#### Bulut Sağlayıcı Yönetimi
-
-##### AWS Yönetimi
-
-```bash
-# List EC2 instances used as Jenkins agents
-groovy ManageEC2Agents.groovy --list
-
-# Provision a new EC2 instance from template
-groovy ManageEC2Agents.groovy --provision --template "my-ec2-template"
-
-# Terminate an EC2 instance
-groovy ManageEC2Agents.groovy --terminate --instance-id i-1234567890abcdef0
-```
-
-##### Azure Yönetimi
-
-```bash
-# List Azure VMs used as Jenkins agents
-groovy ManageAzureVMAgents.groovy --list
-
-# Provision a new Azure VM from template
-groovy ManageAzureVMAgents.groovy --provision --template "my-azure-template"
-
-# Clean up an Azure VM
-groovy ManageAzureVMAgents.groovy --cleanup --node-name azure-agent-01
-```
-
-##### Kubernetes Yönetimi
-
-```bash
-# List Kubernetes pods used as Jenkins agents
-groovy ManageKubernetesAgents.groovy --list
-
-# Provision a new Kubernetes pod from template
-groovy ManageKubernetesAgents.groovy --provision --template "my-k8s-template"
-
-# Delete a Kubernetes pod
-groovy ManageKubernetesAgents.groovy --delete --pod-name k8s-agent-xyz123
-```
-
-#### Jenkins Örneği Yönetimi
-
-##### Sağlık ve Güvenlik
-
-```bash
-# Perform a Jenkins instance health check
-groovy JenkinsInstanceHealthCheck.groovy
-
-# Audit Jenkins security settings
-groovy AuditJenkinsSecurity.groovy --detailed
-
-# Scan for security vulnerabilities
-groovy SecurityVulnerabilityScan.groovy --critical-only
-```
-
-##### Yapılandırma Yönetimi
-
-```bash
-# Backup Jenkins configuration
-groovy BackupJenkinsConfig.groovy --output jenkins-backup.tar.gz
-
-# Optimize agent resources
-groovy OptimizeAgentResources.groovy --reclaim-idle
-
-# Optimize job scheduling
-groovy OptimizeJobScheduling.groovy --balance-load
-```
-
-### Programatik API
-
-Kütüphane ayrıca kendi Groovy betiklerinizde kullanmanız için programatik bir API sunar:
-
-#### İş Yönetimi
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.jobs.JobCleaner
-import com.github.thomasvincent.jenkinsscripts.jobs.JobTemplate
-import jenkins.model.Jenkins
-
-// Clean build history for a job
-def jenkins = Jenkins.get()
-def cleaner = new JobCleaner(jenkins, "my-job", true, 100)
-cleaner.clean()
-
-// Create a job from a template
-def template = new JobTemplate(
-    jenkins: jenkins,
-    templateJobName: "template-job",
-    parameters: [
-        'PROJECT_NAME': 'frontend-app',
-        'GIT_URL': 'https://github.com/myorg/frontend-app.git'
-    ]
-)
-template.applyTemplate("new-job")
-```
-
-#### Bulut Yönetimi
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.cloud.AWSNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.AzureNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.KubernetesNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.OracleCloudNodeManager
-import jenkins.model.Jenkins
-
-// Manage EC2 instances
-def awsManager = new AWSNodeManager(Jenkins.get())
-def templates = awsManager.getEC2Templates()
-def nodes = awsManager.getEC2Nodes()
-awsManager.provisionNewInstance("my-ec2-template")
-
-// Manage Azure VMs
-def azureManager = new AzureNodeManager(Jenkins.get())
-def azureNodes = azureManager.getAzureNodesInfo()
-azureManager.provisionNewVM("my-azure-template")
-
-// Manage Kubernetes agents
-def k8sManager = new KubernetesNodeManager(Jenkins.get())
-def k8sNodes = k8sManager.getKubernetesNodes()
-k8sManager.provisionNewPod("my-k8s-template")
-
-// Manage Oracle Cloud instances
-def ociManager = new OracleCloudNodeManager(Jenkins.get())
-def ociNodes = ociManager.getOCIComputeInstances()
-ociManager.provisionNewInstance("my-oci-template")
-
-```
-
-## Geliştirme
-
-### Projeyi Derleme
-
-```bash
-./gradlew build
-```
-
-### Testleri Çalıştırma
-
-```bash
-# Run unit tests
-./gradlew test
-
-# Run all tests
-./gradlew check
-```
-
-> **Not**: Test hatalarına neden olabilecek JFFI yerel bağımlılığı (jffi-1.2.17-native.jar) ile ilgili bilinen bir sorun vardır. Bununla karşılaşırsanız testleri şu şekilde atlayabilirsiniz:
->
-> ```bash
-> ./gradlew build -x test
-> ```
->
-> GitHub Actions testleri şu anda sorunlu testleri atlayacak şekilde yapılandırılmıştır.
-
-#### Docker Test Ortamı
-
-[`java25`](../../../Dockerfile.test) → `eclipse-temurin:25-jdk`
-
-[`java21`](../../../Dockerfile.test) → `eclipse-temurin:21-jdk`
-
-```sh
-docker compose -f docker-compose.test.yml run --rm java25
-docker compose -f docker-compose.test.yml run --rm java21
-```
-
-### Kod Kalitesi
-
-Bu proje, Groovy kod kalitesi kontrolleri için CodeNarc kullanır:
-
-```bash
-./gradlew codenarcMain codenarcTest
-```
-
-## Mevcut Bulut Entegrasyonları
-
-Kütüphane aşağıdaki bulut sağlayıcılarını destekler:
-
-- **AWS EC2**: EC2 örneklerini Jenkins aracıları olarak yönetin
-- **Azure VM'ler**: Azure sanal makinelerini Jenkins aracıları olarak yönetin
-- **Kubernetes**: Kubernetes pod'larını Jenkins aracıları olarak yönetin
-- **Oracle Cloud**: Oracle Cloud Infrastructure (OCI) örneklerini Jenkins aracıları olarak yönetin
-
-## Planlanan Özellikler
-
-- **Google Cloud Entegrasyonu**: Google Cloud Platform üzerindeki Jenkins aracılarını yönetin
-- **AWS ECS/Fargate Desteği**: AWS'de kapsayıcı tabanlı aracılar için destek
-- **Çoklu Jenkins Yönetimi**: Birden fazla Jenkins örneğini yönetmek için gelişmiş araçlar
-- **Bulutlar Arası Geçiş**: Aracıları bulut sağlayıcıları arasında taşımak için araçlar
+- [Tüm Pipeline adımları](../../../README.md#shared-library-pipeline-steps-vars)
+- [Konsol betikleri](../../../docs/scripts.md)
+- [Tedarik zinciri rehberi](../../../docs/supply-chain.md)
+- [Derleme ve test](../../../docs/testing.md)
+- [Yükseltme rehberi](../../../docs/upgrading.md)
+- [Değişiklik günlüğü](../../../CHANGELOG.md)
 
 ## Katkıda Bulunma
 

@@ -22,339 +22,84 @@
 [![License](https://img.shields.io/badge/license-MIT-blue)](../../../LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/somethingwithproof/jenkins-script-library/badge)](https://scorecard.dev/viewer/?uri=github.com/somethingwithproof/jenkins-script-library)
 
-Một bộ sưu tập các tiện ích và kịch bản Groovy được thiết kế để tự động hóa và hỗ trợ nhiều tác vụ vận hành khác nhau trong môi trường Jenkins. Thư viện này tuân theo các thực hành tương thích với Jenkins, đồng thời bao gồm cả kiểm thử đơn vị và kiểm thử tích hợp. Hỗ trợ tự động hóa Jenkins cho các môi trường hiện đại.
+**Vận hành Jenkins như một sản phẩm, đừng như một đống đoạn mã Script Console.** Kiểm tra controller, ghi lại những gì bạn đã build, sao lưu cấu hình cốt lõi và tận dụng tài nguyên spot, tất cả ngay từ một `Jenkinsfile`.
 
-## Tính năng
+`jenkins-script-library` mang đến cho quản trị viên Jenkins và kỹ sư nền tảng 18 bước Pipeline sẵn sàng để gọi và hơn 25 script console, hỗ trợ AWS, Azure, Google Cloud, Kubernetes và Oracle Cloud. Không cần biên dịch gì cả: chỉ cần trỏ một bản Jenkins LTS hiện hành tới kho mã này và bắt đầu gọi các bước.
 
-- **Quản lý Job**: Bật/tắt, dọn dẹp, di chuyển và tạo mẫu cho các job Jenkins
-- **Tích hợp đám mây**: Quản lý các agent Jenkins trên AWS, Azure và Kubernetes
-- **Bảo mật**: Kiểm tra và tăng cường bảo mật cho các phiên bản Jenkins
-- **Tối ưu hiệu năng**: Giám sát và cải thiện hiệu năng Jenkins
-- **Quản lý cấu hình**: Sao lưu và khôi phục cấu hình Jenkins
-- **Tạo Pipeline**: Khởi tạo các pipeline Jenkins từ các mẫu có thể tái sử dụng
+## Sẵn sàng cho năm 2027
 
-## Cấu trúc dự án
+Jenkins [ngừng hỗ trợ Java 21 vào tháng 9 năm 2027](https://www.jenkins.io/doc/book/platform-information/support-policy-java/), còn [Helm 3 không có bản phát hành nào sau ngày 10 tháng 2 năm 2027](https://helm.sh/blog/helm-v3-end-of-life). Hãy đi trước cả hai:
 
-Dự án tuân theo cấu trúc tiêu chuẩn của dự án Groovy:
+- **Tìm ra Java lỗi thời trước khi nó làm hỏng việc nâng cấp.** `auditJavaRuntimes` đối chiếu controller và mọi agent đang kết nối với chính sách hỗ trợ của Jenkins.
+- **Biết chính xác controller của bạn đang chạy gì.** `controllerSbom` ghi ra bản kiểm kê CycloneDX gồm lõi Jenkins và mọi plugin, kèm các khuyến cáo bảo mật đã công bố cho những phiên bản đó.
+- **Chứng minh artifact của bạn đến từ đâu.** `buildProvenance` băm các artifact đã lưu trữ ngay trên controller và ghi ra provenance SLSA v1 chưa ký, sẵn sàng để bạn ký.
+- **Chuyển sang Helm 4.** `helmDeploy.setup()` cài đặt nó trên build agent, và bạn vẫn có thể chỉ định phiên bản 3.x trong khi di chuyển.
 
-```text
-jenkins-script-library/
-├── src/
-│   ├── main/groovy/            # Main source code
-│   │   └── com/github/thomasvincent/jenkinsscripts/
-│   │       ├── cloud/          # Cloud provider integrations
-│   │       ├── config/         # Configuration management
-│   │       ├── helm/           # Helm management
-│   │       ├── jobs/           # Job management
-│   │       ├── nodes/          # Node management
-│   │       ├── scripts/        # Command-line script entry points
-│   │       ├── security/       # Security utilities
-│   │       └── util/           # Common utilities
-│   └── test/groovy/            # Unit tests
-├── build.gradle                # Gradle build configuration
-├── config/                     # Configuration files
-│   └── codenarc/               # CodeNarc rules for code quality
-├── gradle/wrapper/            # Gradle wrapper files
-├── gradlew                     # Gradle wrapper script
-├── LICENSE                     # MIT License
-├── README.md                   # This file
-└── SECURITY.md                 # Security policy
-```
+## Bắt đầu nhanh
 
-## Cài đặt
-
-Thư viện này có thể được sử dụng theo hai cách:
-
-1. **Là một thành phần phụ thuộc trong dự án Gradle/Maven của bạn**:
-
-   ```groovy
-   // In your build.gradle
-   dependencies {
-       implementation 'com.github.thomasvincent:jenkins-script-library:1.0.0'
-   }
-   ```
-
-2. **Dưới dạng các kịch bản riêng lẻ để chạy trực tiếp trong Jenkins**:
-
-   Các kịch bản trong `src/com/github/thomasvincent/jenkinsscripts/scripts/` có thể được thực thi trực tiếp trong Jenkins Script Console hoặc thông qua Jenkins CLI.
-
-## Hướng dẫn sử dụng
-
-### Kịch bản dòng lệnh
-
-Tất cả các kịch bản dòng lệnh đều hỗ trợ tùy chọn `--help` để hiển thị thông tin hướng dẫn sử dụng.
-
-#### Quản lý Job
-
-##### Dọn dẹp Job
-
-```bash
-# Clean build history for a job with limit of 50 builds and reset build number
-groovy CleanBuildHistory.groovy --limit 50 --reset my-jenkins-job
-```
-
-##### Bật/Tắt Job
-
-```bash
-# Disable a specific job
-groovy DisableJobs.groovy my-jenkins-job
-
-# Disable all buildable jobs
-groovy DisableJobs.groovy --all
-
-# Enable a specific job
-groovy EnableJobs.groovy my-jenkins-job
-```
-
-##### Di chuyển Job
-
-Chưa hỗ trợ di chuyển sang bộ điều khiển từ xa.
-
-##### Tạo mẫu Job
-
-```bash
-# Create a job from a template
-groovy CreateJobFromTemplate.groovy --template-job template-job --target-job new-job --params-file params.json
-```
-
-##### Tạo Pipeline
+1. Trong **Manage Jenkins > System > Global Trusted Pipeline Libraries**, thêm một thư viện tên `jenkins-script-library` với Git URL `https://github.com/somethingwithproof/jenkins-script-library.git` và phiên bản mặc định `main`.
+2. Chạy Pipeline sau. Bạn sẽ có báo cáo tình trạng đầu tiên mà không thay đổi bất kỳ thiết lập nào của controller.
 
 ```groovy
-// Generate a Jenkinsfile from template
-generatePipeline(
-    template: 'templates/basic-pipeline.jenkinsfile',
-    parameters: [project: 'my-app'],
-    destination: 'Jenkinsfile'
-)
+@Library('jenkins-script-library') _
+
+pipeline {
+    agent any
+    stages {
+        stage('Controller health') {
+            steps {
+                script {
+                    def java = auditJavaRuntimes(warnDays: 180)
+                    java.runtimes.each { echo "${it.node}: Java ${it.version} is ${it.status}" }
+
+                    def sbom = controllerSbom()
+                    echo "${sbom.components} plugins, published advisories: ${sbom.vulnerabilities}"
+                    if (!sbom.warningsAvailable) {
+                        echo 'No update site data yet, so advisories may be missing'
+                    }
+                }
+            }
+        }
+    }
+}
 ```
 
-##### Phân tích Job
+Bản build lưu trữ toàn bộ bản kiểm kê dưới tên `jenkins-controller.cdx.json`.
 
-```bash
-# Analyze job health
-groovy AnalyzeJobHealth.groovy --job my-jenkins-job
+> [!IMPORTANT]
+> Hiện tại hãy dùng `main` hoặc một commit SHA. Thẻ `v1.0.0` chỉ có 7 trong số 18 bước và không có tính năng 2027 nào.
 
-# Analyze pipeline performance
-groovy AnalyzePipelinePerformance.groovy --job my-pipeline-job --builds 10
+## Bạn có thể làm gì
 
-# Audit job configurations
-groovy AuditJobConfigurations.groovy --pattern "*.xml" --output audit-report.json
-```
+- **Khóa chặt controller**: kiểm tra bảo mật, kiểm tra sai lệch plugin so với manifest và quét lỗ hổng dựa trên khuyến cáo của chính Jenkins.
+- **Khôi phục đầy tự tin**: sao lưu thiết lập cốt lõi, thông tin xác thực, người dùng, job, node và plugin, khôi phục chọn lọc có xem trước, và giữ bản sao của mọi tệp bị thay thế khi khôi phục.
+- **Cắt giảm chi phí đám mây**: ước tính chi phí, ngân sách và phân bổ, cùng với `provisionSpot` để yêu cầu tài nguyên có thể bị gián đoạn và `withSpotAgent` để chỉ chạy build trên các agent đã được xác minh là có thể bị gián đoạn.
+- **Dẹp loạn job**: tạo job từ mẫu, sao chép, lưu trữ, kiểm tra và vô hiệu hóa chúng, đồng thời tìm ra các phụ thuộc vòng.
+- **Tăng tốc pipeline**: thời gian từng stage, điểm nghẽn, xu hướng và bất thường, cùng đầu ra Prometheus cho các số đo thời gian bạn ghi lại.
+- **Phát hành với Helm**: lint và triển khai chart với các đối số đã được kiểm tra hợp lệ và escape cho shell.
+- **Đưa agent trở lại**: kiểm tra tình trạng một lượt, có thể kết nối lại các agent ngoại tuyến, không dùng luồng chạy nền.
 
-#### Quản lý Node
+### Hạn chế đã biết
 
-##### Liệt kê Node
+- **Thông tin xác thực**: theo dõi thời gian tồn tại, phát hiện việc sử dụng và xoay vòng chưa được triển khai. `rotate`, `unused` và `compliance` dừng lại và báo lỗi. Chỉ thông tin xác thực hệ thống trong miền toàn cục (global domain) được liệt kê; thông tin xác thực của thư mục và các miền khác không được đưa vào.
+- **Chi phí**: các con số chỉ là ước tính sơ bộ từ bảng giá tích hợp sẵn cho AWS, Azure, Google Cloud và Kubernetes. Trình tối ưu lập kế hoạch thay đổi nhưng không áp dụng chúng.
+- **Sao lưu**: không bao gồm lịch sử build và thiết lập toàn cục của hầu hết plugin. Bản sao lưu mặc định có thể dùng để giải mã thông tin xác thực của bạn, vì vậy hãy bảo vệ nó như mật khẩu. Thao tác khôi phục ghi ngay lập tức trừ khi bạn yêu cầu xem trước.
+- **Helm**: hãy truyền giá trị nhạy cảm qua tệp values. `setValues` xuất hiện trong log build như một phần của lệnh. Chạy thử (dry run) in đầy đủ các Secret được định nghĩa là Helm hook vào log build.
 
-```bash
-# List all slave nodes
-groovy ListSlaveNodes.groovy --all
+## Được kiểm thử trên Jenkins thật
 
-# List a specific slave node with detailed information
-groovy ListSlaveNodes.groovy my-slave-node
+Jenkins chạy thư viện dùng chung bằng Groovy 2.4 của riêng nó, nên mã biên dịch được khi build vẫn có thể lỗi trên controller. Vì vậy, mọi pull request vào `main` đều được chạy trên một Jenkins controller thật chạy Java 25, cùng kiểm thử đơn vị trên Java 21 và 25.
 
-# List cloud-based nodes
-groovy ListCloudNodes.groovy --cloud-type aws
-```
+## Tài liệu
 
-##### Thao tác trên Node
+Tài liệu chi tiết được viết bằng tiếng Anh.
 
-```bash
-# Start all offline slave nodes
-groovy StartOfflineSlaveNodes.groovy --all
-
-# Start a specific offline slave node
-groovy StartOfflineSlaveNodes.groovy my-slave-node
-```
-
-#### Quản lý nhà cung cấp đám mây
-
-##### Quản lý AWS
-
-```bash
-# List EC2 instances used as Jenkins agents
-groovy ManageEC2Agents.groovy --list
-
-# Provision a new EC2 instance from template
-groovy ManageEC2Agents.groovy --provision --template "my-ec2-template"
-
-# Terminate an EC2 instance
-groovy ManageEC2Agents.groovy --terminate --instance-id i-1234567890abcdef0
-```
-
-##### Quản lý Azure
-
-```bash
-# List Azure VMs used as Jenkins agents
-groovy ManageAzureVMAgents.groovy --list
-
-# Provision a new Azure VM from template
-groovy ManageAzureVMAgents.groovy --provision --template "my-azure-template"
-
-# Clean up an Azure VM
-groovy ManageAzureVMAgents.groovy --cleanup --node-name azure-agent-01
-```
-
-##### Quản lý Kubernetes
-
-```bash
-# List Kubernetes pods used as Jenkins agents
-groovy ManageKubernetesAgents.groovy --list
-
-# Provision a new Kubernetes pod from template
-groovy ManageKubernetesAgents.groovy --provision --template "my-k8s-template"
-
-# Delete a Kubernetes pod
-groovy ManageKubernetesAgents.groovy --delete --pod-name k8s-agent-xyz123
-```
-
-#### Quản lý phiên bản Jenkins
-
-##### Trạng thái hoạt động và bảo mật
-
-```bash
-# Perform a Jenkins instance health check
-groovy JenkinsInstanceHealthCheck.groovy
-
-# Audit Jenkins security settings
-groovy AuditJenkinsSecurity.groovy --detailed
-
-# Scan for security vulnerabilities
-groovy SecurityVulnerabilityScan.groovy --critical-only
-```
-
-##### Quản lý cấu hình
-
-```bash
-# Backup Jenkins configuration
-groovy BackupJenkinsConfig.groovy --output jenkins-backup.tar.gz
-
-# Optimize agent resources
-groovy OptimizeAgentResources.groovy --reclaim-idle
-
-# Optimize job scheduling
-groovy OptimizeJobScheduling.groovy --balance-load
-```
-
-### API lập trình
-
-Thư viện cũng cung cấp API lập trình để sử dụng trong các kịch bản Groovy của riêng bạn:
-
-#### Quản lý Job
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.jobs.JobCleaner
-import com.github.thomasvincent.jenkinsscripts.jobs.JobTemplate
-import jenkins.model.Jenkins
-
-// Clean build history for a job
-def jenkins = Jenkins.get()
-def cleaner = new JobCleaner(jenkins, "my-job", true, 100)
-cleaner.clean()
-
-// Create a job from a template
-def template = new JobTemplate(
-    jenkins: jenkins,
-    templateJobName: "template-job",
-    parameters: [
-        'PROJECT_NAME': 'frontend-app',
-        'GIT_URL': 'https://github.com/myorg/frontend-app.git'
-    ]
-)
-template.applyTemplate("new-job")
-```
-
-#### Quản lý đám mây
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.cloud.AWSNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.AzureNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.KubernetesNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.OracleCloudNodeManager
-import jenkins.model.Jenkins
-
-// Manage EC2 instances
-def awsManager = new AWSNodeManager(Jenkins.get())
-def templates = awsManager.getEC2Templates()
-def nodes = awsManager.getEC2Nodes()
-awsManager.provisionNewInstance("my-ec2-template")
-
-// Manage Azure VMs
-def azureManager = new AzureNodeManager(Jenkins.get())
-def azureNodes = azureManager.getAzureNodesInfo()
-azureManager.provisionNewVM("my-azure-template")
-
-// Manage Kubernetes agents
-def k8sManager = new KubernetesNodeManager(Jenkins.get())
-def k8sNodes = k8sManager.getKubernetesNodes()
-k8sManager.provisionNewPod("my-k8s-template")
-
-// Manage Oracle Cloud instances
-def ociManager = new OracleCloudNodeManager(Jenkins.get())
-def ociNodes = ociManager.getOCIComputeInstances()
-ociManager.provisionNewInstance("my-oci-template")
-
-```
-
-## Phát triển
-
-### Biên dịch dự án
-
-```bash
-./gradlew build
-```
-
-### Chạy kiểm thử
-
-```bash
-# Run unit tests
-./gradlew test
-
-# Run all tests
-./gradlew check
-```
-
-> **Lưu ý**: Hiện có một lỗi đã biết với thành phần phụ thuộc native JFFI (jffi-1.2.17-native.jar) có thể gây lỗi kiểm thử. Nếu bạn gặp sự cố này, bạn có thể bỏ qua kiểm thử bằng lệnh:
->
-> ```bash
-> ./gradlew build -x test
-> ```
->
-> Các bài kiểm thử trên GitHub Actions hiện được cấu hình để bỏ qua những kiểm thử gặp lỗi này.
-
-#### Môi trường kiểm thử Docker
-
-[`java25`](../../../Dockerfile.test) → `eclipse-temurin:25-jdk`
-
-[`java21`](../../../Dockerfile.test) → `eclipse-temurin:21-jdk`
-
-```sh
-docker compose -f docker-compose.test.yml run --rm java25
-docker compose -f docker-compose.test.yml run --rm java21
-```
-
-### Chất lượng mã nguồn
-
-Dự án này sử dụng CodeNarc để kiểm tra chất lượng mã nguồn Groovy:
-
-```bash
-./gradlew codenarcMain codenarcTest
-```
-
-## Các tích hợp đám mây khả dụng
-
-Thư viện hỗ trợ các nhà cung cấp đám mây sau:
-
-- **AWS EC2**: Quản lý các phiên bản EC2 làm agent Jenkins
-- **Azure VMs**: Quản lý các máy ảo Azure làm agent Jenkins
-- **Kubernetes**: Quản lý các pod Kubernetes làm agent Jenkins
-- **Oracle Cloud**: Quản lý các phiên bản Oracle Cloud Infrastructure (OCI) làm agent Jenkins
-
-## Tính năng sắp ra mắt
-
-- **Tích hợp Google Cloud**: Quản lý các agent Jenkins trên Google Cloud Platform
-- **Hỗ trợ AWS ECS/Fargate**: Hỗ trợ các agent dựa trên container trên AWS
-- **Quản lý đa Jenkins**: Công cụ nâng cao để quản lý nhiều phiên bản Jenkins
-- **Di chuyển đa đám mây**: Công cụ di chuyển agent giữa các nhà cung cấp đám mây
+- [Tất cả các bước Pipeline](../../../README.md#shared-library-pipeline-steps-vars)
+- [Script console](../../../docs/scripts.md)
+- [Hướng dẫn chuỗi cung ứng](../../../docs/supply-chain.md)
+- [Build và kiểm thử](../../../docs/testing.md)
+- [Hướng dẫn nâng cấp](../../../docs/upgrading.md)
+- [Nhật ký thay đổi](../../../CHANGELOG.md)
 
 ## Đóng góp
 

@@ -728,7 +728,7 @@ class VarsPipelineUnitSpec extends Specification {
         thrown(IllegalStateException)
     }
 
-    def "rotateCredentials handles analyze, rotate, findUnused, checkCompliance, and unknown action"() {
+    def "rotateCredentials lists credentials and refuses unknown and unimplemented actions"() {
         given:
         def step = unit.loadScript('vars/rotateCredentials.groovy')
         Jenkins jenkins = Mockito.mock(Jenkins)
@@ -740,34 +740,33 @@ class VarsPipelineUnitSpec extends Specification {
 
         when:
         Map analysis
-        Map rotation
-        List unused
-        Map compliance
         MockedStatic<Jenkins> mocked = Mockito.mockStatic(Jenkins)
         try {
             mocked.when { Jenkins.get() }.thenReturn(jenkins)
-            analysis = step.analyze(includeUsage: false)
-            rotation = step.rotate(dryRun: true, policy: [PASSWORD: 60])
-            unused = step.findUnused(days: 30)
-            compliance = step.checkCompliance()
+            analysis = step.analyze()
         } finally {
             mocked.close()
         }
 
         then:
         analysis.summary.totalCredentials == 0
-        rotation.rotated == []
-        unused == []
-        compliance.compliant == true
         roundTripSerialize(analysis) == analysis
-        roundTripSerialize(rotation) == rotation
-        roundTripSerialize(compliance) == compliance
 
         when:
-        step.call(action: 'bogus')
+        refused.call(step)
 
         then:
-        thrown(IllegalStateException)
+        IllegalStateException e = thrown()
+        e.message.contains(expected)
+
+        where:
+        refused                                                  | expected
+        ({ it.call(action: 'bogus') })                           | 'Unknown credential action'
+        ({ it.rotate(dryRun: false) })                           | 'not implemented'
+        ({ it.rotate(dryRun: true, policy: [PASSWORD: 60]) })    | 'not implemented'
+        ({ it.findUnused(days: 30) })                            | 'not implemented'
+        ({ it.analyze(includeUsage: true) })                     | 'not implemented'
+        ({ it.checkCompliance() })                               | 'not implemented'
     }
 
     def "selfHealingAgents runs single-pass health check without background threads and returns serializable results"() {

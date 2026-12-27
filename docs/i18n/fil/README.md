@@ -22,339 +22,84 @@ Ang Ingles na [README](../../../README.md) ang opisyal na bersyon.
 [![License](https://img.shields.io/badge/license-MIT-blue)](../../../LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/somethingwithproof/jenkins-script-library/badge)](https://scorecard.dev/viewer/?uri=github.com/somethingwithproof/jenkins-script-library)
 
-Isang koleksiyon ng mga utility at script sa Groovy na idinisenyo upang i-automate at padaliin ang iba't ibang operasyon sa loob ng mga kapaligiran ng Jenkins. Sumusunod ang library na ito sa mga kasanayang tugma sa Jenkins at may kasamang mga unit at integration test. Sinusuportahan nito ang awtomasyon ng Jenkins para sa mga modernong kapaligiran.
+**Patakbuhin ang Jenkins na parang isang produkto, hindi tambak ng mga snippet sa Script Console.** I-audit ang iyong controller, itala ang na-build mo, i-backup ang core configuration nito, at pagtrabahuhin ang spot capacity, diretso mula sa isang `Jenkinsfile`.
 
-## Mga Feature
+Binibigyan ng `jenkins-script-library` ang mga Jenkins administrator at platform engineer ng 18 Pipeline step na handa nang tawagin at mahigit 25 console script, na sumasaklaw sa AWS, Azure, Google Cloud, Kubernetes at Oracle Cloud. Walang kailangang i-compile: ituro ang isang kasalukuyang Jenkins LTS sa repository na ito at simulang tawagin ang mga step.
 
-- **Pamamahala ng Job**: I-enable/i-disable, linisin, i-migrate, at gawing template ang mga job ng Jenkins
-- **Integrasyon sa Cloud**: Pamahalaan ang mga agent ng Jenkins sa AWS, Azure, at Kubernetes
-- **Seguridad**: I-audit at i-secure ang mga instance ng Jenkins
-- **Pag-optimize ng Pagganap**: Subaybayan at pagbutihin ang pagganap ng Jenkins
-- **Pamamahala ng Konfigurasyon**: I-backup at i-restore ang mga konfigurasyon ng Jenkins
-- **Pagbuo ng Pipeline**: Gumawa ng mga pipeline ng Jenkins mula sa mga magagamit muling template
+## Handa para sa 2027
 
-## Istruktura ng Proyekto
+[Tatapusin ng Jenkins ang suporta sa Java 21 sa Setyembre 2027](https://www.jenkins.io/doc/book/platform-information/support-policy-java/), at [wala nang release ang Helm 3 pagkalipas ng 10 Pebrero 2027](https://helm.sh/blog/helm-v3-end-of-life). Unahan ang dalawa:
 
-Sumusunod ang proyekto sa karaniwang istruktura ng proyektong Groovy:
+- **Hanapin ang lumang Java bago nito sirain ang isang upgrade.** Sinusuri ng `auditJavaRuntimes` ang controller at bawat nakakonektang agent batay sa support policy ng Jenkins.
+- **Alamin nang eksakto kung ano ang pinapatakbo ng iyong controller.** Nagsusulat ang `controllerSbom` ng CycloneDX inventory ng Jenkins core at bawat plugin, kasama ang mga security advisory na inilathala para sa mga bersiyong iyon.
+- **Ipakita kung saan galing ang iyong mga artifact.** Hina-hash ng `buildProvenance` ang mga naka-archive na artifact sa controller at nagsusulat ng unsigned na SLSA v1 provenance, handa para pirmahan mo.
+- **Lumipat sa Helm 4.** Ini-install ito ng `helmDeploy.setup()` sa build agent, at maaari ka pa ring magtukoy ng 3.x na bersiyon habang nagma-migrate.
 
-```text
-jenkins-script-library/
-├── src/
-│   ├── main/groovy/            # Main source code
-│   │   └── com/github/thomasvincent/jenkinsscripts/
-│   │       ├── cloud/          # Cloud provider integrations
-│   │       ├── config/         # Configuration management
-│   │       ├── helm/           # Helm management
-│   │       ├── jobs/           # Job management
-│   │       ├── nodes/          # Node management
-│   │       ├── scripts/        # Command-line script entry points
-│   │       ├── security/       # Security utilities
-│   │       └── util/           # Common utilities
-│   └── test/groovy/            # Unit tests
-├── build.gradle                # Gradle build configuration
-├── config/                     # Configuration files
-│   └── codenarc/               # CodeNarc rules for code quality
-├── gradle/wrapper/            # Gradle wrapper files
-├── gradlew                     # Gradle wrapper script
-├── LICENSE                     # MIT License
-├── README.md                   # This file
-└── SECURITY.md                 # Security policy
-```
+## Mabilisang pagsisimula
 
-## Pag-install
-
-Maaaring gamitin ang library na ito sa dalawang paraan:
-
-1. **Bilang dependency sa iyong proyektong Gradle/Maven**:
-
-   ```groovy
-   // In your build.gradle
-   dependencies {
-       implementation 'com.github.thomasvincent:jenkins-script-library:1.0.0'
-   }
-   ```
-
-2. **Bilang mga indibidwal na script na direktang patatakbuhin sa Jenkins**:
-
-   Ang mga script sa `src/com/github/thomasvincent/jenkinsscripts/scripts/` ay maaaring direktang patakbuhin sa Jenkins Script Console o sa pamamagitan ng Jenkins CLI.
-
-## Paggamit
-
-### Mga Command-line Script
-
-Sinusuportahan ng lahat ng command-line script ang opsyong `--help` upang ipakita ang impormasyon sa paggamit.
-
-#### Pamamahala ng Job
-
-##### Paglilinis ng Job
-
-```bash
-# Clean build history for a job with limit of 50 builds and reset build number
-groovy CleanBuildHistory.groovy --limit 50 --reset my-jenkins-job
-```
-
-##### Pag-enable/Pag-disable ng Job
-
-```bash
-# Disable a specific job
-groovy DisableJobs.groovy my-jenkins-job
-
-# Disable all buildable jobs
-groovy DisableJobs.groovy --all
-
-# Enable a specific job
-groovy EnableJobs.groovy my-jenkins-job
-```
-
-##### Pag-migrate ng Job
-
-Hindi magagamit ang remote migration.
-
-##### Paggawa ng Template ng Job
-
-```bash
-# Create a job from a template
-groovy CreateJobFromTemplate.groovy --template-job template-job --target-job new-job --params-file params.json
-```
-
-##### Pagbuo ng Pipeline
+1. Sa **Manage Jenkins > System > Global Trusted Pipeline Libraries**, magdagdag ng library na pinangalanang `jenkins-script-library` na may Git URL na `https://github.com/somethingwithproof/jenkins-script-library.git` at default na bersiyong `main`.
+2. Patakbuhin ang Pipeline na ito. Bibigyan ka nito ng unang health report at wala itong binabagong setting ng controller.
 
 ```groovy
-// Generate a Jenkinsfile from template
-generatePipeline(
-    template: 'templates/basic-pipeline.jenkinsfile',
-    parameters: [project: 'my-app'],
-    destination: 'Jenkinsfile'
-)
+@Library('jenkins-script-library') _
+
+pipeline {
+    agent any
+    stages {
+        stage('Controller health') {
+            steps {
+                script {
+                    def java = auditJavaRuntimes(warnDays: 180)
+                    java.runtimes.each { echo "${it.node}: Java ${it.version} is ${it.status}" }
+
+                    def sbom = controllerSbom()
+                    echo "${sbom.components} plugins, published advisories: ${sbom.vulnerabilities}"
+                    if (!sbom.warningsAvailable) {
+                        echo 'No update site data yet, so advisories may be missing'
+                    }
+                }
+            }
+        }
+    }
+}
 ```
 
-##### Pagsusuri ng Job
+Ina-archive ng build ang buong inventory bilang `jenkins-controller.cdx.json`.
 
-```bash
-# Analyze job health
-groovy AnalyzeJobHealth.groovy --job my-jenkins-job
+> [!IMPORTANT]
+> Sa ngayon, gamitin ang `main` o isang commit SHA. Ang tag na `v1.0.0` ay may 7 lang sa 18 step at wala ni isa sa mga feature ng 2027.
 
-# Analyze pipeline performance
-groovy AnalyzePipelinePerformance.groovy --job my-pipeline-job --builds 10
+## Ano ang magagawa mo
 
-# Audit job configurations
-groovy AuditJobConfigurations.groovy --pattern "*.xml" --output audit-report.json
-```
+- **Higpitan ang controller**: mga security audit, pagsusuri ng plugin drift laban sa isang manifest, at mga vulnerability scan batay sa sariling mga advisory ng Jenkins.
+- **Mag-recover nang may kumpiyansa**: mga backup ng core settings, credential, user, job, node at plugin, piling pag-restore na may preview, at mga kopya ng bawat file na pinapalitan ng restore.
+- **Bawasan ang gastos sa cloud**: mga pagtatantiya ng gastos, badyet at alokasyon, dagdag pa ang `provisionSpot` para humiling ng interruptible na capacity at `withSpotAgent` para magpatakbo ng mga build sa mga agent lang na napatunayang interruptible.
+- **Paamuin ang nagkalat na mga job**: gumawa ng mga job mula sa mga template, kopyahin, i-archive, i-audit at i-disable ang mga ito, at hanapin ang mga circular dependency.
+- **Pabilisin ang mga pipeline**: mga oras ng bawat stage, bottleneck, trend at anomalya, at Prometheus output para sa mga timing na itinatala mo.
+- **Mag-ship gamit ang Helm**: i-lint at i-deploy ang mga chart na may mga argument na validated at shell-escaped.
+- **Ibalik ang mga agent**: mga single-pass na health check na kayang muling ikonekta ang mga offline na agent, nang walang background thread.
 
-#### Pamamahala ng Node
+### Mga alam na limitasyon
 
-##### Paglilista ng mga Node
+- **Mga credential**: hindi pa naipatutupad ang pagsubaybay sa edad, pagtukoy ng paggamit at rotation. Humihinto nang may error ang `rotate`, `unused` at `compliance`. Mga system credential lang sa global domain ang inililista; hindi kasama ang mga credential ng folder at ang ibang domain.
+- **Mga gastos**: ang mga halaga ay magaspang na pagtatantiya mula sa mga built-in na presyo para sa AWS, Azure, Google Cloud at Kubernetes. Nagpaplano ng mga pagbabago ang optimizer pero hindi nito inilalapat ang mga ito.
+- **Mga backup**: hindi kasama ang build history at ang mga global setting ng karamihan sa mga plugin. Kayang i-decrypt ng default na backup ang iyong mga credential, kaya protektahan ito na parang password. Agad na nagsusulat ang restore maliban kung humingi ka ng preview.
+- **Helm**: ipasa ang mga sensitibong value sa isang values file. Lumalabas ang `setValues` sa build log bilang bahagi ng command. Buong inilalabas ng dry run sa build log ang mga Secret na tinukoy bilang Helm hook.
 
-```bash
-# List all slave nodes
-groovy ListSlaveNodes.groovy --all
+## Sinubok sa totoong Jenkins
 
-# List a specific slave node with detailed information
-groovy ListSlaveNodes.groovy my-slave-node
+Pinapatakbo ng Jenkins ang mga shared library gamit ang sarili nitong Groovy 2.4, kaya ang code na nagko-compile sa isang build ay maaari pa ring pumalya sa controller. Dahil dito, bawat pull request sa `main` ay pinapatakbo laban sa isang live na Jenkins controller sa Java 25, na may mga unit test sa Java 21 at 25.
 
-# List cloud-based nodes
-groovy ListCloudNodes.groovy --cloud-type aws
-```
+## Dokumentasyon
 
-##### Mga Operasyon sa Node
+Nasa Ingles ang detalyadong dokumentasyon.
 
-```bash
-# Start all offline slave nodes
-groovy StartOfflineSlaveNodes.groovy --all
-
-# Start a specific offline slave node
-groovy StartOfflineSlaveNodes.groovy my-slave-node
-```
-
-#### Pamamahala ng Cloud Provider
-
-##### Pamamahala ng AWS
-
-```bash
-# List EC2 instances used as Jenkins agents
-groovy ManageEC2Agents.groovy --list
-
-# Provision a new EC2 instance from template
-groovy ManageEC2Agents.groovy --provision --template "my-ec2-template"
-
-# Terminate an EC2 instance
-groovy ManageEC2Agents.groovy --terminate --instance-id i-1234567890abcdef0
-```
-
-##### Pamamahala ng Azure
-
-```bash
-# List Azure VMs used as Jenkins agents
-groovy ManageAzureVMAgents.groovy --list
-
-# Provision a new Azure VM from template
-groovy ManageAzureVMAgents.groovy --provision --template "my-azure-template"
-
-# Clean up an Azure VM
-groovy ManageAzureVMAgents.groovy --cleanup --node-name azure-agent-01
-```
-
-##### Pamamahala ng Kubernetes
-
-```bash
-# List Kubernetes pods used as Jenkins agents
-groovy ManageKubernetesAgents.groovy --list
-
-# Provision a new Kubernetes pod from template
-groovy ManageKubernetesAgents.groovy --provision --template "my-k8s-template"
-
-# Delete a Kubernetes pod
-groovy ManageKubernetesAgents.groovy --delete --pod-name k8s-agent-xyz123
-```
-
-#### Pamamahala ng Instance ng Jenkins
-
-##### Kalusugan at Seguridad
-
-```bash
-# Perform a Jenkins instance health check
-groovy JenkinsInstanceHealthCheck.groovy
-
-# Audit Jenkins security settings
-groovy AuditJenkinsSecurity.groovy --detailed
-
-# Scan for security vulnerabilities
-groovy SecurityVulnerabilityScan.groovy --critical-only
-```
-
-##### Pamamahala ng Konfigurasyon
-
-```bash
-# Backup Jenkins configuration
-groovy BackupJenkinsConfig.groovy --output jenkins-backup.tar.gz
-
-# Optimize agent resources
-groovy OptimizeAgentResources.groovy --reclaim-idle
-
-# Optimize job scheduling
-groovy OptimizeJobScheduling.groovy --balance-load
-```
-
-### Programmatic API
-
-Nagbibigay din ang library ng programmatic API na magagamit sa sarili mong mga Groovy script:
-
-#### Pamamahala ng Job
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.jobs.JobCleaner
-import com.github.thomasvincent.jenkinsscripts.jobs.JobTemplate
-import jenkins.model.Jenkins
-
-// Clean build history for a job
-def jenkins = Jenkins.get()
-def cleaner = new JobCleaner(jenkins, "my-job", true, 100)
-cleaner.clean()
-
-// Create a job from a template
-def template = new JobTemplate(
-    jenkins: jenkins,
-    templateJobName: "template-job",
-    parameters: [
-        'PROJECT_NAME': 'frontend-app',
-        'GIT_URL': 'https://github.com/myorg/frontend-app.git'
-    ]
-)
-template.applyTemplate("new-job")
-```
-
-#### Pamamahala ng Cloud
-
-```groovy
-import com.github.thomasvincent.jenkinsscripts.cloud.AWSNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.AzureNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.KubernetesNodeManager
-import com.github.thomasvincent.jenkinsscripts.cloud.OracleCloudNodeManager
-import jenkins.model.Jenkins
-
-// Manage EC2 instances
-def awsManager = new AWSNodeManager(Jenkins.get())
-def templates = awsManager.getEC2Templates()
-def nodes = awsManager.getEC2Nodes()
-awsManager.provisionNewInstance("my-ec2-template")
-
-// Manage Azure VMs
-def azureManager = new AzureNodeManager(Jenkins.get())
-def azureNodes = azureManager.getAzureNodesInfo()
-azureManager.provisionNewVM("my-azure-template")
-
-// Manage Kubernetes agents
-def k8sManager = new KubernetesNodeManager(Jenkins.get())
-def k8sNodes = k8sManager.getKubernetesNodes()
-k8sManager.provisionNewPod("my-k8s-template")
-
-// Manage Oracle Cloud instances
-def ociManager = new OracleCloudNodeManager(Jenkins.get())
-def ociNodes = ociManager.getOCIComputeInstances()
-ociManager.provisionNewInstance("my-oci-template")
-
-```
-
-## Pag-develop
-
-### Pag-build ng Proyekto
-
-```bash
-./gradlew build
-```
-
-### Pagpapatakbo ng mga Pagsusuri
-
-```bash
-# Run unit tests
-./gradlew test
-
-# Run all tests
-./gradlew check
-```
-
-> **Tala**: May kilalang isyu sa JFFI native dependency (jffi-1.2.17-native.jar) na maaaring magdulot ng pagkabigo sa mga pagsusuri. Kung maranasan mo ito, maaari mong laktawan ang mga pagsusuri gamit ang:
->
-> ```bash
-> ./gradlew build -x test
-> ```
->
-> Kasalukuyang naka-configure ang mga pagsusuri sa GitHub Actions upang laktawan ang mga problemadong pagsusuri.
-
-#### Kapaligiran sa Pagsusuri gamit ang Docker
-
-[`java25`](../../../Dockerfile.test) → `eclipse-temurin:25-jdk`
-
-[`java21`](../../../Dockerfile.test) → `eclipse-temurin:21-jdk`
-
-```sh
-docker compose -f docker-compose.test.yml run --rm java25
-docker compose -f docker-compose.test.yml run --rm java21
-```
-
-### Kalidad ng Code
-
-Gumagamit ang proyektong ito ng CodeNarc para sa mga pagsusuri ng kalidad ng code sa Groovy:
-
-```bash
-./gradlew codenarcMain codenarcTest
-```
-
-## Mga Magagamit na Integrasyon sa Cloud
-
-Sinusuportahan ng library ang mga sumusunod na cloud provider:
-
-- **AWS EC2**: Pamahalaan ang mga instance ng EC2 bilang mga agent ng Jenkins
-- **Azure VMs**: Pamahalaan ang mga virtual machine ng Azure bilang mga agent ng Jenkins
-- **Kubernetes**: Pamahalaan ang mga pod ng Kubernetes bilang mga agent ng Jenkins
-- **Oracle Cloud**: Pamahalaan ang mga instance ng Oracle Cloud Infrastructure (OCI) bilang mga agent ng Jenkins
-
-## Mga Paparating na Feature
-
-- **Integrasyon sa Google Cloud**: Pamahalaan ang mga agent ng Jenkins sa Google Cloud Platform
-- **Suporta sa AWS ECS/Fargate**: Suporta para sa mga agent na nakabatay sa container sa AWS
-- **Pamamahala ng Maramihang Jenkins**: Pinahusay na mga tool para sa pamamahala ng maramihang instance ng Jenkins
-- **Cross-Cloud Migration**: Mga tool para sa pag-migrate ng mga agent sa pagitan ng mga cloud provider
+- [Lahat ng Pipeline step](../../../README.md#shared-library-pipeline-steps-vars)
+- [Mga console script](../../../docs/scripts.md)
+- [Gabay sa supply chain](../../../docs/supply-chain.md)
+- [Build at pagsubok](../../../docs/testing.md)
+- [Gabay sa pag-upgrade](../../../docs/upgrading.md)
+- [Changelog](../../../CHANGELOG.md)
 
 ## Pag-aambag
 

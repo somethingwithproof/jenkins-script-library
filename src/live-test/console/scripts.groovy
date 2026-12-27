@@ -43,6 +43,38 @@ def run = { String name, List<String> arguments, Closure<Boolean> check ->
     }
 }
 
+// Commands without an implementation must say so rather than report a result.
+[['rotate'], ['rotate', '--dry-run'], ['unused'], ['compliance'], ['analyze', '--include-usage']].each { arguments ->
+    try {
+        new GroovyShell(loader, new Binding(args: arguments as String[], out: new PrintWriter(new StringWriter())))
+            .evaluate(new File(directory, 'ManageCredentials.groovy'))
+        println "FAIL ManageCredentials ${arguments.join(' ')}: ended without an error"
+    } catch (hudson.AbortException e) {
+        println "${e.message.contains('not implemented') ? 'PASS' : 'FAIL'} ManageCredentials ${arguments.join(' ')} is refused"
+    }
+}
+
+// This script writes to its logger, not to the console, so read what it logs.
+def credentialLogger = java.util.logging.Logger.getLogger('com.github.thomasvincent.jenkinsscripts.ManageCredentials')
+[summary: { it.contains('Total Credentials: 1') && it.contains('PASSWORD: 1') && !it.contains('test-cred') },
+ text: { it.contains('Total Credentials: 1') && it.contains('Credential: test-cred') && it.contains('Type: PASSWORD') },
+ json: {
+     def report = new groovy.json.JsonSlurper().parseText(it.substring(it.indexOf('{'), it.lastIndexOf('}') + 1))
+     report.summary == [totalCredentials: 1, byType: [PASSWORD: 1]] && report.credentials*.id == ['test-cred']
+ }].each { format, check ->
+    def logged = new StringBuffer()
+    def handler = new java.util.logging.StreamHandler() {
+        @Override
+        void publish(java.util.logging.LogRecord record) { logged.append(record.message).append('\n') }
+    }
+    credentialLogger.addHandler(handler)
+    try {
+        run('ManageCredentials', ['analyze', '--format', format]) { check(logged.toString()) }
+    } finally {
+        credentialLogger.removeHandler(handler)
+    }
+}
+
 // pipe-a has a Build stage and a Test stage that sleeps for ten seconds. The threshold sits well
 // above what a Build stage takes on a busy machine.
 run('AnalyzePipelinePerformance', ['--job', 'pipe-a']) {

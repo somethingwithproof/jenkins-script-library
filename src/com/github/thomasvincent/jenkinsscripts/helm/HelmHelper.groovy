@@ -323,7 +323,8 @@ class HelmHelper implements Serializable {
         if (dryRun) {
             parts.add(unix ? '--dry-run=client' : powershellQuote('--dry-run=client'))
             // A dry run prints the rendered manifests to the build log. --hide-secret (Helm 3.15
-            // and later) keeps Secret data out of them; older versions reject the flag and fail.
+            // and later) hides Secret data in the manifest, but Helm still prints Secrets defined as
+            // hooks. Older versions reject the flag and fail.
             parts.add(unix ? '--hide-secret' : powershellQuote('--hide-secret'))
         }
 
