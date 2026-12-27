@@ -2,6 +2,19 @@
 
 ## Known Issues
 
+### Every Pipeline build fails in the Docker image
+
+**Issue:** Images built before 27 December 2026 registered a shared library without a repository address when they were started with Jenkins options, such as `docker run IMAGE --httpPort=8080`. The setting stays in the Jenkins home, also after an update. The default start was not affected.
+
+**Fix:**
+
+1. Start the Jenkins home with a new image. An old image writes the script in step 2 again at every start.
+2. Delete `init.groovy.d/add-script-library.groovy` from the Jenkins home.
+3. Restart Jenkins.
+4. Remove `jenkins-script-library` under **Manage Jenkins > System > Global Trusted Pipeline Libraries**.
+
+To use the library after that, register it as described under [Installation](README.md#installation).
+
 ### JFFI Native Dependency Issue
 
 **Issue:** Tests fail with the error:

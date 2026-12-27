@@ -57,7 +57,8 @@ jobs:
       run: |
         docker run --rm jenkins-script-library:latest --version | tee "$RUNNER_TEMP/versions.txt"
         for name in 'Jenkins Script Library' Jenkins Java Groovy; do
-          grep -Eq "^$name version: [0-9]" "$RUNNER_TEMP/versions.txt" || { echo "No version for $name"; exit 1; }
+          grep -Eq "^$name version: [0-9]+(\.[0-9]+)+$" "$RUNNER_TEMP/versions.txt" ||
+            { echo "No exact version for $name"; exit 1; }
         done
 
     - name: Run a Pipeline on a controller started with an option
@@ -70,6 +71,7 @@ jobs:
         import org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition
         import org.jenkinsci.plugins.workflow.job.WorkflowJob
 
+        println "Running versions: Jenkins ${Jenkins.VERSION}, Groovy ${GroovySystem.version}"
         def job = Jenkins.get().createProject(WorkflowJob, 'check')
         job.definition = new CpsFlowDefinition("echo 'pipeline ran'", true)
         job.save()
@@ -84,6 +86,10 @@ jobs:
         done
         docker exec with-option grep -q '^Finished: SUCCESS' "$log" ||
           { docker logs with-option; docker exec with-option cat "$log"; exit 1; }
+        jenkins=$(sed -n 's/^Jenkins version: //p' "$RUNNER_TEMP/versions.txt")
+        groovy=$(sed -n 's/^Groovy version: //p' "$RUNNER_TEMP/versions.txt")
+        docker logs with-option 2>&1 | grep -F "Running versions: Jenkins $jenkins, Groovy $groovy" ||
+          { echo "--version does not match the running controller"; exit 1; }
         docker rm -f with-option
 
     - name: Test the Compose quick start
