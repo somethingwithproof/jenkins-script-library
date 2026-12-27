@@ -17,6 +17,8 @@ fi
 
 # If first arg is jenkins, skip and run original entrypoint
 if [ "$1" = "jenkins" ]; then
+  # jenkins.sh would run this word as a command, and there is no jenkins binary.
+  shift
   exec /usr/local/bin/jenkins.sh "$@"
 fi
 

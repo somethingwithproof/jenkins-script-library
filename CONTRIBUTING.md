@@ -27,13 +27,10 @@ Thank you for your interest in contributing to the Jenkins Script Library! This 
 The repository includes a Docker environment for easy testing:
 
 ```bash
-# Build the Docker image
-docker build -t jenkins-script-library:latest .
+# Build the image and start a local Jenkins controller
+docker compose up -d --build
 
-# Start Jenkins with the library loaded
-docker-compose up -d
-
-# Access Jenkins at http://localhost:8080/
+# Access Jenkins at http://localhost:8080/jenkins/
 ```
 
 ## Project Structure

@@ -10,12 +10,14 @@ on:
       - 'Dockerfile'
       - 'docker-compose.yml'
       - 'docker-entrypoint.sh'
+      - '.github/workflows/docker.yml'
   pull_request:
     branches: [ main ]
     paths:
       - 'Dockerfile'
       - 'docker-compose.yml'
       - 'docker-entrypoint.sh'
+      - '.github/workflows/docker.yml'
   workflow_dispatch: # Allow manual execution
 
 # Cancel previous runs on the same PR
@@ -52,6 +54,17 @@ jobs:
     - name: Test Docker image
       run: |
         docker run --rm jenkins-script-library:latest --version
+
+    - name: Test the Compose quick start
+      run: |
+        docker compose up -d --build
+        curl --fail --silent --show-error --output /dev/null \
+          --max-time 10 --retry 60 --retry-delay 5 --retry-all-errors \
+          http://localhost:8080/jenkins/login || { docker compose logs; exit 1; }
+
+    - name: Stop the Compose quick start
+      if: always()
+      run: docker compose down -v
 
     - name: Build and push (on main branch only)
       if: github.ref == 'refs/heads/main'
