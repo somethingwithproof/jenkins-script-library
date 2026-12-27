@@ -551,7 +551,7 @@ Planned work not yet implemented:
 ./gradlew verifyRelease -PreleaseTag=v1.0.0
 ```
 
-`codenarc` is configured with `ignoreFailures = true` in [build.gradle](build.gradle) so lint findings produce HTML reports without blocking compilation. The coverage gate does fail `check`; the minimums are in [JacocoConventionPlugin.groovy](build-logic/src/main/groovy/com/github/thomasvincent/gradle/JacocoConventionPlugin.groovy). The OWASP dependency scan runs in CI (`./gradlew dependencyCheckAnalyze`, Java 21, NVD data) with suppressions in [config/dependency-check-suppressions.xml](config/dependency-check-suppressions.xml).
+`codenarc` is configured with `ignoreFailures = true` in [build.gradle](build.gradle) so lint findings produce HTML reports without blocking compilation. The coverage gate does fail `check`; the minimums are in [JacocoConventionPlugin.groovy](build-logic/src/main/groovy/com/github/thomasvincent/gradle/JacocoConventionPlugin.groovy). The OWASP dependency scan runs in CI (`./gradlew dependencyCheckAnalyze`, Java 21) with OWASP's daily copy of the NVD, or NIST's feeds if that is not available, with suppressions in [config/dependency-check-suppressions.xml](config/dependency-check-suppressions.xml).
 
 ### Docker Testing and Local Jenkins Environment
 
