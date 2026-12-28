@@ -74,7 +74,15 @@ class JobThrottleSpec extends Specification {
             def job = jenkins.model.Jenkins.get().getItem('${job}')
             def reached = { job.builds.count { it.building } == ${running} && Jenkins.get().queue.getItems(job).size() == ${queued} }
         """
-        LiveJenkins.await(LIMIT, "${job}: ${running} running, ${queued} queued", reached + 'reached()')
+        try {
+            LiveJenkins.await(LIMIT, "${job}: ${running} running, ${queued} queued", reached + 'reached()')
+        } catch (IllegalStateException e) {
+            throw new IllegalStateException(e.message + '\n' + LiveJenkins.evaluate("""
+                def job = jenkins.model.Jenkins.get().getItem('${job}')
+                (job.builds.collect { "#\${it.number} building: \${it.building}, log: \${it.getLog(25).join(' | ')}" } +
+                    Jenkins.get().queue.items.collect { "queued: \${it.task.name}: \${it.why}" }).join('\\n')
+            """), e)
+        }
         assert LiveJenkins.evaluate(reached + '(1..6).every { Jenkins.get().queue.maintain(); Thread.sleep(500); reached() }')
     }
 
@@ -166,7 +174,19 @@ class JobThrottleSpec extends Specification {
         LiveJenkins.exec('mkdir', '-p', '/var/jenkins_home/init.groovy.d')
         LiveJenkins.writeFile(STARTUP, example
             .replace('/path/on/controller/jenkins-script-library/src', '/tmp/lib/src')
-            .replace("'team/deploy', 2", "'throttled', 2") + "scheduler.setLabelThrottle('built-in', 1)\n")
+            .replace("scheduler.setJobThrottle('team/deploy', 2)",
+                "scheduler.setJobThrottle('throttled', 2); scheduler.setLabelThrottle('built-in', 1)") + '''
+            // One more build as soon as Jenkins is up, when the running builds may not be back yet.
+            Thread.start {
+                while (controller.initLevel != hudson.init.InitMilestone.COMPLETED) { Thread.sleep(10) }
+                controller.getItem('throttled').scheduleBuild2(0)
+            }
+        ''')
+        and: "no build in the queue, because one could start before the script runs"
+        LiveJenkins.run("""
+            def queue = jenkins.model.Jenkins.get().queue
+            queue.getItems(jenkins.model.Jenkins.get().getItem('throttled')).each { queue.cancel(it) }
+        """)
 
         when:
         LiveJenkins.restart()

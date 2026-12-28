@@ -136,16 +136,23 @@ final class JobThrottles {
         return true
     }
 
-    /** The limits of the registered dispatcher, whichever copy of the library it came from. */
+    /** The registered dispatcher, whichever copy of the library it came from. */
     @NonCPS
-    static ConcurrentMap<String, Map<String, Object>> registered() {
+    static QueueTaskDispatcher dispatcher() {
         requireAdministrator()
         for (QueueTaskDispatcher dispatcher : QueueTaskDispatcher.all()) {
             if (dispatcher.class.name == ThrottleDispatcher.name) {
-                return (ConcurrentMap<String, Map<String, Object>>) InvokerHelper.getProperty(dispatcher, 'limits')
+                return dispatcher
             }
         }
         return null
+    }
+
+    @NonCPS
+    static ConcurrentMap<String, Map<String, Object>> registered() {
+        QueueTaskDispatcher current = dispatcher()
+        return current == null ? null :
+            (ConcurrentMap<String, Map<String, Object>>) InvokerHelper.getProperty(current, 'limits')
     }
 
     /** Puts this copy of the library in charge of the limits, or none when there are no limits. */
@@ -153,7 +160,7 @@ final class JobThrottles {
     static void register(ConcurrentMap<String, Map<String, Object>> limits) {
         requireAdministrator()
         replace(ExtensionList.lookup(QueueTaskDispatcher), ThrottleDispatcher.name,
-            limits.isEmpty() ? null : new ThrottleDispatcher(limits))
+            limits.isEmpty() ? null : new ThrottleDispatcher(limits, dispatcher()))
         replace(ExtensionList.lookup(QueueListener), ThrottleListener.name,
             limits.isEmpty() ? null : new ThrottleListener(limits))
     }

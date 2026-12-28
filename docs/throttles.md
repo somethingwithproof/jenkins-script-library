@@ -38,13 +38,27 @@ A restart ends every limit. To set one at each start, save a script like this in
 
 ```groovy
 // init.groovy.d/throttles.groovy
-def loader = new GroovyClassLoader(getClass().classLoader)
-loader.addClasspath('/path/on/controller/jenkins-script-library/src')
-def scheduler = loader.loadClass('com.github.thomasvincent.jenkinsscripts.jobs.JobScheduler').newInstance(jenkins.model.Jenkins.get())
-scheduler.setJobThrottle('team/deploy', 2)
+def controller = jenkins.model.Jenkins.get()
+// Hold the queue while the library loads, unless something else already does.
+def hold = !controller.quietingDown
+if (hold) {
+    controller.doQuietDown()
+}
+try {
+    def loader = new GroovyClassLoader(getClass().classLoader)
+    loader.addClasspath('/path/on/controller/jenkins-script-library/src')
+    def scheduler = loader.loadClass('com.github.thomasvincent.jenkinsscripts.jobs.JobScheduler').newInstance(controller)
+    scheduler.setJobThrottle('team/deploy', 2)
+} finally {
+    if (hold) {
+        controller.doCancelQuietDown()
+    }
+}
 ```
 
-Such a limit also counts the Pipeline builds that Jenkins resumes. After the restart, new throttled builds wait until Jenkins has loaded those builds, for 5 minutes at most. A `node` block that ran before the restart always goes on, so a label can be over its limit for a while.
+- A build that was in the queue before the restart can still start in the short moment before Jenkins runs this script.
+- After that, new throttled builds wait until Jenkins has loaded the Pipeline builds that it resumes, for 5 minutes at most. The resumed builds count.
+- A `node` block that ran before the restart always goes on, so a label can be over its limit for a while.
 
 ## Use in pipelines
 

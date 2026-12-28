@@ -4,6 +4,7 @@ package com.github.thomasvincent.jenkinsscripts.jobs
 
 import hudson.init.InitMilestone
 import hudson.model.Action
+import hudson.model.FreeStyleBuild
 import hudson.model.FreeStyleProject
 import hudson.model.InvisibleAction
 import hudson.model.Label
@@ -183,6 +184,7 @@ class JobThrottlesTest {
             removeAll: { scheduler.removeAllThrottles() },
             auto: { scheduler.autoOptimizeThrottling() },
             set: { JobThrottles.set(JobThrottles.JOB, 'long', new ThrottleConfig(1, 0)) },
+            dispatcher: { JobThrottles.dispatcher() },
             registered: { JobThrottles.registered() },
             register: { JobThrottles.register(limits) },
             replace: { JobThrottles.replace(QueueTaskDispatcher.all(), 'x', null) }
@@ -223,6 +225,19 @@ class JobThrottlesTest {
         assertTrue(whileLoading(false) { as('SYSTEM') { scheduler.setJobThrottle('long', 1) } })
         schedule(job, 2)
         settles(job, 1, 1)
+    }
+
+    @Test void aNewLimitStillCountsResumedBuildsWithoutAnExecutor() {
+        as('admin') {
+            scheduler.setJobThrottle('long', 1)
+            // Stands for a Pipeline build that Jenkins has loaded and not given an executor yet.
+            FreeStyleBuild loaded = new FreeStyleBuild(job)
+            JobThrottles.dispatcher().resumed.add(loaded)
+            assertTrue(loaded.building)
+            scheduler.setLabelThrottle('x', 1)
+        }
+        schedule(job, 1)
+        settles(job, 0, 1)
     }
 
     @Test void listedLimitsAreCopies() {

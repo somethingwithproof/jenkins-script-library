@@ -44,16 +44,22 @@ final class ThrottleDispatcher extends QueueTaskDispatcher {
     /** The limits, as described in {@link JobThrottles}. */
     final ConcurrentMap<String, Map<String, Object>> limits
 
-    private final long created = System.currentTimeMillis()
+    /** When the wait for resumed builds started. */
+    final long created
     /** Resumed Pipeline builds that have not been seen on an executor yet. */
-    private final Set<Run> resumed = ConcurrentHashMap.newKeySet()
-    private volatile boolean resuming
+    final Set<Run> resumed
+    volatile boolean resuming
 
-    ThrottleDispatcher(ConcurrentMap<String, Map<String, Object>> limits) {
+    /** Goes on where the previous dispatcher stopped, if there is one. */
+    ThrottleDispatcher(ConcurrentMap<String, Map<String, Object>> limits, QueueTaskDispatcher previous) {
         this.limits = limits
+        this.created = previous == null ? System.currentTimeMillis() : (long) InvokerHelper.getProperty(previous, 'created')
+        this.resumed = previous == null ? ConcurrentHashMap.<Run>newKeySet() :
+            (Set<Run>) InvokerHelper.getProperty(previous, 'resumed')
+        this.resuming = previous != null && (boolean) InvokerHelper.getProperty(previous, 'resuming')
         // Empty without the Pipeline plugins.
         for (FlowExecutionList executions : ExtensionList.lookup(FlowExecutionList)) {
-            this.resuming = !executions.resumptionComplete
+            this.resuming |= !executions.resumptionComplete
         }
     }
 
