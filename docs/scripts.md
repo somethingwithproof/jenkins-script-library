@@ -19,7 +19,7 @@ The files directly under `src/com/github/thomasvincent/jenkinsscripts/scripts/` 
 | `ManageJobDependencies` | Inspect and change upstream and downstream links, and find cycles |
 | `ManageJobParameters` | Inventory and standardize job parameters |
 | `MigrateJobs` | Stops before changing jobs. Code that holds two in-process controller objects can use the `JobMigrator` class |
-| `OptimizeJobScheduling` | Analyze the queue and suggest limits. Throttles are recorded in memory only and not enforced |
+| `OptimizeJobScheduling` | Analyze the queue, suggest limits and set them for jobs or labels. See [throttles.md](throttles.md) |
 
 ## Agents and clouds
 

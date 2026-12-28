@@ -15,6 +15,11 @@
   - Listing needs the Credentials/View permission, where Overall/Read was enough. Everything else needs Overall/Administer.
   - `analyze` returns `analysisTimestamp`, `summary` (`totalCredentials`, `byType`) and `credentials` (`id`, `type`, `description`, `scope`, and with `includeUsage: true` also `lastRotated`, `lastUsed` and `usedBy`). The strength, compliance and recommendation fields are gone.
   - In `CredentialRotationManager`, `rotateCredential(id, sourceId, dryRun)` replaces `rotateCredentials`, `trackCredentialUsage` is gone, and `analyzeCredentials()` leaves usage out by default. The class is final and its constructor takes no arguments. `CredentialComplianceReport`, `RotationPolicy` and `SecureCredentialGenerator` are gone.
+- **Job throttles.** The limits in `JobScheduler` now hold builds back; earlier versions only recorded them. See [throttles.md](throttles.md).
+  - Setting or removing a limit needs an administrator, and builds that run as SYSTEM are refused.
+  - `--auto-optimize` sets real limits on busy jobs. Undo them with `--remove-all-throttles`.
+  - A limit below 1 or a negative period is an error.
+  - `ThrottleConfig` is final and only describes a limit: `tryAcquire`, `isAllowedToStart`, `recordExecution` and `executionTimes` are gone.
 - **Controller files in builds.** Pipelines that call `backupJenkinsConfig` now fail until an administrator starts Jenkins with `-Dcom.github.thomasvincent.jenkinsscripts.allowControllerFilesInBuilds=true`. The same goes for other code that runs as SYSTEM, such as init hooks, and for `JenkinsConfigBackup`, `JobTemplate`, `JobArchivalManager`, `JobMigrator`, `JobConfigAuditor` and `JobParameterManager.renameParameter()`. The console scripts work for administrators as before. Read [what the option allows](../vars/README.md#controller-administration) before you set it.
 - **Repository layout.** The guides moved from the repository root to `docs/`. The unused Compose integration environment, `config/init.groovy.d` and `version.properties` are gone; use `./gradlew liveTest`, [examples/jcasc](../examples/jcasc/jenkins.yaml) and `VERSION`.
 

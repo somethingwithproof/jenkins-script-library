@@ -38,32 +38,12 @@ import groovy.json.JsonOutput
 /**
  * Optimizes Jenkins job scheduling and throttling.
  *
- * '''Usage:'''
+ * Load the library as the README shows, then run this script with options:
  * ```groovy
- * # Analyze the build queue
- * ./OptimizeJobScheduling.groovy --analyze
- *
- * # Set a throttle for a job
- * ./OptimizeJobScheduling.groovy --throttle-job my-job --max 3
- *
- * # Set a rate limit for a job
- * ./OptimizeJobScheduling.groovy --throttle-job api-job --max 5 --period 60
- *
- * # Set a throttle for a label
- * ./OptimizeJobScheduling.groovy --throttle-label database --max 2
- *
- * # Remove a throttle
- * ./OptimizeJobScheduling.groovy --remove-throttle-job my-job
- *
- * # Get recommendations
- * ./OptimizeJobScheduling.groovy --recommendations
- *
- * # Auto-optimize throttling
- * ./OptimizeJobScheduling.groovy --auto-optimize
- *
- * # Show help
- * ./OptimizeJobScheduling.groovy --help
+ * new GroovyShell(loader, binding).run(script, ['--throttle-job', 'my-job', '--max', '3'])
  * ```
+ * Other options: `--analyze`, `--throttle-job api-job --max 5 --period 60`, `--throttle-label database --max 2`,
+ * `--remove-throttle-job my-job`, `--remove-all-throttles`, `--recommendations`, `--auto-optimize`, `--help`.
  *
  * @author Thomas Vincent
  * @since 1.2
@@ -81,6 +61,7 @@ cli.with {
     p(longOpt: 'period', args: 1, argName: 'seconds', 'Time period for rate limiting in seconds (used with --throttle-*)')
     rtj(longOpt: 'remove-throttle-job', args: 1, argName: 'jobName', 'Remove throttle from a job')
     rtl(longOpt: 'remove-throttle-label', args: 1, argName: 'labelName', 'Remove throttle from a label')
+    rat(longOpt: 'remove-all-throttles', 'Remove every throttle')
     r(longOpt: 'recommendations', 'Generate scheduling recommendations')
     ao(longOpt: 'auto-optimize', 'Automatically apply optimized throttle settings')
     lt(longOpt: 'list-throttles', 'List current throttle settings')
@@ -207,6 +188,9 @@ if (options.a) {
     } else {
         println "No throttle found for label ${labelName}"
     }
+} else if (options.rat) {
+    scheduler.removeAllThrottles()
+    println "Removed all throttles"
 } else if (options.r) {
     // Generate recommendations
     println "Generating scheduling recommendations..."

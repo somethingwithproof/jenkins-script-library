@@ -405,6 +405,9 @@ groovy OptimizeCloudCosts.groovy optimize --dry-run
 # Analyze build queue load and print recommendations
 groovy OptimizeJobScheduling.groovy --analyze
 groovy OptimizeJobScheduling.groovy --recommendations
+
+# Run at most 2 builds of a job at once, see docs/throttles.md
+groovy OptimizeJobScheduling.groovy --throttle-job team/deploy --max 2
 ```
 
 ## Programmatic Groovy API
@@ -540,7 +543,6 @@ Planned work not yet implemented:
 - AWS ECS/Fargate container-agent management.
 - Direct cloud-provider mutation backends for `CloudCostOptimizer.optimizeResources(false)`.
 - Rotation of SSH keys and certificates, and of credentials in folders.
-- Enforced job throttling in `JobScheduler`; it only records limits in memory today.
 
 ## Development, Testing, and Releases
 

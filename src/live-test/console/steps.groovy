@@ -24,7 +24,13 @@ runs.each { name, job ->
     // Only the option the test needs, so that a tool that checks the wrong one fails.
     String property = 'com.github.thomasvincent.jenkinsscripts.' +
         (name.startsWith('step-credential') ? 'credentials.allowInBuilds' : 'allowControllerFilesInBuilds')
+    // A test with .reload in its name runs as if Jenkins were loading its configuration from disk.
+    def level = Jenkins.getDeclaredField('initLevel')
+    level.accessible = true
     try {
+        if (name.contains('.reload')) {
+            level.set(j, hudson.init.InitMilestone.JOB_CONFIG_ADAPTED)
+        }
         if (optIn) {
             System.setProperty(property, 'true')
             ['fixture-system', 'fixture-system-next'].each { id ->
@@ -37,6 +43,7 @@ runs.each { name, job ->
         println "FAIL ${name}: ${e.class.simpleName}"
         return
     } finally {
+        level.set(j, hudson.init.InitMilestone.COMPLETED)
         if (optIn) {
             System.clearProperty(property)
             store.getCredentials(domain).findAll { it.id.startsWith('fixture-system') }.each { store.removeCredentials(domain, it) }

@@ -1,0 +1,21 @@
+// Field values are set while Jenkins parses the Jenkinsfile, before the Pipeline itself runs.
+import com.cloudbees.groovy.cps.NonCPS
+import com.github.thomasvincent.jenkinsscripts.jobs.JobThrottles
+import groovy.transform.Field
+
+@Library('jenkins-script-library') _
+
+@Field String whileParsing = attempt()
+
+@NonCPS
+static String attempt() {
+  try {
+    JobThrottles.registered()
+    return 'allowed'
+  } catch (SecurityException e) {
+    return e.message
+  }
+}
+
+echo whileParsing
+assert whileParsing.startsWith('Builds cannot change throttles')

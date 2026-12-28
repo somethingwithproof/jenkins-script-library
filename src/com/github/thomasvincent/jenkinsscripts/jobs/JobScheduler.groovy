@@ -30,19 +30,15 @@ package com.github.thomasvincent.jenkinsscripts.jobs
 import com.cloudbees.groovy.cps.NonCPS
 import jenkins.model.Jenkins
 import hudson.model.Queue
-import hudson.model.queue.QueueTaskFuture
 import hudson.model.Job
 import hudson.model.Run
 import hudson.model.Computer
 import hudson.model.Executor
 import hudson.model.Label
-import hudson.model.Node
-import java.util.concurrent.TimeUnit
 
 import com.github.thomasvincent.jenkinsscripts.util.ValidationUtils
 import com.github.thomasvincent.jenkinsscripts.util.ErrorHandler
 
-import java.util.logging.Level
 import java.util.logging.Logger
 
 /**
@@ -57,8 +53,6 @@ class JobScheduler {
     private static final Logger LOGGER = Logger.getLogger(JobScheduler.class.getName())
 
     private final Jenkins jenkins
-    private Map<String, ThrottleConfig> jobThrottling = [:]
-    private Map<String, ThrottleConfig> labelThrottling = [:]
 
     /**
      * Creates a JobScheduler instance.
@@ -176,114 +170,91 @@ class JobScheduler {
     }
 
     /**
-     * Sets throttle config for a specific job.
+     * Limits how many builds of a job run at once. More builds wait in the queue.
+     *
+     * The limit applies at once, to Pipeline jobs too, and lasts until it is removed or Jenkins
+     * restarts. Builds that already run count, but are not stopped. In a multibranch project, each
+     * branch is a job of its own. Needs an administrator; builds that run as SYSTEM are refused.
      *
      * ```groovy
      * // Limit a job to max 2 concurrent builds
      * scheduler.setJobThrottle("intensive-job", 2)
      *
-     * // Limit a job with rate limiting
-     * scheduler.setJobThrottle("api-job", 5, 60)  // 5 builds per minute
+     * // Also start at most 5 builds in any 60 seconds
+     * scheduler.setJobThrottle("api-job", 5, 60)
      * ```
      *
-     * @param jobName Name of job to throttle
-     * @param maxConcurrent Maximum concurrent builds allowed
-     * @param periodSeconds Optional time period for rate limiting
-     * @return true if successful, false otherwise
+     * @param jobName Full name of the job
+     * @param maxConcurrent Maximum concurrent builds, at least 1
+     * @param periodSeconds With a value above 0, also the time in which at most maxConcurrent builds start
+     * @return false if there is no such job
      */
     @NonCPS
     boolean setJobThrottle(String jobName, int maxConcurrent, int periodSeconds = 0) {
+        JobThrottles.requireAdministrator()
         jobName = ValidationUtils.requireNonEmpty(jobName, "Job name")
-
-        return ErrorHandler.withErrorHandling("setting throttle for job ${jobName}", {
-            Job job = jenkins.getItemByFullName(jobName, Job.class)
-            if (!job) {
-                LOGGER.warning("Job not found: ${jobName}")
-                return false
-            }
-
-            // Create throttle config
-            ThrottleConfig config = new ThrottleConfig(maxConcurrent, periodSeconds)
-            jobThrottling[jobName] = config
-
-            LOGGER.info("Set throttle for job ${jobName}: max ${maxConcurrent} concurrent" +
-                       (periodSeconds > 0 ? ", max ${maxConcurrent} per ${periodSeconds}s" : ""))
-            return true
-        }, LOGGER, false)
-    }
-
-    /**
-     * Removes throttle config for a job.
-     *
-     * ```groovy
-     * scheduler.removeJobThrottle("intensive-job")
-     * ```
-     *
-     * @param jobName Name of job to remove throttling from
-     * @return true if successful, false otherwise
-     */
-    @NonCPS
-    boolean removeJobThrottle(String jobName) {
-        jobName = ValidationUtils.requireNonEmpty(jobName, "Job name")
-
-        if (jobThrottling.containsKey(jobName)) {
-            jobThrottling.remove(jobName)
-            LOGGER.info("Removed throttle for job ${jobName}")
-            return true
-        } else {
-            LOGGER.info("No throttle found for job ${jobName}")
+        ThrottleConfig config = new ThrottleConfig(maxConcurrent, periodSeconds)
+        Job job = jenkins.getItemByFullName(jobName, Job.class)
+        if (!job) {
+            LOGGER.warning("Job not found: ${jobName}")
             return false
         }
-    }
-
-    /**
-     * Sets throttle config for jobs with a specific label.
-     *
-     * ```groovy
-     * // Limit jobs with 'database' label to 3 concurrent builds
-     * scheduler.setLabelThrottle("database", 3)
-     * ```
-     *
-     * @param labelName Name of label to throttle
-     * @param maxConcurrent Maximum concurrent builds allowed
-     * @param periodSeconds Optional time period for rate limiting
-     * @return true if successful, false otherwise
-     */
-    @NonCPS
-    boolean setLabelThrottle(String labelName, int maxConcurrent, int periodSeconds = 0) {
-        labelName = ValidationUtils.requireNonEmpty(labelName, "Label name")
-
-        // Create throttle config
-        ThrottleConfig config = new ThrottleConfig(maxConcurrent, periodSeconds)
-        labelThrottling[labelName] = config
-
-        LOGGER.info("Set throttle for label ${labelName}: max ${maxConcurrent} concurrent" +
-                   (periodSeconds > 0 ? ", max ${maxConcurrent} per ${periodSeconds}s" : ""))
+        JobThrottles.set(JobThrottles.JOB, job.fullName, config)
+        LOGGER.info("Set throttle for job ${job.fullName}: ${config}")
         return true
     }
 
     /**
-     * Removes throttle config for a label.
+     * Removes the limit of a job. Needs an administrator.
+     *
+     * @param jobName Full name of the job
+     * @return false if the job had no limit
+     */
+    @NonCPS
+    boolean removeJobThrottle(String jobName) {
+        return JobThrottles.remove(JobThrottles.JOB, ValidationUtils.requireNonEmpty(jobName, "Job name"))
+    }
+
+    /**
+     * Limits how many executors are busy at once on all agents with a label together.
+     *
+     * Everything that runs on those agents counts, whichever label it asked for. For a Pipeline that
+     * is each {@code node} block, not the build itself. The limit lasts as long as one for a job.
      *
      * ```groovy
-     * scheduler.removeLabelThrottle("database")
+     * scheduler.setLabelThrottle("database", 3)
      * ```
      *
-     * @param labelName Name of label to remove throttling from
-     * @return true if successful, false otherwise
+     * @param labelName A single label, not an expression
+     * @param maxConcurrent Maximum busy executors, at least 1
+     * @param periodSeconds With a value above 0, also the time in which at most maxConcurrent builds start
+     * @return true
+     */
+    @NonCPS
+    boolean setLabelThrottle(String labelName, int maxConcurrent, int periodSeconds = 0) {
+        labelName = ValidationUtils.requireNonEmpty(labelName, "Label name")
+        ThrottleConfig config = new ThrottleConfig(maxConcurrent, periodSeconds)
+        JobThrottles.set(JobThrottles.LABEL, labelName, config)
+        LOGGER.info("Set throttle for label ${labelName}: ${config}")
+        return true
+    }
+
+    /**
+     * Removes the limit of a label. Needs an administrator.
+     *
+     * @param labelName Name of the label
+     * @return false if the label had no limit
      */
     @NonCPS
     boolean removeLabelThrottle(String labelName) {
-        labelName = ValidationUtils.requireNonEmpty(labelName, "Label name")
+        return JobThrottles.remove(JobThrottles.LABEL, ValidationUtils.requireNonEmpty(labelName, "Label name"))
+    }
 
-        if (labelThrottling.containsKey(labelName)) {
-            labelThrottling.remove(labelName)
-            LOGGER.info("Removed throttle for label ${labelName}")
-            return true
-        } else {
-            LOGGER.info("No throttle found for label ${labelName}")
-            return false
-        }
+    /** Removes every limit, whoever set it. Needs an administrator. */
+    @NonCPS
+    void removeAllThrottles() {
+        JobThrottles.removeAll()
+        LOGGER.info("Removed all throttles")
     }
 
     /**
@@ -326,7 +297,8 @@ class JobScheduler {
     }
 
     /**
-     * Applies recommended throttle settings automatically.
+     * Applies recommended throttle settings automatically. Jobs that have a limit keep it.
+     * Needs an administrator.
      *
      * ```groovy
      * def applied = scheduler.autoOptimizeThrottling()
@@ -337,16 +309,16 @@ class JobScheduler {
      */
     @NonCPS
     List<String> autoOptimizeThrottling() {
+        JobThrottles.requireAdministrator()
         List<String> applied = []
+        Set<String> limited = getJobThrottles().keySet()
 
         // Get recommendations and apply them
         QueueAnalysisReport report = analyzeQueue()
         Map<String, Integer> recommendations = calculateThrottleSettings(report)
 
         recommendations.each { jobName, limit ->
-            // Apply the throttle
-            boolean success = setJobThrottle(jobName, limit)
-            if (success) {
+            if (!limited.contains(jobName) && setJobThrottle(jobName, limit)) {
                 applied.add("Set throttle for ${jobName}: max ${limit} concurrent builds")
             }
         }
@@ -355,7 +327,7 @@ class JobScheduler {
     }
 
     /**
-     * Gets the current job throttling configurations.
+     * Gets the job limits in force, whichever script set them. Needs an administrator.
      *
      * ```groovy
      * def throttles = scheduler.getJobThrottles()
@@ -368,11 +340,11 @@ class JobScheduler {
      */
     @NonCPS
     Map<String, ThrottleConfig> getJobThrottles() {
-        return new HashMap<>(jobThrottling)
+        return JobThrottles.list(JobThrottles.JOB)
     }
 
     /**
-     * Gets the current label throttling configurations.
+     * Gets the label limits in force, whichever script set them. Needs an administrator.
      *
      * ```groovy
      * def throttles = scheduler.getLabelThrottles()
@@ -385,7 +357,7 @@ class JobScheduler {
      */
     @NonCPS
     Map<String, ThrottleConfig> getLabelThrottles() {
-        return new HashMap<>(labelThrottling)
+        return JobThrottles.list(JobThrottles.LABEL)
     }
 
     /**
@@ -399,8 +371,11 @@ class JobScheduler {
         List<String> recommendations = []
         Map<String, Integer> throttleSettings = calculateThrottleSettings(report)
 
+        // Recommendations need no administrator, but the limits in force do.
+        Map<String, ThrottleConfig> inForce = Jenkins.get().hasPermission(Jenkins.ADMINISTER) ? getJobThrottles() : [:]
+
         throttleSettings.each { jobName, limit ->
-            ThrottleConfig existing = jobThrottling[jobName]
+            ThrottleConfig existing = inForce[jobName]
             if (!existing || existing.maxConcurrent != limit) {
                 recommendations.add("Consider throttling job '${jobName}' to max ${limit} concurrent builds")
             }
@@ -424,10 +399,11 @@ class JobScheduler {
         Map<String, Job> jobsByName = [:]
 
         for (Computer computer : jenkins.computers) {
-            if (computer == null || computer.offline) {
+            if (computer == null) {
                 continue
             }
-            for (Executor executor : computer.executors) {
+            // Pipeline builds run on one-off executors.
+            for (Executor executor : computer.allExecutors) {
                 if (executor.busy) {
                     Queue.Executable executable = executor.currentExecutable
                     if (executable instanceof Run) {
@@ -475,72 +451,5 @@ class JobScheduler {
         } else {
             return 3  // Lightly throttle concurrent jobs
         }
-    }
-
-    /**
-     * Counts the number of currently running builds for a specific job.
-     * @param jobFullName The full name of the job.
-     * @return The number of currently building instances of the job, or 0 if job not found.
-     */
-    @NonCPS
-    private int countRunningBuildsForJob(String jobFullName) {
-        if (!jobFullName) {
-            return 0
-        }
-
-        return ErrorHandler.withErrorHandling("counting running builds for job ${jobFullName}", {
-            int running = 0
-            for (Computer computer : jenkins.computers) {
-                if (computer == null || computer.offline) {
-                    continue
-                }
-                for (Executor executor : computer.executors) {
-                    if (executor.busy) {
-                        Queue.Executable executable = executor.currentExecutable
-                        if (executable instanceof Run && ((Run) executable).parent?.fullName == jobFullName) {
-                            running++
-                        }
-                    }
-                }
-            }
-            return running
-        }, LOGGER, 0)
-    }
-
-    /**
-     * Counts the number of currently running builds on nodes assigned to a specific label.
-     * @param labelName The name of the label.
-     * @return The total number of builds currently running on agents with this label.
-     */
-    @NonCPS
-    private int countRunningBuildsForLabel(String labelName) {
-        if (!labelName) {
-            return 0
-        }
-
-        Label label = jenkins.getLabel(labelName)
-        if (label == null) {
-            LOGGER.fine("Label not found while counting running builds: ${labelName}")
-            return 0
-        }
-
-        return ErrorHandler.withErrorHandling("counting running builds for label ${labelName}", {
-            int count = 0
-            // Iterate through nodes associated with the label
-            label.getNodes().each { Node node ->
-                Computer computer = node.toComputer()
-                if (computer != null && !computer.isOffline()) {
-                    computer.getExecutors().each { Executor executor ->
-                        if (executor.isBusy()) {
-                            // This counts any busy executor on a node with the label.
-                            // It doesn't check if the specific running job requires this specific label,
-                            // which is a common simplification for label-based concurrency.
-                            count++
-                        }
-                    }
-                }
-            }
-            return count
-        }, LOGGER, 0)
     }
 }
