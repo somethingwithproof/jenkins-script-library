@@ -728,29 +728,41 @@ class VarsPipelineUnitSpec extends Specification {
         thrown(IllegalStateException)
     }
 
-    def "rotateCredentials lists credentials and refuses unknown and unimplemented actions"() {
+    def "rotateCredentials lists credentials and refuses unknown, incomplete and removed actions"() {
         given:
         def step = unit.loadScript('vars/rotateCredentials.groovy')
         Jenkins jenkins = Mockito.mock(Jenkins)
-        hudson.ExtensionList extList = Mockito.mock(hudson.ExtensionList)
-        Mockito.when(extList.iterator()).thenAnswer { [].iterator() }
+        def store = Mockito.mock(com.cloudbees.plugins.credentials.CredentialsStore)
+        Mockito.when(store.getProvider()).thenReturn(Mockito.mock(com.cloudbees.plugins.credentials.SystemCredentialsProvider.ProviderImpl))
+        Mockito.when(store.getCredentials(Mockito.any())).thenReturn([])
         Mockito.when(jenkins.getRootDir()).thenReturn(tempDir.toFile())
         Mockito.when(jenkins.getAllItems()).thenReturn([])
-        Mockito.when(jenkins.getExtensionList(com.cloudbees.plugins.credentials.CredentialsProvider)).thenReturn(extList)
 
         when:
         Map analysis
+        Map unused
+        Map policy
         MockedStatic<Jenkins> mocked = Mockito.mockStatic(Jenkins)
+        MockedStatic provider = Mockito.mockStatic(com.cloudbees.plugins.credentials.CredentialsProvider)
         try {
             mocked.when { Jenkins.get() }.thenReturn(jenkins)
+            provider.when { com.cloudbees.plugins.credentials.CredentialsProvider.lookupStores(jenkins) }.thenReturn([store])
             analysis = step.analyze()
+            unused = step.findUnused(days: 0)
+            policy = step.checkPolicy(maxAgeDays: 30)
         } finally {
+            provider.close()
             mocked.close()
         }
 
         then:
         analysis.summary.totalCredentials == 0
         roundTripSerialize(analysis) == analysis
+        unused.credentials == []
+        unused.note.contains('Review each credential')
+        roundTripSerialize(unused) == unused
+        !policy.passed
+        roundTripSerialize(policy) == policy
 
         when:
         refused.call(step)
@@ -762,11 +774,9 @@ class VarsPipelineUnitSpec extends Specification {
         where:
         refused                                                  | expected
         ({ it.call(action: 'bogus') })                           | 'Unknown credential action'
-        ({ it.rotate(dryRun: false) })                           | 'not implemented'
-        ({ it.rotate(dryRun: true, policy: [PASSWORD: 60]) })    | 'not implemented'
-        ({ it.findUnused(days: 30) })                            | 'not implemented'
-        ({ it.analyze(includeUsage: true) })                     | 'not implemented'
-        ({ it.checkCompliance() })                               | 'not implemented'
+        ({ it.rotate(dryRun: false) })                           | 'rotate needs id'
+        ({ it.rotate(id: 'a') })                                 | 'rotate needs id'
+        ({ it.checkCompliance() })                               | 'checkPolicy'
     }
 
     def "selfHealingAgents runs single-pass health check without background threads and returns serializable results"() {

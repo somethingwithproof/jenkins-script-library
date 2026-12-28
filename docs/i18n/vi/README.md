@@ -81,9 +81,9 @@ Bản build lưu trữ toàn bộ bản kiểm kê dưới tên `jenkins-control
 
 ### Hạn chế đã biết
 
-- **Thông tin xác thực**: theo dõi thời gian tồn tại, phát hiện việc sử dụng và xoay vòng chưa được triển khai. `rotate`, `unused` và `compliance` dừng lại và báo lỗi. Chỉ thông tin xác thực hệ thống trong miền toàn cục (global domain) được liệt kê; thông tin xác thực của thư mục và các miền khác không được đưa vào.
+- **Thông tin xác thực**: `rotateCredentials` chỉ có thể xoay vòng mật khẩu và văn bản bí mật. Chỉ thông tin xác thực hệ thống trong miền toàn cục (global domain) được xử lý; thông tin xác thực của thư mục và các miền khác không được đưa vào. Các build chỉ có thể liệt kê thông tin xác thực, trừ khi quản trị viên cho phép nhiều hơn.
 - **Chi phí**: các con số chỉ là ước tính sơ bộ từ bảng giá tích hợp sẵn cho AWS, Azure, Google Cloud và Kubernetes. Trình tối ưu lập kế hoạch thay đổi nhưng không áp dụng chúng.
-- **Sao lưu**: không bao gồm lịch sử build và thiết lập toàn cục của hầu hết plugin. Bản sao lưu mặc định có thể dùng để giải mã thông tin xác thực của bạn, vì vậy hãy bảo vệ nó như mật khẩu. Thao tác khôi phục ghi ngay lập tức trừ khi bạn yêu cầu xem trước.
+- **Sao lưu**: không bao gồm lịch sử build và thiết lập toàn cục của hầu hết plugin. Bản sao lưu mặc định có thể dùng để giải mã thông tin xác thực của bạn, vì vậy hãy bảo vệ nó như mật khẩu. Thao tác khôi phục ghi ngay lập tức trừ khi bạn yêu cầu xem trước. Các build không thể sao lưu hoặc khôi phục trừ khi quản trị viên cho phép.
 - **Helm**: hãy truyền giá trị nhạy cảm qua tệp values. `setValues` xuất hiện trong log build như một phần của lệnh. Chạy thử (dry run) in đầy đủ các Secret được định nghĩa là Helm hook vào log build.
 
 ## Được kiểm thử trên Jenkins thật

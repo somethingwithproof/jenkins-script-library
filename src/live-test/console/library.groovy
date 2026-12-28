@@ -17,13 +17,13 @@ def current = { com.cloudbees.plugins.credentials.CredentialsProvider.lookupCred
 
 def Rot = gcl.loadClass(P + 'credentials.CredentialRotationManager')
 String before = current()
-check('credential rotation is refused and changes nothing') {
-    [true, false].every { dryRun ->
-        try { Rot.newInstance(j).rotateCredentials(dryRun, [PASSWORD: 1]); false } catch (UnsupportedOperationException e) { current() == before }
-    }
+check('a rotation without a source changes nothing') {
+    try {
+        Rot.newInstance().rotateCredential('test-cred', 'no-such-id', false); false
+    } catch (IllegalArgumentException e) { e.message.contains('no-such-id') && current() == before }
 }
 check('credential inventory sees the stored credential') {
-    def a = Rot.newInstance(j).analyzeCredentials()
+    def a = Rot.newInstance().analyzeCredentials()
     a.summary == [totalCredentials: 1, byType: [PASSWORD: 1]] && a.credentials*.id == ['test-cred']
 }
 

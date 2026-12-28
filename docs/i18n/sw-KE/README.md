@@ -81,9 +81,9 @@ Build huhifadhi orodha kamili kama `jenkins-controller.cdx.json`.
 
 ### Mapungufu yanayojulikana
 
-- **Credentials**: ufuatiliaji wa umri, utambuzi wa matumizi na ubadilishaji (rotation) bado haujatekelezwa. `rotate`, `unused` na `compliance` husimama kwa hitilafu. Ni credentials za mfumo zilizo katika global domain pekee zinazoorodheshwa; credentials za folda na domain nyingine hazijumuishwi.
+- **Credentials**: `rotateCredentials` inaweza kubadilisha (rotate) nenosiri na maandishi ya siri pekee. Ni credentials za mfumo zilizo katika global domain pekee zinazoshughulikiwa; credentials za folda na domain nyingine hazijumuishwi. Build zinaweza tu kuorodhesha credentials, isipokuwa msimamizi aruhusu zaidi.
 - **Gharama**: takwimu ni makadirio ya takriban tu kutoka bei zilizojengwa ndani za AWS, Azure, Google Cloud na Kubernetes. Optimizer hupanga mabadiliko lakini haiyatekelezi.
-- **Nakala rudufu**: historia ya build na mipangilio ya jumla ya sehemu kubwa ya plugin haijumuishwi. Nakala rudufu ya kawaida inaweza kutumiwa kusimbua credentials zako, kwa hivyo ilinde kama nenosiri. Urejeshaji huandika mara moja isipokuwa uombe onyesho la awali.
+- **Nakala rudufu**: historia ya build na mipangilio ya jumla ya sehemu kubwa ya plugin haijumuishwi. Nakala rudufu ya kawaida inaweza kutumiwa kusimbua credentials zako, kwa hivyo ilinde kama nenosiri. Urejeshaji huandika mara moja isipokuwa uombe onyesho la awali. Build haziwezi kuhifadhi nakala rudufu wala kurejesha isipokuwa msimamizi aruhusu.
 - **Helm**: pitisha thamani nyeti katika faili ya values. `setValues` huonekana kwenye log ya build kama sehemu ya amri. Dry run huchapisha kikamilifu kwenye log ya build Secrets zilizofafanuliwa kama Helm hooks.
 
 ## Imejaribiwa kwenye Jenkins halisi

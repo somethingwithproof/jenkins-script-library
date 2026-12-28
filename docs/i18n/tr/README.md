@@ -81,9 +81,9 @@ Build, envanterin tamamını `jenkins-controller.cdx.json` olarak arşivler.
 
 ### Bilinen sınırlamalar
 
-- **Kimlik bilgileri**: yaş takibi, kullanım tespiti ve rotasyon henüz geliştirilmedi. `rotate`, `unused` ve `compliance` hata vererek durur. Yalnızca genel (global) alandaki sistem kimlik bilgileri listelenir; klasör kimlik bilgileri ve diğer alanlar dahil edilmez.
+- **Kimlik bilgileri**: `rotateCredentials` yalnızca parolaları ve gizli metinleri döndürebilir (rotasyon). Yalnızca genel (global) alandaki sistem kimlik bilgileri kapsanır; klasör kimlik bilgileri ve diğer alanlar dahil edilmez. Bir yönetici daha fazlasına izin vermedikçe build'ler kimlik bilgilerini yalnızca listeleyebilir.
 - **Maliyetler**: rakamlar AWS, Azure, Google Cloud ve Kubernetes için yerleşik fiyatlardan çıkarılan kaba tahminlerdir. Optimizer değişiklikleri planlar ama uygulamaz.
-- **Yedekler**: build geçmişi ve çoğu plugin'in genel ayarları dahil değildir. Varsayılan bir yedekle kimlik bilgilerinizin şifresi çözülebilir; bu yüzden onu bir parola gibi koruyun. Önizleme istemediğiniz sürece geri yükleme hemen yazar.
+- **Yedekler**: build geçmişi ve çoğu plugin'in genel ayarları dahil değildir. Varsayılan bir yedekle kimlik bilgilerinizin şifresi çözülebilir; bu yüzden onu bir parola gibi koruyun. Önizleme istemediğiniz sürece geri yükleme hemen yazar. Bir yönetici izin vermedikçe build'ler yedekleme veya geri yükleme yapamaz.
 - **Helm**: hassas değerleri bir values dosyasıyla verin. `setValues`, komutun parçası olarak build log'unda görünür. Dry run, Helm hook olarak tanımlanan Secret'ları build log'una eksiksiz yazdırır.
 
 ## Gerçek bir Jenkins üzerinde test edildi

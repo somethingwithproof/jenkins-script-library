@@ -81,9 +81,9 @@ Tahirizin'ny build ho `jenkins-controller.cdx.json` ny lisitra feno.
 
 ### Fetra fantatra
 
-- **Credential**: mbola tsy misy ny fanarahana ny taonany, ny fitadiavana ny fampiasana azy ary ny fanoloana azy (rotation). Mijanona miaraka amin'ny hadisoana ny `rotate`, `unused` ary `compliance`. Ny credential an'ny rafitra (system) ao amin'ny global domain ihany no tanisaina; tsy tafiditra ny credential an'ny folder sy ny domain hafa.
+- **Credential**: Ny teny miafina sy ny secret text ihany no azon'ny `rotateCredentials` soloina (rotate). Ny credential an'ny rafitra (system) ao amin'ny global domain ihany no voakasika; tsy tafiditra ny credential an'ny folder sy ny domain hafa. Ny mitanisa credential ihany no azon'ny build atao, raha tsy manome alalana bebe kokoa ny mpitantana.
 - **Vidiny**: tombana ankapobeny avy amin'ny vidiny tafiditra ao anatiny ho an'ny AWS, Azure, Google Cloud ary Kubernetes ireo isa. Ny optimizer dia mandrafitra fanovana fa tsy mampihatra azy.
-- **Backup**: tsy tafiditra ny tantaran'ny build sy ny fandrindrana ankapoben'ny ankamaroan'ny plugin. Azo ampiasaina hamahana ny fanafenana ny credential-nao ny backup mahazatra, koa arovy toy ny tenimiafina izy. Manoratra avy hatrany ny restore raha tsy mangataka preview ianao.
+- **Backup**: tsy tafiditra ny tantaran'ny build sy ny fandrindrana ankapoben'ny ankamaroan'ny plugin. Azo ampiasaina hamahana ny fanafenana ny credential-nao ny backup mahazatra, koa arovy toy ny tenimiafina izy. Manoratra avy hatrany ny restore raha tsy mangataka preview ianao. Tsy afaka manao backup na restore ny build raha tsy avelan'ny mpitantana.
 - **Helm**: ampidiro ao anaty rakitra values ny sanda saro-pady. Hita ao amin'ny log an'ny build ny `setValues` satria anisan'ny baiko. Ny dry run dia manonta manontolo ao amin'ny log an'ny build ny Secret voafaritra ho Helm hook.
 
 ## Voasedra tamin'ny Jenkins tena izy

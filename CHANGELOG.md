@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `auditJavaRuntimes` step and `AuditJavaRuntimes` script: compare controller and agent Java versions with the Jenkins support policy.
 - `controllerSbom` step and `GenerateControllerSbom` script: CycloneDX bill of materials for the controller, with published security warnings.
 - `buildProvenance` step: SLSA v1 provenance for archived artifacts.
+- `rotateCredentials` and `ManageCredentials` find credentials without a recorded use, check credentials against your own limits, and rotate passwords and secret text from a second credential. Builds that run as SYSTEM can only list credentials unless an administrator opts in.
 - Checksums and signed provenance for release files.
 - CodeQL analysis of the workflows and Python helpers.
 
@@ -20,7 +21,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - CodeNarc fails the build on new violations in the library code.
 - `backupJenkinsConfig`, `JenkinsConfigBackup`, `JobTemplate`, `JobArchivalManager`, `JobMigrator` and other code that reads or writes controller files or whole job configurations need an administrator, and work in builds only after an administrator opts in. See [docs/upgrading.md](docs/upgrading.md).
 - Guides moved to `docs/`.
-- `rotateCredentials` and `ManageCredentials` only list credentials by type. Rotation, finding unused credentials and compliance checks fail with a "not implemented" error.
+- `checkCompliance` and the `compliance` command are replaced by `checkPolicy` and `policy`, which give no SOX, HIPAA or PCI-DSS verdict.
 
 ### Fixed
 
@@ -30,6 +31,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Removed
 
-- `CredentialComplianceReport`, `RotationPolicy` and `SecureCredentialGenerator`, which only served the credential features that were never implemented.
+- `CredentialComplianceReport`, `RotationPolicy` and `SecureCredentialGenerator`, which only served credential features that never worked.
 - The advice to enable the Java Security Manager, which Java 24 permanently disabled.
 - Test sources, Compose services, scripts, Gradle plugins and documents that nothing used.

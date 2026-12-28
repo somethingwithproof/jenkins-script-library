@@ -81,9 +81,9 @@ buildው ሙሉውን ዝርዝር `jenkins-controller.cdx.json` በሚል ስ�
 
 ### የታወቁ ገደቦች
 
-- **Credentialዎች**፦ የዕድሜ ክትትል፣ የአጠቃቀም ፍለጋ እና መቀያየር (rotation) ገና አልተተገበሩም። `rotate`፣ `unused` እና `compliance` በስህተት ይቆማሉ። የሚዘረዘሩት በglobal domain ውስጥ ያሉ የሲስተም credentialዎች ብቻ ናቸው፤ የfolder credentialዎች እና ሌሎች domainዎች አይካተቱም።
+- **Credentialዎች**፦ `rotateCredentials` መቀያየር የሚችለው የይለፍ ቃላትን እና ምስጢራዊ ጽሑፍን ብቻ ነው። የሚሸፈኑት በglobal domain ውስጥ ያሉ የሲስተም credentialዎች ብቻ ናቸው፤ የfolder credentialዎች እና ሌሎች domainዎች አይካተቱም። አስተዳዳሪ ተጨማሪ ካልፈቀደ በስተቀር buildዎች credentialዎችን መዘርዘር ብቻ ይችላሉ።
 - **ወጪዎች**፦ አሃዞቹ ለAWS፣ Azure፣ Google Cloud እና Kubernetes አብረው ከተካተቱ ዋጋዎች የተወሰዱ ግምታዊ ስሌቶች ናቸው። optimizerው ለውጦችን ያቅዳል ግን አይተገብራቸውም።
-- **Backupዎች**፦ የbuild ታሪክ እና የአብዛኞቹ pluginዎች አጠቃላይ ቅንብሮች አይካተቱም። ነባሪ backup credentialዎችዎን መፍታት (decrypt) ያስችላል፤ ስለዚህ እንደ የይለፍ ቃል ይጠብቁት። ቅድመ እይታ ካልጠየቁ በስተቀር restore ወዲያውኑ ይጽፋል።
+- **Backupዎች**፦ የbuild ታሪክ እና የአብዛኞቹ pluginዎች አጠቃላይ ቅንብሮች አይካተቱም። ነባሪ backup credentialዎችዎን መፍታት (decrypt) ያስችላል፤ ስለዚህ እንደ የይለፍ ቃል ይጠብቁት። ቅድመ እይታ ካልጠየቁ በስተቀር restore ወዲያውኑ ይጽፋል። አስተዳዳሪ ካልፈቀደ በስተቀር buildዎች backup ማድረግም ሆነ restore ማድረግ አይችሉም።
 - **Helm**፦ ሚስጥራዊ እሴቶችን በvalues ፋይል ውስጥ ያስተላልፉ። `setValues` እንደ ትዕዛዙ አካል በbuild log ውስጥ ይታያሉ። dry run እንደ Helm hook የተገለጹ Secretዎችን በbuild log ውስጥ ሙሉ በሙሉ ያትማል።
 
 ## በእውነተኛ Jenkins ላይ የተሞከረ

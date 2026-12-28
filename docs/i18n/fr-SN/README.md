@@ -81,9 +81,9 @@ Le build archive l'inventaire complet sous le nom `jenkins-controller.cdx.json`.
 
 ### Limites connues
 
-- **Identifiants** : le suivi de l'ancienneté, la détection d'utilisation et la rotation ne sont pas encore implémentés. `rotate`, `unused` et `compliance` s'arrêtent avec une erreur. Seuls les identifiants système du domaine global sont listés ; les identifiants de dossier et ceux des autres domaines ne le sont pas.
+- **Identifiants** : `rotateCredentials` ne peut faire la rotation que des mots de passe et des textes secrets. Seuls les identifiants système du domaine global sont pris en charge ; les identifiants de dossier et ceux des autres domaines ne le sont pas. Les builds peuvent seulement lister les identifiants, sauf si un administrateur en autorise davantage.
 - **Coûts** : les chiffres sont des estimations approximatives issues de prix intégrés pour AWS, Azure, Google Cloud et Kubernetes. L'optimiseur planifie des changements, mais ne les applique pas.
-- **Sauvegardes** : l'historique des builds et les réglages globaux de la plupart des plugins ne sont pas inclus. Une sauvegarde par défaut permet de déchiffrer vos identifiants : protégez-la comme un mot de passe. Une restauration écrit immédiatement, sauf si vous demandez un aperçu.
+- **Sauvegardes** : l'historique des builds et les réglages globaux de la plupart des plugins ne sont pas inclus. Une sauvegarde par défaut permet de déchiffrer vos identifiants : protégez-la comme un mot de passe. Une restauration écrit immédiatement, sauf si vous demandez un aperçu. Les builds ne peuvent ni sauvegarder ni restaurer, sauf si un administrateur l'autorise.
 - **Helm** : transmettez les valeurs sensibles dans un fichier de valeurs. Les `setValues` apparaissent dans le journal de build en tant qu'éléments de la commande. Un essai à blanc (dry run) affiche en entier dans le journal de build les Secrets définis comme hooks Helm.
 
 ## Testé sur un vrai Jenkins

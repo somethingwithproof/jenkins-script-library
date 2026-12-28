@@ -28,26 +28,23 @@
 package com.github.thomasvincent.jenkinsscripts.scripts
 
 import com.github.thomasvincent.jenkinsscripts.credentials.CredentialRotationManager
+import com.github.thomasvincent.jenkinsscripts.credentials.CredentialUsage
 import com.github.thomasvincent.jenkinsscripts.util.ErrorHandler
-import jenkins.model.Jenkins
 import groovy.json.JsonBuilder
 import java.util.logging.Logger
 
 /**
- * Jenkins CLI script that lists the system credentials in the global domain by type.
+ * Script Console script that lists, checks and rotates the system credentials in the global domain.
  *
  * Usage:
- *   jenkins-cli groovy = < ManageCredentials.groovy <command> [options]
+ *   ManageCredentials.groovy <command> [options]
+ *   The README shows how to pass options in the Script Console.
  *
- * Commands:
- *   analyze      - List credentials by type
- *   help         - Show this help message
- *
- * The rotate, unused and compliance commands are not implemented and fail with an error.
- *
- * Examples:
- *   jenkins-cli groovy = < ManageCredentials.groovy analyze --format text
- *   jenkins-cli groovy = < ManageCredentials.groovy analyze --format json
+ * Commands and options:
+ *   analyze --format text
+ *   unused --days 60
+ *   policy --max-age 180 --max-unused 90
+ *   rotate --id deploy --from deploy-next --apply
  *
  * @author Thomas Vincent
  * @since 1.4.0
@@ -68,8 +65,7 @@ def options = parseOptions(cli.drop(1))
 
 // Main execution
 ErrorHandler.withErrorHandling('manage credentials', {
-    def jenkins = Jenkins.get()
-    def manager = new CredentialRotationManager(jenkins)
+    def manager = new CredentialRotationManager()
 
     switch (command.toLowerCase()) {
         case 'analyze':
@@ -77,13 +73,19 @@ ErrorHandler.withErrorHandling('manage credentials', {
             break
 
         case 'rotate':
-            throw notImplemented('Credential rotation')
+            handleRotate(manager, options, logger)
+            break
 
         case 'unused':
-            throw notImplemented('Finding unused credentials')
+            handleUnused(manager, options, logger)
+            break
+
+        case 'policy':
+            handlePolicy(manager, options, logger)
+            break
 
         case 'compliance':
-            throw notImplemented('Credential compliance checking')
+            throw new hudson.AbortException('The compliance command is gone. Use policy with your own limits')
 
         default:
             showHelp(logger)
@@ -99,29 +101,38 @@ void showHelp(Logger logger) {
 Credential Management Tool
 =========================
 
-Lists the system credentials in the global domain by type. Folder credentials
-and other domains are left out.
+Lists, checks and rotates the system credentials in the global domain. Folder
+credentials and other domains are left out. The output goes to the controller log.
 
-Usage: jenkins-cli groovy = < ManageCredentials.groovy <command> [options]
+Usage: ManageCredentials.groovy <command> [options]
 
 Commands:
   analyze      List credentials by type
+  unused       List credentials without a recorded use. Jenkins loses these
+               records when old builds are deleted and when a credential or its
+               plugin changes, and some plugins record nothing. Review each one
+               before you delete it
+  policy       Check credentials against your own limits. A date that is not
+               known gives "unknown", which never counts as a pass
+  rotate       Put the secret of one credential into another. Change it on the
+               target system first. Without --apply this only checks
   help         Show this help message
-
-Not implemented (these fail with an error and change nothing):
-  rotate       Rotate credentials
-  unused       Find unused credentials
-  compliance   Check credentials against compliance rules
 
 Options:
   --format <format>     Output format: text, json, summary (default: summary)
+  --include-usage       Add the last recorded use (analyze)
+  --days <number>       Days without a recorded use (unused, default: 90)
+  --max-age <number>    Days since the last rotation by this library (policy)
+  --max-unused <number> Days since the last recorded use (policy)
+  --id <id>             Credential to rotate (rotate)
+  --from <id>           Credential that holds the new secret (rotate)
+  --apply               Change the credential (rotate)
 
 Examples:
-  List the global-domain system credentials with their types:
-    jenkins-cli groovy = < ManageCredentials.groovy analyze --format text
-
-  Write the list as JSON to the controller log:
-    jenkins-cli groovy = < ManageCredentials.groovy analyze --format json
+  ManageCredentials.groovy analyze --format text
+  ManageCredentials.groovy unused --days 60
+  ManageCredentials.groovy policy --max-age 180 --max-unused 90
+  ManageCredentials.groovy rotate --id deploy --from deploy-next --apply
 """
 }
 
@@ -129,47 +140,40 @@ Examples:
  * Parses command line options.
  */
 Map parseOptions(List<String> args) {
-    def options = [
-        format: 'summary',
-        includeUsage: false
-    ]
+    def options = [format: 'summary', includeUsage: false, days: 90, apply: false]
+    def named = ['--format': 'format', '--days': 'days', '--max-age': 'maxAgeDays', '--max-unused': 'maxUnusedDays',
+                 '--id': 'id', '--from': 'from']
 
     def iterator = args.iterator()
     while (iterator.hasNext()) {
         def arg = iterator.next()
-        switch (arg) {
-            case '--format':
-                if (iterator.hasNext()) {
-                    options.format = iterator.next()
-                }
-                break
-            case '--include-usage':
-                options.includeUsage = true
-                break
+        if (arg == '--include-usage') {
+            options.includeUsage = true
+        } else if (arg == '--apply') {
+            options.apply = true
+        } else if (named.containsKey(arg) && iterator.hasNext()) {
+            options[named[arg]] = iterator.next()
+        } else {
+            throw new hudson.AbortException("Unknown option, or option without a value: ${arg}")
         }
+    }
+    if (!(options.format in ['text', 'json', 'summary'])) {
+        throw new hudson.AbortException('--format must be text, json or summary')
+    }
+    if (!(options.days.toString() ==~ /\d{1,6}/)) {
+        throw new hudson.AbortException('--days must be a whole number')
     }
 
     return options
 }
 
 /**
- * Builds the error for a feature that has no implementation.
- */
-hudson.AbortException notImplemented(String feature) {
-    return new hudson.AbortException("${feature} is not implemented. No credential was checked or changed.")
-}
-
-/**
  * Handles analyze command.
  */
 void handleAnalyze(CredentialRotationManager manager, Map options, Logger logger) {
-    if (options.includeUsage) {
-        throw notImplemented('Credential usage tracking')
-    }
-
     logger.info("Listing credentials...")
 
-    def report = manager.analyzeCredentials()
+    def report = manager.analyzeCredentials(options.includeUsage)
 
     switch (options.format) {
         case 'json':
@@ -182,6 +186,56 @@ void handleAnalyze(CredentialRotationManager manager, Map options, Logger logger
         default:
             outputAnalysisSummary(report, logger)
             break
+    }
+}
+
+/**
+ * Handles unused command.
+ */
+void handleUnused(CredentialRotationManager manager, Map options, Logger logger) {
+    def unused = manager.findUnusedCredentials(options.days as int)
+    if (options.format == 'json') {
+        outputJson([days: options.days as int, note: CredentialUsage.NOTE, credentials: unused], logger)
+        return
+    }
+    logger.info("${unused.size()} credentials have no recorded use in ${options.days} days")
+    logger.info(CredentialUsage.NOTE)
+    unused.each { cred ->
+        logger.info("  ${cred.id} (${cred.type}), last recorded use: ${cred.lastUsed ?: 'none'}")
+    }
+}
+
+/**
+ * Handles policy command.
+ */
+void handlePolicy(CredentialRotationManager manager, Map options, Logger logger) {
+    def policy = manager.checkPolicy([maxAgeDays: options.maxAgeDays, maxUnusedDays: options.maxUnusedDays])
+    if (options.format == 'json') {
+        outputJson(policy, logger)
+        return
+    }
+    logger.info("Policy ${policy.passed ? 'passed' : 'not passed'}: ${policy.summary}")
+    policy.credentials.findAll { it.result != 'pass' }.each { cred ->
+        logger.info("  ${cred.result.toUpperCase()} ${cred.id}: ${cred.reasons.join('; ')}")
+    }
+}
+
+/**
+ * Handles rotate command.
+ */
+void handleRotate(CredentialRotationManager manager, Map options, Logger logger) {
+    def result = manager.rotateCredential(options.id as String, options.from as String, !options.apply)
+    if (options.format == 'json') {
+        outputJson(result, logger)
+        return
+    }
+    logger.info("${result.rotated ? 'Rotated' : 'Would rotate'} ${result.id} from ${result.from}" +
+        (result.usernameChanged ? ', with a new user name' : ''))
+    if (result.historySaved == false) {
+        logger.warning('The rotation date could not be saved, so the age of this credential is not updated')
+    }
+    if (!result.rotated) {
+        logger.info('Nothing changed. Add --apply to rotate')
     }
 }
 
@@ -225,6 +279,11 @@ void outputDetailedAnalysis(Map report, Logger logger) {
         logger.info("  Type: ${cred.type}")
         logger.info("  Description: ${cred.description}")
         logger.info("  Scope: ${cred.scope}")
+        if (cred.containsKey('usedBy')) {
+            logger.info("  Last rotated here: ${cred.lastRotated ?: 'no record'}")
+            logger.info("  Last recorded use: ${cred.lastUsed ?: 'none'}")
+            logger.info("  Used by: ${cred.usedBy.join(', ')}")
+        }
     }
 }
 

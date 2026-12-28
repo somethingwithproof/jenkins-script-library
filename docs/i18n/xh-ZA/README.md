@@ -81,9 +81,9 @@ I-build igcina uluhlu olupheleleyo njenge-`jenkins-controller.cdx.json`.
 
 ### Imida eyaziwayo
 
-- **Ii-credential**: ukulandelela ubudala, ukubhaqa ukusetyenziswa nokutshintsha (rotation) akukaphunyezwa okwangoku. I-`rotate`, i-`unused` ne-`compliance` ziyema ngempazamo. Zidweliswa kuphela ii-credential zenkqubo (system) ezikwi-global domain; ii-credential zeefolda nezezinye ii-domain azibandakanywa.
+- **Ii-credential**: I-`rotateCredentials` inokutshintsha (rotate) kuphela amagama okugqithisa nombhalo oyimfihlo. Kubandakanywa kuphela ii-credential zenkqubo (system) ezikwi-global domain; ii-credential zeefolda nezezinye ii-domain azibandakanywa. Ii-build zinokudwelisa kuphela ii-credential, ngaphandle kokuba umlawuli avumele okungakumbi.
 - **Iindleko**: amanani luqikelelo nje olusuka kumaxabiso akhelwe ngaphakathi e-AWS, Azure, Google Cloud ne-Kubernetes. I-optimizer iceba utshintsho kodwa ayilusebenzisi.
-- **Ii-backup**: imbali ye-build neesethingi ze-global zoninzi lwee-plugin aziqukwanga. I-backup emiselweyo ingasetyenziswa ukususa uguqulelo oluntsonkothileyo (decrypt) lwee-credential zakho, ngoko yikhusele njengegama lokugqithisa. I-restore ibhala ngoko nangoko ngaphandle kokuba ucele i-preview.
+- **Ii-backup**: imbali ye-build neesethingi ze-global zoninzi lwee-plugin aziqukwanga. I-backup emiselweyo ingasetyenziswa ukususa uguqulelo oluntsonkothileyo (decrypt) lwee-credential zakho, ngoko yikhusele njengegama lokugqithisa. I-restore ibhala ngoko nangoko ngaphandle kokuba ucele i-preview. Ii-build azikwazi ukwenza i-backup okanye i-restore ngaphandle kokuba umlawuli ayivumele loo nto.
 - **Helm**: dlulisa ii-value eziyimfihlo kwifayile ye-values. I-`setValues` ivela kwi-log ye-build njengenxalenye yomyalelo. I-dry run iprinta ngokupheleleyo kwi-log ye-build ii-Secret ezichazwe njenge-Helm hook.
 
 ## Ivavanywe kwi-Jenkins yokwenyani

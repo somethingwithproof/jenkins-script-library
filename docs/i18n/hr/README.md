@@ -81,9 +81,9 @@ Build arhivira cjelovit popis kao `jenkins-controller.cdx.json`.
 
 ### Poznata ograničenja
 
-- **Vjerodajnice**: praćenje starosti, otkrivanje korištenja i rotacija još nisu implementirani. `rotate`, `unused` i `compliance` prekidaju se s pogreškom. Navode se samo sistemske vjerodajnice u globalnoj domeni; vjerodajnice mapa i druge domene su izostavljene.
+- **Vjerodajnice**: `rotateCredentials` može rotirati samo lozinke i tajni tekst. Obuhvaćene su samo sistemske vjerodajnice u globalnoj domeni; vjerodajnice mapa i druge domene su izostavljene. Buildovi mogu samo ispisati popis vjerodajnica, osim ako administrator dopusti više od toga.
 - **Troškovi**: iznosi su grube procjene na temelju ugrađenih cijena za AWS, Azure, Google Cloud i Kubernetes. Optimizator planira izmjene, ali ih ne primjenjuje.
-- **Sigurnosne kopije**: povijest buildova i globalne postavke većine dodataka nisu uključene. Zadana sigurnosna kopija može dešifrirati vaše vjerodajnice, stoga je čuvajte kao lozinku. Vraćanje odmah zapisuje podatke, osim ako ne zatražite pretpregled.
+- **Sigurnosne kopije**: povijest buildova i globalne postavke većine dodataka nisu uključene. Zadana sigurnosna kopija može dešifrirati vaše vjerodajnice, stoga je čuvajte kao lozinku. Vraćanje odmah zapisuje podatke, osim ako ne zatražite pretpregled. Buildovi ne mogu izrađivati sigurnosne kopije ni vraćati podatke, osim ako to administrator ne dopusti.
 - **Helm**: osjetljive vrijednosti proslijedite u values datoteci. `setValues` pojavljuju se u zapisniku builda kao dio naredbe. Probno pokretanje (dry run) ispisuje Secrete definirane kao Helm hookove u cijelosti u zapisnik builda.
 
 ## Testirano na stvarnom Jenkinsu
