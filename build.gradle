@@ -173,7 +173,7 @@ configurations {
     controllerPlugins { transitive = false }
 }
 dependencies {
-    controllerTestImplementation('org.jenkins-ci.main:jenkins-test-harness:2589.v1b_b_c221c5335') {
+    controllerTestImplementation('org.jenkins-ci.main:jenkins-test-harness:2596.v2b_6e7a_43f9f3') {
         exclude group: 'org.jenkins-ci.main', module: 'jenkins-war'
     }
     file('config/controller-test-plugins.txt').readLines().findAll { it && !it.startsWith('#') }.each {
