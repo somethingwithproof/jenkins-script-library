@@ -93,6 +93,7 @@ dependencies {
     testImplementation('org.jenkins-ci.plugins.workflow:workflow-api:1429.v7a_1b_efb_a_f7c5@jar')
     testImplementation('org.jenkins-ci.plugins.workflow:workflow-step-api:741.v5263d8b_93a_2b_@jar')
     testImplementation('org.jenkins-ci.plugins.workflow:workflow-job:1624.ve973eb_34e031@jar')
+    testImplementation('org.jenkins-ci.plugins.workflow:workflow-cps:4407.v05c0cb_8fb_827@jar')
     testImplementation('org.jenkins-ci.plugins.workflow:workflow-support:1035.v6a_23b_e298a_5d@jar')
     testImplementation('org.jenkins-ci.plugins:credentials:1521.v1e4763284417@jar')
     testImplementation('org.jenkins-ci.plugins:plain-credentials:199.v9f8e1f741799@jar')

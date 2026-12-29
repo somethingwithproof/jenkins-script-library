@@ -59,22 +59,34 @@ class JobsAndDslAlgorithmsSpec extends Specification {
         controller?.close()
     }
 
-    def "ThrottleConfig tryAcquire enforces concurrency, rate limits, and skips recording when periodSeconds <= 0"() {
-        given:
-        ThrottleConfig concurrencyOnly = new ThrottleConfig(2, 0)
-        ThrottleConfig rateLimited = new ThrottleConfig(2, 60)
-
+    def "a throttle allows a build only while both limits have room"() {
         expect:
-        concurrencyOnly.tryAcquire(0)
-        concurrencyOnly.tryAcquire(1)
-        !concurrencyOnly.tryAcquire(2)
-        concurrencyOnly.executionTimes.isEmpty()
+        new ThrottleConfig(2, period).allows(running, assigned, starts, 100_000L) == allowed
 
-        and:
-        rateLimited.tryAcquire(0)
-        rateLimited.tryAcquire(0)
-        !rateLimited.tryAcquire(0)
-        rateLimited.executionTimes.size() == 2
+        where:
+        period | running | assigned | starts           || allowed
+        0      | 1       | 0        | []               || true
+        0      | 2       | 0        | []               || false
+        0      | 0       | 0        | [99_000L] * 5    || true
+        60     | 0       | 0        | [40_000L] * 5    || true
+        60     | 0       | 0        | [40_001L]        || true
+        60     | 0       | 0        | [40_001L] * 2    || false
+        60     | 1       | 1        | [99_000L]        || false
+        60     | 1       | 0        | [99_000L]        || true
+    }
+
+    def "a throttle needs a limit of at least 1 and no negative period"() {
+        when:
+        new ThrottleConfig(max, period)
+
+        then:
+        thrown(IllegalArgumentException)
+
+        where:
+        max | period
+        0   | 0
+        -1  | 0
+        1   | -1
     }
 
     def "JobTemplate substitutes placeholders in single pass with XML escaping without mutating base parameters"() {

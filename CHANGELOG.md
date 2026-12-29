@@ -10,6 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `controllerSbom` step and `GenerateControllerSbom` script: CycloneDX bill of materials for the controller, with published security warnings.
 - `buildProvenance` step: SLSA v1 provenance for archived artifacts.
 - `rotateCredentials` and `ManageCredentials` find credentials without a recorded use, check credentials against your own limits, and rotate passwords and secret text from a second credential. Builds that run as SYSTEM can only list credentials unless an administrator opts in.
+- `JobScheduler` and `OptimizeJobScheduling` enforce their limits on jobs and labels, for Pipeline builds too, until Jenkins restarts. `--remove-all-throttles` ends every limit. See [docs/throttles.md](docs/throttles.md).
 - Checksums and signed provenance for release files.
 - CodeQL analysis of the workflows and Python helpers.
 
@@ -27,6 +28,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - `rotateCredentials` no longer reports credentials as not due for rotation without knowing their age, lists credentials in use as unused, or gives compliance results without evidence.
 - Listing credentials with `rotateCredentials` or `ManageCredentials` needs the Credentials/View permission.
+- `OptimizeJobScheduling --auto-optimize` and its suggestions count Pipeline builds.
 - Four console scripts no longer stop the Jenkins controller when their arguments are wrong.
 
 ### Removed

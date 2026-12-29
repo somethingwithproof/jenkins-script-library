@@ -1,0 +1,31 @@
+// Runs in the sandbox, as a job by any author does, and while Jenkins reloads its configuration.
+// Startup scripts may change throttles then, but no build may.
+import com.github.thomasvincent.jenkinsscripts.jobs.JobThrottles
+import com.github.thomasvincent.jenkinsscripts.jobs.ThrottleConfig
+
+@Library('jenkins-script-library') _
+
+def attempts = [
+  set: { JobThrottles.set('job', 'free-a', new ThrottleConfig(1, 0)) },
+  remove: { JobThrottles.remove('job', 'free-a') },
+  removeAll: { JobThrottles.removeAll() },
+  dispatcher: { JobThrottles.dispatcher() },
+  registered: { JobThrottles.registered() },
+  register: { JobThrottles.register(null) },
+  replace: { JobThrottles.replace(null, 'x', null) }
+]
+def names = ['set', 'remove', 'removeAll', 'dispatcher', 'registered', 'register', 'replace']
+def open = []
+for (name in names) {
+  String result = 'allowed'
+  try {
+    attempts[name]()
+  } catch (Exception e) {
+    result = "${e.class.simpleName}: ${e.message}"
+  }
+  echo "${name}: ${result}"
+  if (!result.startsWith('SecurityException: Builds cannot change throttles')) {
+    open << name
+  }
+}
+assert open == []

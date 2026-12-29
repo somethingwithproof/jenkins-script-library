@@ -4,77 +4,57 @@
 package com.github.thomasvincent.jenkinsscripts.jobs
 
 import com.cloudbees.groovy.cps.NonCPS
+import groovy.transform.CompileStatic
 
 /**
- * Configuration for throttling jobs.
+ * A limit on how many builds run at once and, with a period, on how many start within it.
  */
-class ThrottleConfig {
+@CompileStatic
+final class ThrottleConfig {
     final int maxConcurrent
     final int periodSeconds
-    final Deque<Long> executionTimes = new ArrayDeque<>()
 
     ThrottleConfig(int maxConcurrent, int periodSeconds) {
+        if (maxConcurrent < 1) {
+            throw new IllegalArgumentException("The limit must be at least 1, not ${maxConcurrent}")
+        }
+        if (periodSeconds < 0) {
+            throw new IllegalArgumentException("The period cannot be negative: ${periodSeconds}")
+        }
         this.maxConcurrent = maxConcurrent
         this.periodSeconds = periodSeconds
     }
 
     /**
-     * Atomically checks concurrency/rate limits and records an execution if allowed.
+     * Tells whether one more build may start.
      *
-     * @param currentRunningExecutions Number of instances currently running for the associated job/label.
-     * @return true if acquired (and recorded when rate-limited), false if throttled.
+     * @param running builds that hold an executor, including those in assigned
+     * @param assigned builds that have an executor but have not started yet
+     * @param starts start times of earlier builds, in milliseconds
+     * @param now the current time in milliseconds
      */
     @NonCPS
-    synchronized boolean tryAcquire(int currentRunningExecutions) {
-        if (!isAllowedToStart(currentRunningExecutions)) {
+    boolean allows(int running, int assigned, Collection<Long> starts, long now) {
+        if (running >= maxConcurrent) {
             return false
         }
-        recordExecution()
-        return true
-    }
-
-    /**
-     * Checks if a new build is allowed to start under this throttle config.
-     * Considers both immediate concurrency and rate limiting over a period.
-     *
-     * @param currentRunningExecutions Number of instances currently running for the associated job/label.
-     * @return true if allowed to start, false if throttled.
-     */
-    @NonCPS
-    synchronized boolean isAllowedToStart(int currentRunningExecutions) {
-        if (currentRunningExecutions >= maxConcurrent) {
-            return false
+        if (periodSeconds == 0) {
+            return true
         }
-
-        if (periodSeconds > 0) {
-            long cutoffTime = System.currentTimeMillis() - (periodSeconds * 1000L)
-            evictExpired(cutoffTime)
-            if (executionTimes.size() >= maxConcurrent) {
-                return false
+        long since = now - periodSeconds * 1000L
+        int recent = assigned
+        for (Long start : starts) {
+            if (start > since) {
+                recent++
             }
         }
-
-        return true
-    }
-
-    /**
-     * Records a new execution under this throttle when rate limiting is enabled.
-     * Skips timestamp recording when periodSeconds <= 0 to avoid unbounded growth.
-     */
-    @NonCPS
-    synchronized void recordExecution() {
-        if (periodSeconds <= 0) {
-            return
-        }
-        long currentTime = System.currentTimeMillis()
-        evictExpired(currentTime - (periodSeconds * 1000L))
-        executionTimes.addLast(currentTime)
+        return recent < maxConcurrent
     }
 
     @NonCPS
-    private void evictExpired(long cutoffTime) {
-        while (!executionTimes.isEmpty() && executionTimes.peekFirst() < cutoffTime) {
-            executionTimes.pollFirst()
-        }
+    @Override
+    String toString() {
+        return "max ${maxConcurrent} concurrent" +
+            (periodSeconds > 0 ? ", max ${maxConcurrent} per ${periodSeconds}s" : '')
     }
 }
